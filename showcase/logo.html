@@ -1,0 +1,260 @@
+<title>Logo eUML</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: lámina de exploración de logo; una ficha por variante con lockup grande, tamaños chicos, fondo oscuro y uso en barra */
+:root{
+  --paper:#f4f4f2; --sheet:#ffffff; --ink:#262624; --ink-2:#5e5e5a; --ink-3:#8c8c87;
+  --f1:#efefec; --f2:#dcdcd8; --f3:#bdbdb7; --line:#d4d4cf; --grid:#e3e3df;
+  --sans:"IBM Plex Sans",system-ui,sans-serif; --cond:"IBM Plex Sans Condensed","IBM Plex Sans","Arial Narrow",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--paper:#151514;--sheet:#1d1d1c;--ink:#ecebe6;--ink-2:#a8a7a1;--ink-3:#76756f;--f1:#292927;--f2:#373734;--f3:#55544f;--line:#393936;--grid:#232322;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#151514;--sheet:#1d1d1c;--ink:#ecebe6;--ink-2:#a8a7a1;--ink-3:#76756f;--f1:#292927;--f2:#373734;--f3:#55544f;--line:#393936;--grid:#232322;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:400 15px/1.55 var(--sans);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));padding-block:48px 64px}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+h1{font:700 52px/1 var(--cond);letter-spacing:-.02em;margin:10px 0 12px}
+.lead{max-width:64ch;color:var(--ink-2);margin:0 0 36px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:20px}
+@media (max-width:600px){.grid{grid-template-columns:1fr}}
+.card{background:var(--sheet);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card.pick{border:2px solid var(--ink)}
+.stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:230px;padding:36px 24px;background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px}
+.num{position:absolute;top:12px;left:14px;font:500 11px var(--mono);color:var(--ink-3)}
+.badge{position:absolute;top:10px;right:12px;font:500 11px var(--mono);background:var(--ink);color:var(--sheet);border-radius:4px;padding:2px 8px}
+.row{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:0;border-top:1px solid var(--line)}
+.sizes{display:flex;align-items:flex-end;gap:16px;padding:16px 18px;border-right:1px solid var(--line)}
+.sizes figure{margin:0;display:grid;justify-items:center;gap:6px}
+.sizes figcaption{font:400 10px var(--mono);color:var(--ink-3)}
+.dark{--paper:#151514;--sheet:#1d1d1c;--ink:#ecebe6;--ink-2:#a8a7a1;--ink-3:#76756f;--f1:#292927;--f2:#373734;--f3:#55544f;background:#151514;display:flex;align-items:center;justify-content:center;padding:16px 22px;border-right:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:14px;padding:0 16px;min-width:0;overflow:hidden}
+.bar .fake{display:flex;gap:12px;font-size:11px;color:var(--ink-3);margin-left:auto;white-space:nowrap}
+.info{padding:16px 20px 20px;border-top:1px solid var(--line);display:grid;gap:6px}
+.info h2{font:700 22px/1.15 var(--cond);margin:0}
+.info p{margin:0;color:var(--ink-2);font-size:14px}
+.info dl{display:grid;grid-template-columns:90px minmax(0,1fr);gap:4px 12px;margin:6px 0 0;font-size:13px}
+.info dt{font:500 10.5px/1.9 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.info dd{margin:0;color:var(--ink-2)}
+.lk{display:inline-flex;align-items:center;gap:.14em;color:var(--ink);line-height:1}
+.lk svg{display:block;flex:none}
+.wm{font-family:var(--cond);font-weight:700;letter-spacing:-.02em;line-height:.8}
+.wm.g{color:var(--ink-3)}
+.wm .q{color:var(--ink-3);font-weight:600}
+.rec{margin-top:40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.rec h2{font:700 30px/1.1 var(--cond);margin:0 0 10px}
+.rec p{color:var(--ink-2);margin:0 0 10px;max-width:60ch}
+.rec b{color:var(--ink)}
+@media (max-width:860px){.rec{grid-template-columns:1fr}}
+.cube{display:inline-block;perspective:600px;flex:none}
+.cube .c3{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(-24deg) rotateY(-38deg);animation:c3spin 7s linear infinite}
+.cube .fc{position:absolute;inset:0;display:grid;place-items:center;background:var(--f1);border-style:solid;border-color:var(--ink);font-family:var(--cond);font-weight:700;color:var(--ink);line-height:1;backface-visibility:hidden}
+.cube .fc.t{background:var(--sheet)}
+.cube .fc.s{background:var(--f2)}
+.cube .tabs{display:grid;gap:18%;width:46%}
+.cube .tabs i{display:block;height:0;padding-bottom:30%;background:var(--sheet);border-style:solid;border-color:var(--ink)}
+@keyframes c3spin{from{transform:rotateX(-24deg) rotateY(0deg)}to{transform:rotateX(-24deg) rotateY(360deg)}}
+@media (prefers-reduced-motion:reduce){.cube .c3{animation:none}}
+.tbtn{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));border:1.5px solid var(--ink);background:var(--sheet);color:var(--ink);border-radius:4px;font:500 12.5px var(--mono);padding:5px 10px;cursor:pointer;z-index:5}
+@media (max-width:600px){.row{grid-template-columns:1fr}.sizes,.dark{border-right:0;border-bottom:1px solid var(--line)}.bar{padding:12px 16px}}
+</style>
+
+<button class="tbtn" id="theme" type="button" aria-label="Cambiar tema">◐ tema</button>
+<div class="wrap">
+  <div class="eyebrow">Exploración de identidad</div>
+  <h1>Logo eUML</h1>
+  <p class="lead">Exploración del logo de eUML. La dirección actual es la pila de capas con marcas de foco: 31 animada, 32 fija y 29 como favicon. Las demás fichas quedan como registro de la exploración.</p>
+  <div class="grid" id="grid"></div>
+  <div class="rec">
+    <div>
+      <h2>Sistema propuesto</h2>
+      <p><b>31 animada</b> para el sitio, el editor, la carga y los videos: la pila salta capa por capa dentro de las marcas de foco.</p>
+      <p><b>32 fija</b> para documentos, impresos y redes donde nada se mueve.</p>
+      <p><b>29</b> como favicon e ícono de app, porque a 16 px las esquinas se vuelven ruido.</p>
+      <p>Los archivos SVG están en la carpeta <code>brand/</code> del repositorio y se regeneran con <code>node brand/export.js showcase/logo.html brand</code>.</p>
+    </div>
+    <div class="card"><div class="stage" id="combo"></div></div>
+  </div>
+</div>
+
+<script>
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const swOf=px=>px<=20?4.2:px<=36?3.2:2.4;
+const st=sw=>`stroke:var(--ink);stroke-width:${sw};stroke-linejoin:round`;
+const EG=(x,y,fs,fill)=>`<text x="${x}" y="${y}" style="font:700 ${fs}px var(--cond);fill:${fill||'var(--ink)'};text-anchor:middle">e</text>`;
+const svg=(px,b,vb)=>`<svg width="${px}" height="${px}" viewBox="${vb||'0 0 64 64'}" aria-hidden="true" style="overflow:visible">${b}</svg>`;
+const wm=(px,txt,cls)=>`<span class="wm${cls?' '+cls:''}" style="font-size:${px*.8}px">${txt||'UML'}</span>`;
+const lk=(...parts)=>`<span class="lk" role="img" aria-label="eUML">${parts.join('')}</span>`;
+function comp(sw,bodyFill,eFill){return `<rect x="20" y="12" width="40" height="40" rx="3" style="fill:${bodyFill||'var(--f1)'};${st(sw)}"/><rect x="10" y="20" width="17" height="8" rx="1.5" style="fill:var(--sheet);${st(sw)}"/><rect x="10" y="36" width="17" height="8" rx="1.5" style="fill:var(--sheet);${st(sw)}"/>`+EG(41,43,34,eFill);}
+const BRK=sw=>`<path d="M3 13V3H13M51 3H61V13M61 51V61H51M13 61H3V51" style="fill:none;stroke:var(--ink);stroke-width:${sw*.9};stroke-linecap:square"/>`;
+/* e trazada como conector: punto de origen, ruta ortogonal y flecha */
+function route(sw){const w=Math.max(sw*1.5,3.6);return `<path d="M17 32H47V17H17V47H41" style="fill:none;stroke:var(--ink);stroke-width:${w};stroke-linejoin:round;stroke-linecap:butt"/><circle cx="17" cy="32" r="${w*1.15}" style="fill:var(--ink)"/><path d="M50 47L40 41.5V52.5Z" style="fill:var(--ink)"/>`;}
+/* la letra e como componente: dos pestañas en su costado */
+function ecomp(sw){const w=Math.max(sw*1.7,4.4);return `<path d="M19 33H53A17 17 0 1 0 47.5 46" style="fill:none;stroke:var(--ink);stroke-width:${w};stroke-linecap:round"/><rect x="8" y="20" width="16" height="7" rx="1.5" style="fill:var(--sheet);${st(Math.max(sw,2.6))}"/><rect x="8" y="38" width="16" height="7" rx="1.5" style="fill:var(--sheet);${st(Math.max(sw,2.6))}"/>`;}
+/* bloque isométrico con la e en la cara derecha */
+function iso(sw){return `<path d="M32 8L57 20.5L32 33L7 20.5Z" style="fill:var(--f1);${st(sw)}"/><path d="M7 20.5L32 33V58L7 45.5Z" style="fill:var(--f3);${st(sw)}"/><path d="M57 20.5L32 33V58L57 45.5Z" style="fill:var(--f2);${st(sw)}"/><g transform="matrix(1 -.5 0 1 44.5 45)"><text x="0" y="0" style="font:700 24px var(--cond);fill:var(--ink);text-anchor:middle">e</text></g><g transform="matrix(1 .5 0 1 11 27)"><rect x="0" y="2" width="9" height="5" style="fill:var(--sheet);${st(sw*.8)}"/><rect x="0" y="12" width="9" height="5" style="fill:var(--sheet);${st(sw*.8)}"/></g>`;}
+/* clasificador UML: caja con compartimentos */
+function classIcon(sw){return `<rect x="8" y="6" width="48" height="52" rx="2" style="fill:var(--sheet);${st(sw)}"/><path d="M8 18H56M8 46H56" style="fill:none;${st(sw)}"/><text x="32" y="15" style="font:500 7.5px var(--mono);fill:var(--ink-2);text-anchor:middle">«ext»</text>`+EG(32,40,26)+`<path d="M15 52H34" style="stroke:var(--ink-3);stroke-width:${sw*.8}"/>`;}
+function classLock(px){const s=px/96;return `<span role="img" aria-label="eUML, Extended Unified Modeling Language" style="display:inline-grid;border:${Math.max(1.5,2.4*s)}px solid var(--ink);border-radius:3px;background:var(--sheet);min-width:${260*s}px;text-align:center;line-height:1">
+ <span style="font:500 ${14*s}px var(--mono);color:var(--ink-2);padding:${8*s}px ${14*s}px;border-bottom:${Math.max(1,1.6*s)}px solid var(--ink)">«extended»</span>
+ <span style="font:700 ${66*s}px/1 var(--cond);letter-spacing:-.02em;padding:${10*s}px ${18*s}px ${12*s}px">eUML</span>
+ <span style="font:400 ${11*s}px var(--mono);color:var(--ink-3);text-align:left;padding:${7*s}px ${12*s}px;border-top:${Math.max(1,1.6*s)}px solid var(--ink);letter-spacing:.04em">+ agentes()&nbsp; + flujos()</span></span>`;}
+/* sello circular con texto alrededor */
+let sealN=0;
+function seal(px,withText){const id='sp'+(sealN++);const sw=swOf(px);const inner=`<g transform="translate(19.2 19.2) scale(.4)">${comp(5.5)}</g>`;
+ if(!withText)return svg(px,`<circle cx="32" cy="32" r="29" style="fill:var(--sheet);${st(sw)}"/><g transform="translate(9.6 9.6) scale(.7)">${comp(sw/.7)}</g>`);
+ return svg(px,`<defs><path id="${id}" d="M32 32m-22.5 0a22.5 22.5 0 1 1 45 0a22.5 22.5 0 1 1 -45 0"/></defs><circle cx="32" cy="32" r="30.5" style="fill:var(--sheet);${st(1.4)}"/><circle cx="32" cy="32" r="26.5" style="fill:none;${st(.7)}"/><circle cx="32" cy="32" r="17" style="fill:none;${st(.7)}"/><text style="font:600 4.6px var(--mono);letter-spacing:.9px;fill:var(--ink)"><textPath href="#${id}" startOffset="0">EXTENDED UNIFIED MODELING LANGUAGE    EST. 2026   </textPath></text>${inner}`);}
+/* componente con un paquete que recorre su contorno */
+function moving(sw){const anim=RM?'':`<animateMotion dur="2.6s" repeatCount="indefinite" path="M20 12H60V52H20Z" rotate="auto"/>`;return comp(sw)+`<g><rect x="-3.5" y="-3.5" width="7" height="7" rx="1" style="fill:var(--ink);stroke:var(--sheet);stroke-width:1.5"/>${anim}</g>`;}
+/* e de cuadrícula: celdas llenas sobre la retícula del editor */
+const PIX=['.XXXX.','X....X','X....X','XXXXXX','X.....','X....X','.XXXX.'];
+function grid(sw,px){let o=`<rect x="6" y="6" width="52" height="52" rx="3" style="fill:var(--sheet);${st(sw)}"/>`;
+ if(px>=32){let g='';for(let k=1;k<8;k++){const v=6+k*6.5;g+=`M${v} 6V58M6 ${v}H58`;}o+=`<path d="${g}" style="fill:none;stroke:var(--line);stroke-width:${px>=48?.8:1}"/>`;}
+ PIX.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='X')o+=`<rect x="${6+(x+1)*6.5}" y="${6+(y+0.5)*6.5}" width="6.5" height="6.5" style="fill:var(--ink)"/>`;}));return o;}
+/* componente con la ruta como e */
+function compRoute(sw){return `<rect x="20" y="12" width="40" height="40" rx="3" style="fill:var(--f1);${st(sw)}"/><rect x="10" y="20" width="17" height="8" rx="1.5" style="fill:var(--sheet);${st(sw)}"/><rect x="10" y="36" width="17" height="8" rx="1.5" style="fill:var(--sheet);${st(sw)}"/><g transform="translate(21.4 11.8) scale(.58)">${route(sw/.58*.75)}</g>`;}
+/* e en contorno */
+function outlineIcon(sw){return `<rect x="6" y="6" width="52" height="52" rx="8" style="fill:var(--sheet);${st(sw)}"/><text x="32" y="45" style="font:700 44px var(--cond);fill:none;stroke:var(--ink);stroke-width:${Math.max(1.6,sw*.75)};text-anchor:middle">e</text>`;}
+function outlineLock(px){return `<span class="lk" role="img" aria-label="eUML"><span class="wm" style="font-size:${px*.95}px"><span style="color:transparent;-webkit-text-stroke:${Math.max(1.2,px*.022)}px var(--ink)">e</span>UML</span></span>`;}
+/* la pestaña inferior se vuelve un conector que subraya UML */
+function flowLock(px){const sw=swOf(px);const h=px*1.08,w=h*4.15;return `<svg width="${w}" height="${h}" viewBox="0 0 266 69" role="img" aria-label="eUML">${comp(sw)}<text x="70" y="48" style="font:700 54px var(--cond);letter-spacing:-1px;fill:var(--ink)">UML</text><path d="M40 52V62H252" style="fill:none;stroke:var(--ink);stroke-width:${Math.max(2,sw*.9)};stroke-linejoin:round"/><circle cx="40" cy="52" r="3.4" style="fill:var(--ink)"/><path d="M262 62L251 56.5V67.5Z" style="fill:var(--ink)"/><rect x="150" y="58.5" width="7" height="7" rx="1" style="fill:var(--ink);stroke:var(--sheet);stroke-width:1.5"/></svg>`;}
+/* marcas de foco alrededor de la palabra completa */
+function focusWordLock(px){const h=px*1.05,w=h*2.7;return `<svg width="${w}" height="${h}" viewBox="0 0 189 74" role="img" aria-label="eUML"><path d="M3 15V3H15M174 3H186V15M186 59V71H174M15 71H3V59" style="fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:square"/><text x="94.5" y="55" style="font:700 54px var(--cond);letter-spacing:-1px;fill:var(--ink);text-anchor:middle">eUML</text></svg>`;}
+function focusE(sw){return BRK(sw)+EG(32,46,46);}
+/* caja isométrica: vértice superior (x,y), semiancho a, altura h */
+function isoBox(x,y,a,h,sw,fills){const f=fills||['var(--f1)','var(--f3)','var(--f2)'];const T=`M${x} ${y}L${x+a} ${y+a/2}L${x} ${y+a}L${x-a} ${y+a/2}Z`,Lf=`M${x-a} ${y+a/2}L${x} ${y+a}V${y+a+h}L${x-a} ${y+a/2+h}Z`,Rf=`M${x+a} ${y+a/2}L${x} ${y+a}V${y+a+h}L${x+a} ${y+a/2+h}Z`;
+ return `<path d="${T}" style="fill:${f[0]};${st(sw)}"/><path d="${Lf}" style="fill:${f[1]};${st(sw)}"/><path d="${Rf}" style="fill:${f[2]};${st(sw)}"/>`;}
+/* capas apiladas: la arquitectura por capas, con la e impresa en la superior */
+function layers(sw){return isoBox(32,30,24,6,sw)+isoBox(32,19,24,6,sw)+isoBox(32,8,24,6,sw,['var(--sheet)','var(--f3)','var(--f2)'])+`<g transform="matrix(1 .5 -1 .5 32 20)"><text x="0" y="6" style="font:700 17px var(--cond);fill:var(--ink);text-anchor:middle">e</text></g>`;}
+/* despiece: el componente con sus pestañas separadas y guías punteadas */
+function exploded(sw){return `<path d="M15 31.5L24 36M15 45.5L24 50" style="fill:none;stroke:var(--ink-2);stroke-width:${Math.max(1,sw*.5)};stroke-dasharray:2 2"/>`+isoBox(39,9,19,25,sw)+isoBox(10,27,5,4,sw*.8,['var(--sheet)','var(--f2)','var(--sheet)'])+isoBox(10,41,5,4,sw*.8,['var(--sheet)','var(--f2)','var(--sheet)'])+`<g transform="matrix(1 -.5 0 1 48.5 47)"><text x="0" y="0" style="font:700 20px var(--cond);fill:var(--ink);text-anchor:middle">e</text></g>`;}
+/* cotas de plano alrededor del componente */
+function dims(sw,px){const c=`<g transform="translate(9 11) scale(.78)">${comp(sw/.78)}</g>`;if(px<40)return comp(sw);
+ const l=Math.max(.9,sw*.45);return c+`<g style="fill:none;stroke:var(--ink-2);stroke-width:${l}"><path d="M24.6 6H55.8M24.6 3V9M55.8 3V9M61 20.4V51.6M58 20.4H64M58 51.6H64"/></g><path d="M24.6 6l3 -1.6v3.2zM55.8 6l-3 -1.6v3.2zM61 20.4l-1.6 3h3.2zM61 51.6l-1.6 -3h3.2z" style="fill:var(--ink-2)"/><text x="40.2" y="4.2" style="font:500 4.6px var(--mono);fill:var(--ink-2);text-anchor:middle;paint-order:stroke;stroke:var(--paper);stroke-width:2">40</text>`;}
+/* marca de registro de imprenta con la e al centro */
+function regmark(sw){return `<circle cx="32" cy="32" r="25" style="fill:none;${st(Math.max(1,sw*.55))}"/><path d="M32 1V14M32 50V63M1 32H14M50 32H63" style="fill:none;${st(sw)}"/><circle cx="32" cy="32" r="17" style="fill:var(--f1);${st(sw)}"/>`+EG(32,42,28);}
+/* bloque isométrico con un paquete en órbita */
+function orbit(sw,px){const anim=RM?'':`<animateMotion dur="3.2s" repeatCount="indefinite" path="M2 42A30 11 0 1 0 62 42A30 11 0 1 0 2 42Z"/>`;
+ return `<ellipse cx="32" cy="42" rx="30" ry="11" style="fill:none;stroke:var(--ink-2);stroke-width:${Math.max(.9,sw*.5)};stroke-dasharray:3 3"/><g transform="translate(9.6 6) scale(.7)">${iso(sw/.7)}</g><g><rect x="-3.5" y="-3.5" width="7" height="7" rx="1" style="fill:var(--ink);stroke:var(--sheet);stroke-width:1.5"/>${anim}</g>`;}
+/* foco que respira: las marcas se cierran y abren sobre el componente */
+function breathe(sw){const an=RM?'':`<animateTransform attributeName="transform" type="scale" values="1;.88;1" keyTimes="0;.5;1" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines=".4 0 .2 1;.4 0 .2 1"/>`;
+ return `<g transform="translate(6.4 6.4) scale(.8)">${comp(sw/.8)}</g><g transform="translate(32 32)"><g>${an}<g transform="translate(-32 -32)">${BRK(sw)}</g></g></g>`;}
+/* bloques conectados: el bloque e envía un paquete hacia UML */
+function linkedLock(px){const sw=swOf(px);const h=px*1.05,w=h*3.6;const anim=RM?'':`<animateMotion dur="1.8s" repeatCount="indefinite" path="M66 40H116"/>`;
+ return `<svg width="${w}" height="${h}" viewBox="0 0 230 64" role="img" aria-label="eUML" style="overflow:visible">${iso(sw)}<path d="M62 40H118" style="fill:none;stroke:var(--ink);stroke-width:2"/><circle cx="62" cy="40" r="3" style="fill:var(--ink)"/><path d="M126 40L116 35V45Z" style="fill:var(--ink)"/><g><rect x="-3.5" y="-3.5" width="7" height="7" rx="1" style="fill:var(--ink);stroke:var(--sheet);stroke-width:1.5"/>${anim}</g><text x="132" y="52" style="font:700 52px var(--cond);letter-spacing:-1px;fill:var(--ink)">UML</text></svg>`;}
+/* capas que se apilan una a una */
+function stackAnim(sw){const sl=(y,fills,k)=>{const keys=['0;.2;.9;1','0;.2;.4;.9;1','0;.4;.6;.9;1'][k];const tv=['0,-12;0,0;0,0;0,0','0,-12;0,-12;0,0;0,0;0,0','0,-12;0,-12;0,0;0,0;0,0'][k];const ov=['0;1;1;0','0;0;1;1;0','0;0;1;1;0'][k];
+  const an=RM?'':`<animateTransform attributeName="transform" type="translate" values="${tv}" keyTimes="${keys}" dur="3.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="${ov}" keyTimes="${keys}" dur="3.4s" repeatCount="indefinite"/>`;
+  return `<g>${an}${isoBox(32,y,24,6,sw,fills)}${k===2?`<g transform="matrix(1 .5 -1 .5 32 ${y+12})"><text x="0" y="6" style="font:700 17px var(--cond);fill:var(--ink);text-anchor:middle">e</text></g>`:''}</g>`;};
+ return sl(30,null,0)+sl(19,null,1)+sl(8,['var(--sheet)','var(--f3)','var(--f2)'],2);}
+/* cubo 3D que gira: proyección ortográfica calculada; cada cara mapea su contenido con una matriz afín */
+function cube(px){const sw=px<=20?1.1:px<=36?1.5:2.2;return `<svg class="cube3" data-sw="${sw}" width="${px}" height="${px}" viewBox="-1.95 -1.95 3.9 3.9" aria-hidden="true" style="flex:none;overflow:visible"></svg>`;}
+const CF=[{n:[0,0,1],p:[[-1,1,1],[1,1,1],[-1,-1,1]],c:'e'},{n:[0,0,-1],p:[[1,1,-1],[-1,1,-1],[1,-1,-1]],c:'e'},{n:[1,0,0],p:[[1,1,1],[1,1,-1],[1,-1,1]],c:'t'},{n:[-1,0,0],p:[[-1,1,-1],[-1,1,1],[-1,-1,-1]],c:'t'},{n:[0,1,0],p:[[-1,1,-1],[1,1,-1],[-1,1,1]],c:'',top:1},{n:[0,-1,0],p:[[-1,-1,1],[1,-1,1],[-1,-1,-1]],c:''}];
+function cubeFrame(th){const ph=24*Math.PI/180,ct=Math.cos(th),st_=Math.sin(th),cp=Math.cos(ph),sp=Math.sin(ph);
+ const R=v=>{const x=v[0]*ct+v[2]*st_,z=-v[0]*st_+v[2]*ct,y=v[1];return [x,y*cp-z*sp,y*sp+z*cp];};
+ return el=>{const sw=+el.dataset.sw;let o='';CF.forEach(f=>{const n=R(f.n);if(n[2]<=0.001)return;const P=f.p.map(R).map(q=>[q[0],-q[1]]);
+  const ux=P[1][0]-P[0][0],uy=P[1][1]-P[0][1],vx=P[2][0]-P[0][0],vy=P[2][1]-P[0][1];const p2=[P[0][0]+ux+vx,P[0][1]+uy+vy];
+  const lum=-n[0]*.5+n[1]*.6+n[2]*.6;const fill=f.top?'var(--sheet)':lum>.6?'var(--f1)':lum>.25?'var(--f2)':'var(--f3)';
+  o+=`<path d="M${P[0][0]} ${P[0][1]}L${P[1][0]} ${P[1][1]}L${p2[0]} ${p2[1]}L${P[2][0]} ${P[2][1]}Z" style="fill:${fill};stroke:var(--ink);stroke-width:${sw};stroke-linejoin:round" vector-effect="non-scaling-stroke"/>`;
+  const m=`matrix(${ux} ${uy} ${vx} ${vy} ${P[0][0]} ${P[0][1]})`;
+  if(f.c==='e')o+=`<g transform="${m}"><text x=".5" y=".76" style="font:700 .74px var(--cond);fill:var(--ink);text-anchor:middle">e</text></g>`;
+  if(f.c==='t')o+=`<g transform="${m}"><rect x=".27" y=".24" width=".46" height=".16" style="fill:var(--sheet);stroke:var(--ink);stroke-width:${sw*.8}" vector-effect="non-scaling-stroke"/><rect x=".27" y=".6" width=".46" height=".16" style="fill:var(--sheet);stroke:var(--ink);stroke-width:${sw*.8}" vector-effect="non-scaling-stroke"/></g>`;});
+  el.innerHTML=o;};}
+function cubeTick(now){const draw=cubeFrame(RM?-0.66:-(now/7000)*2*Math.PI);document.querySelectorAll('.cube3').forEach(draw);if(!RM)requestAnimationFrame(cubeTick);}
+/* despiece animado: las pestañas se ensamblan y se separan */
+function explodeAnim(sw){const an=(v)=>RM?'':`<animateTransform attributeName="transform" type="translate" values="${v}" keyTimes="0;.35;.65;1" dur="3s" repeatCount="indefinite" calcMode="spline" keySplines=".4 0 .2 1;0 0 1 1;.4 0 .2 1"/>`;
+ const guide=RM?'':`<animate attributeName="opacity" values="1;0;0;1" keyTimes="0;.35;.65;1" dur="3s" repeatCount="indefinite"/>`;
+ const tab=(y)=>isoBox(10,y,5,4,sw*.8,['var(--sheet)','var(--f2)','var(--sheet)']);
+ return `<path d="M15 31.5L24 36M15 45.5L24 50" style="fill:none;stroke:var(--ink-2);stroke-width:${Math.max(1,sw*.5)};stroke-dasharray:2 2">${guide}</path>`+isoBox(39,9,19,25,sw)+`<g>${an('0,0;10,5;10,5;0,0')}${tab(27)}</g><g>${an('0,0;10,5;10,5;0,0')}${tab(41)}</g><g transform="matrix(1 -.5 0 1 48.5 47)"><text x="0" y="0" style="font:700 20px var(--cond);fill:var(--ink);text-anchor:middle">e</text></g>`;}
+/* flujo por capas: un paquete baja por las capas */
+function flowLayers(sw){const an=RM?'':`<animateMotion dur="2.2s" repeatCount="indefinite" path="M58 10V54" keyPoints="0;1" keyTimes="0;1"/>`;
+ return isoBox(28,38,22,5,sw)+isoBox(28,22,22,5,sw)+isoBox(28,6,22,5,sw,['var(--sheet)','var(--f3)','var(--f2)'])+`<g transform="matrix(1 .5 -1 .5 28 17)"><text x="0" y="5" style="font:700 15px var(--cond);fill:var(--ink);text-anchor:middle">e</text></g><path d="M58 8V55" style="fill:none;stroke:var(--ink);stroke-width:${Math.max(1.2,sw*.6)};stroke-dasharray:3 2.5"/><path d="M58 62L54 55H62Z" style="fill:var(--ink)"/><g><rect x="-3.5" y="-3.5" width="7" height="7" rx="1" style="fill:var(--ink);stroke:var(--sheet);stroke-width:1.5"/>${an}</g>`;}
+/* bloque con señal: un paquete recorre el borde de la cara superior */
+function blockSignal(sw){const an=RM?'':`<animateMotion dur="2.6s" repeatCount="indefinite" path="M32 8L57 20.5L32 33L7 20.5Z" rotate="auto"/>`;
+ return iso(sw)+`<g><rect x="-3.5" y="-3.5" width="7" height="7" rx="1" style="fill:var(--ink);stroke:var(--sheet);stroke-width:1.5"/>${an}</g>`;}
+/* trazo que se dibuja: el bloque se construye línea por línea y luego se rellena */
+function drawBlock(sw){const faces=[['M32 8L57 20.5L32 33L7 20.5Z','var(--f1)'],['M7 20.5L32 33V58L7 45.5Z','var(--f3)'],['M57 20.5L32 33V58L57 45.5Z','var(--f2)']];
+ const anS=RM?'':`<animate attributeName="stroke-dashoffset" values="100;0;0;0;100" keyTimes="0;.4;.55;.9;1" dur="3.6s" repeatCount="indefinite"/>`;
+ const anF=RM?'':`<animate attributeName="fill-opacity" values="0;0;1;1;0" keyTimes="0;.4;.55;.9;1" dur="3.6s" repeatCount="indefinite"/>`;
+ const anE=RM?'':`<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.5;.62;.9;1" dur="3.6s" repeatCount="indefinite"/>`;
+ return faces.map(([d,f])=>`<path d="${d}" pathLength="100" style="fill:${f};stroke:var(--ink);stroke-width:${sw};stroke-linejoin:round;stroke-dasharray:100">${anS}${anF}</path>`).join('')+`<g>${anE}<g transform="matrix(1 -.5 0 1 44.5 45)"><text x="0" y="0" style="font:700 24px var(--cond);fill:var(--ink);text-anchor:middle">e</text></g><g transform="matrix(1 .5 0 1 11 27)"><rect x="0" y="2" width="9" height="5" style="fill:var(--sheet);${st(sw*.8)}"/><rect x="0" y="12" width="9" height="5" style="fill:var(--sheet);${st(sw*.8)}"/></g></g>`;}
+/* capas cuadradas: pila casi cuadrada (52 por 51) con aire entre losas para que los bordes no se fundan; e inclinada sobre la cara superior y centrada en ella */
+const SQ={a:26,h:6.5,step:11.5,y:4.2};
+function sqSlab(k,sw,anim){const y=SQ.y+(2-k)*SQ.step,top=k===2;
+ const body=isoBox(32,y,SQ.a,SQ.h,sw*.8,top?['var(--sheet)','var(--f3)','var(--f2)']:null)+(top?`<g transform="matrix(1 .5 -1 .5 32 ${y+SQ.a/2})"><text x="0" y="6.4" style="font:700 24px var(--cond);fill:var(--ink);text-anchor:middle">e</text></g>`:'');
+ return `<g>${RM?'':anim||''}${body}</g>`;}
+const SPL=n=>Array(n).fill('.33 0 .2 1').join(';');
+/* rebote en ola: la capa superior salta y las de abajo responden en cascada */
+function sqWave(sw){const A=(v,k)=>`<animateTransform attributeName="transform" type="translate" values="${v}" keyTimes="${k}" dur="2.6s" repeatCount="indefinite" calcMode="spline" keySplines="${SPL(k.split(';').length-1)}"/>`;
+ return sqSlab(0,sw,A('0,0;0,0;0,-2.5;0,0;0,0','0;.18;.28;.38;1'))+sqSlab(1,sw,A('0,0;0,0;0,-5;0,0;0,-1;0,0;0,0','0;.09;.21;.32;.38;.44;1'))+sqSlab(2,sw,A('0,0;0,-9;0,0;0,-2.5;0,0;0,0','0;.14;.28;.36;.44;1'));}
+/* la e se asienta: la capa superior cae con rebote sobre las otras dos, espera y vuelve a subir */
+function sqSettle(sw){const v='0,-16;0,0;0,-4;0,0;0,-1;0,0;0,0;0,-16',k='0;.16;.24;.32;.37;.42;.82;1';
+ return sqSlab(0,sw)+sqSlab(1,sw)+sqSlab(2,sw,`<animateTransform attributeName="transform" type="translate" values="${v}" keyTimes="${k}" dur="3s" repeatCount="indefinite" calcMode="spline" keySplines="${['.55 0 1 .45','.2 0 .4 1','.6 0 1 .5','.2 0 .4 1','.6 0 1 .5','0 0 1 1','.5 0 .3 1'].join(';')}"/>`);}
+/* saltos acumulados: salta la capa superior, luego las dos de arriba, luego las tres, y reinicia */
+function sqBuild(sw){const W=[[0,.27],[.33,.6],[.66,.93]],H=[-9,-9,-9];
+ const anim=jumps=>{let kt=[0],vv=['0,0'],sp=[];
+  W.forEach((w,i)=>{if(!jumps.includes(i))return;const [a,b]=w,L=b-a;const pts=[[a,0],[a+L*.3,H[i]],[a+L*.6,0],[a+L*.75,-2],[a+L*.9,0]];
+   pts.forEach(([t,y],j)=>{if(j===0&&kt[kt.length-1]===t)return;const prev=kt[kt.length-1];if(t>prev){kt.push(+t.toFixed(4));vv.push('0,'+y);sp.push(j===0?'0 0 1 1':j%2?'.2 .6 .35 1':'.55 0 .85 .4');}});});
+  if(kt[kt.length-1]<1){kt.push(1);vv.push('0,0');sp.push('0 0 1 1');}
+  return `<animateTransform attributeName="transform" type="translate" values="${vv.join(';')}" keyTimes="${kt.join(';')}" dur="4.2s" repeatCount="indefinite" calcMode="spline" keySplines="${sp.join(';')}"/>`;};
+ return sqSlab(0,sw,anim([2]))+sqSlab(1,sw,anim([1,2]))+sqSlab(2,sw,anim([0,1,2]));}
+function sqStatic(sw){return sqSlab(0,sw)+sqSlab(1,sw)+sqSlab(2,sw);}
+const V=[
+ {id:'02',n:'Marcas de foco',pick:1,tag:'Base',d:'El componente enmarcado por las esquinas de plano que usamos en el movimiento para el paso activo.',s:'Técnico y reconocible; conecta con la parte animada.',w:'Las esquinas se vuelven ruido a tamaños chicos.',
+  icon:px=>svg(px,`<g transform="translate(6.4 6.4) scale(.8)">${comp(swOf(px)/.8)}</g>`+BRK(swOf(px))),lock:px=>lk(svg(px,`<g transform="translate(6.4 6.4) scale(.8)">${comp(swOf(px)/.8)}</g>`+BRK(swOf(px))),wm(px))},
+ {id:'05',n:'Bloque isométrico',pick:1,tag:'Base',d:'El componente como un bloque en perspectiva, con la "e" en una cara y las pestañas en la otra.',s:'Volumen e identidad ilustrada; destaca en portadas y redes.',w:'A 16 px queda solo la silueta del cubo.',
+  icon:px=>svg(px,iso(swOf(px))),lock:px=>lk(svg(px*1.1,iso(swOf(px))),wm(px))},
+ {id:'08',n:'En movimiento',pick:1,tag:'Base',d:'El componente con un paquete que recorre su contorno, como en la gramática de movimiento.',s:'Vivo; sirve de indicador de carga e intro de videos.',w:'Necesita una versión fija de respaldo.',
+  icon:px=>svg(px,moving(swOf(px))),lock:px=>lk(svg(px,moving(swOf(px))),wm(px))},
+ {id:'14',n:'Capas',d:'Tres losas isométricas apiladas con la "e" impresa en la superior. Es la idea central de eUML: dibujar sistemas por capas.',s:'Cuenta el propósito del proyecto sin palabras; volumen como 05.',w:'Puede recordar a otros logos de "stack" si se ve muy chico.',
+  icon:px=>svg(px,layers(swOf(px))),lock:px=>lk(svg(px*1.1,layers(swOf(px))),wm(px))},
+ {id:'15',n:'Despiece',d:'El bloque isométrico con sus pestañas separadas y guías punteadas, como la vista explotada de un manual técnico.',s:'Muy industrial; explica que el componente está hecho de partes.',w:'El detalle se pierde por debajo de 32 px.',
+  icon:px=>svg(px,exploded(swOf(px))),lock:px=>lk(svg(px*1.1,exploded(swOf(px))),wm(px))},
+ {id:'16',n:'Cotas',d:'El componente con líneas de cota de plano, medidas y flechas, como una pieza lista para fabricar.',s:'Sigue la línea técnica de 02 con un recurso propio del dibujo de ingeniería.',w:'Las cotas desaparecen en el ícono chico, que queda como el componente solo.',
+  icon:px=>svg(px,dims(swOf(px),px)),lock:px=>lk(svg(px,dims(swOf(px),px)),wm(px))},
+ {id:'17',n:'Registro',d:'Una marca de registro de imprenta, el círculo con cruz que se usa para alinear placas, con la "e" al centro.',s:'Reconocible a cualquier tamaño; habla de precisión y de impresión técnica.',w:'Se aleja del componente UML.',
+  icon:px=>svg(px,regmark(swOf(px))),lock:px=>lk(svg(px,regmark(swOf(px))),wm(px))},
+ {id:'18',tag:'Animado',n:'Órbita',d:'El bloque isométrico con un paquete que gira a su alrededor en una órbita punteada.',s:'Volumen y movimiento en una sola pieza; muy vistoso en intros y carga.',w:'Animado; en estático la órbita se lee como adorno.',
+  icon:px=>svg(px,orbit(swOf(px),px)),lock:px=>lk(svg(px*1.1,orbit(swOf(px),px)),wm(px))},
+ {id:'19',tag:'Animado',n:'Foco que respira',d:'Las marcas de foco se cierran y se abren sobre el componente, como una cámara que enfoca.',s:'La versión viva de 02; ideal para estados de "procesando".',w:'El movimiento debe ser lento para no distraer.',
+  icon:px=>svg(px,breathe(swOf(px))),lock:px=>lk(svg(px,breathe(swOf(px))),wm(px))},
+ {id:'20',tag:'Animado',n:'Bloques conectados',d:'El bloque isométrico envía un paquete por un conector hacia "UML": un diagrama mínimo en movimiento.',s:'Resume volumen, flujo y movimiento; ideal para portada y encabezado.',w:'Lockup ancho; el ícono solo es el bloque de 05.',
+  icon:px=>svg(px,iso(swOf(px))),lock:px=>linkedLock(px)},
+ {id:'11',n:'Contorno',tag:'De vuelta',d:'Solo tipografía: la "e" inicial vacía, en contorno, y "UML" completo en tinta sólida a la derecha.',s:'Limpio, ligero y fácil de reproducir en cualquier medio.',w:'Depende de la fuente; necesita un ícono aparte para favicon.',
+  icon:px=>svg(px,outlineIcon(swOf(px))),lock:px=>outlineLock(px)},
+ {id:'21',n:'Capas que se apilan',tag:'Animado',d:'Las tres losas de 14 caen una a una hasta formar la pila, se sostienen y vuelven a empezar.',s:'Cuenta "por capas" con movimiento; muy buena intro de video.',w:'En estático es igual a 14.',
+  icon:px=>svg(px,stackAnim(swOf(px))),lock:px=>lk(svg(px*1.1,stackAnim(swOf(px))),wm(px))},
+ {id:'23',n:'Despiece que se ensambla',tag:'Animado',d:'El despiece de 15 en movimiento: las pestañas se acercan, encajan en el bloque y se vuelven a separar.',s:'Industrial y narrativo; explica que eUML se arma por partes.',w:'El detalle exige al menos 32 px.',
+  icon:px=>svg(px,explodeAnim(swOf(px))),lock:px=>lk(svg(px*1.1,explodeAnim(swOf(px))),wm(px))},
+ {id:'24',n:'Flujo por capas',tag:'Animado',d:'Tres capas isométricas separadas y un paquete que baja por un conector a su costado, de la capa superior a la inferior.',s:'Une capas y flujo, las dos ideas centrales del proyecto.',w:'Más ilustración que marca a tamaños chicos.',
+  icon:px=>svg(px,flowLayers(swOf(px))),lock:px=>lk(svg(px*1.05,flowLayers(swOf(px))),wm(px))},
+ {id:'25',n:'Bloque con señal',tag:'Animado',d:'El bloque isométrico de 05 con un paquete que recorre el borde de su cara superior, como 08 pero en volumen.',s:'Mantiene la silueta de 05 y suma la vida de 08 sin agregar piezas.',w:'El paquete es pequeño frente al bloque en tamaños chicos.',
+  icon:px=>svg(px,blockSignal(swOf(px))),lock:px=>lk(svg(px*1.1,blockSignal(swOf(px))),wm(px))},
+ {id:'26',n:'Trazo que se dibuja',tag:'Animado',d:'El bloque se construye línea por línea, se rellena, aparecen la "e" y las pestañas, y vuelve a empezar.',s:'La mejor animación de entrada para el sitio y los videos.',w:'Pasa parte del ciclo vacío; como ícono fijo usa 05.',
+  icon:px=>svg(px,drawBlock(swOf(px))),lock:px=>lk(svg(px*1.1,drawBlock(swOf(px))),wm(px))},
+ {id:'27',n:'Capas cuadradas, rebote en ola',tag:'Prueba',d:'La 21 más cuadrada: losas delgadas con aire entre ellas para que los bordes no se fundan, y la "e" más grande, inclinada y centrada en la cara superior. La capa superior salta y las de abajo responden en cascada, como un resorte.',s:'Movimiento con peso y personalidad, sin desapariciones; en reposo es una pila limpia.',w:'El salto debe mantenerse corto para no distraer en el editor.',
+  icon:px=>svg(px,sqWave(swOf(px))),lock:px=>lk(svg(px*1.05,sqWave(swOf(px))),wm(px))},
+ {id:'28',n:'Capas cuadradas, la e se asienta',tag:'Prueba',d:'La misma pila cuadrada. La capa con la "e" cae desde arriba, rebota dos veces al asentarse sobre las otras, espera y vuelve a subir.',s:'Se lee como "la extensión encaja sobre UML"; buena para intros y estados de carga.',w:'Mientras la capa está arriba, la pila se ve incompleta.',
+  icon:px=>svg(px,sqSettle(swOf(px))),lock:px=>lk(svg(px*1.05,sqSettle(swOf(px))),wm(px))},
+ {id:'30',n:'Capas cuadradas, saltos acumulados',tag:'Prueba',d:'Primero salta la capa con la "e", luego las dos de arriba juntas y al final las tres. Después de una pausa corta, el ciclo vuelve a empezar.',s:'Cuenta que eUML se construye capa sobre capa; el ritmo creciente engancha la vista.',w:'Ciclo más largo (4.2 s); en el editor conviene una versión más lenta o solo al cargar.',
+  icon:px=>svg(px,sqBuild(swOf(px))),lock:px=>lk(svg(px*1.05,sqBuild(swOf(px))),wm(px))},
+ {id:'31',n:'Saltos acumulados con marcas de foco',tag:'Prueba',d:'La 30 dentro de las esquinas de plano de la 02: la pila salta capa por capa mientras las marcas de foco la enmarcan.',s:'Une tus dos líneas favoritas, el foco técnico de 02 y el volumen con movimiento de las capas.',w:'Con las marcas, la pila queda más chica; a 16 px conviene usar la 29 sola.',
+  icon:px=>svg(px,`<g transform="translate(6.4 7.4) scale(.8)">${sqBuild(swOf(px)/.8)}</g>`+BRK(swOf(px))),lock:px=>lk(svg(px*1.1,`<g transform="translate(6.4 7.4) scale(.8)">${sqBuild(swOf(px)/.8)}</g>`+BRK(swOf(px))),wm(px))},
+ {id:'32',n:'Capas con marcas de foco, fija',tag:'Prueba',d:'La versión sin movimiento de la 31: la pila cuadrada en reposo dentro de las esquinas de plano.',s:'Pareja fija de la 31 para documentos, impresos y redes donde nada se mueve.',w:'A 16 px las esquinas se vuelven ruido; ahí va la 29.',
+  icon:px=>svg(px,`<g transform="translate(6.4 7.4) scale(.8)">${sqStatic(swOf(px)/.8)}</g>`+BRK(swOf(px))),lock:px=>lk(svg(px*1.1,`<g transform="translate(6.4 7.4) scale(.8)">${sqStatic(swOf(px)/.8)}</g>`+BRK(swOf(px))),wm(px))},
+ {id:'29',n:'Capas cuadradas, fija',tag:'Prueba',d:'La versión en reposo de 27 y 28, para favicon, documentos y todo lo que no se mueve.',s:'Silueta compacta que se sostiene a 16 px.',w:'Sin movimiento, depende de su pareja animada para la personalidad.',
+  icon:px=>svg(px,sqStatic(swOf(px))),lock:px=>lk(svg(px*1.05,sqStatic(swOf(px))),wm(px))}
+];
+document.getElementById('grid').innerHTML=V.map(v=>`<article class="card${v.pick?' pick':''}">
+ <div class="stage"><span class="num">${v.id}</span>${v.tag?'<span class="badge">'+v.tag+'</span>':''}${v.lock(96)}</div>
+ <div class="row"><div class="sizes"><figure>${v.icon(48)}<figcaption>48</figcaption></figure><figure>${v.icon(32)}<figcaption>32</figcaption></figure><figure>${v.icon(16)}<figcaption>16</figcaption></figure></div>
+  <div class="dark">${v.id==='20'?v.lock(22):v.lock(30)}</div>
+  <div class="bar">${v.id==='20'?v.lock(20):v.lock(24)}<span class="fake"><span>Documentación</span><span>Patrones</span><span>Editor</span></span></div></div>
+ <div class="info"><h2>${v.id} ${v.n}</h2><p>${v.d}</p><dl><dt>Fuerte en</dt><dd>${v.s}</dd><dt>Débil en</dt><dd>${v.w}</dd></dl></div></article>`).join('');
+document.getElementById('combo').innerHTML=`<div style="display:flex;align-items:center;gap:36px;flex-wrap:wrap;justify-content:center">${V.find(v=>v.id==='31').lock(80)}${V.find(v=>v.id==='32').icon(72)}${V.find(v=>v.id==='29').icon(32)}${V.find(v=>v.id==='29').icon(16)}</div>`;
+(function(){const r=document.documentElement,btn=document.getElementById('theme');
+ try{const t=localStorage.getItem('euml-theme');if(t)r.dataset.theme=t;}catch(e){}
+ btn.addEventListener('click',()=>{const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark';try{localStorage.setItem('euml-theme',r.dataset.theme);}catch(e){}});})();
+</script>

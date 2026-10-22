@@ -229,9 +229,35 @@ patrón "Agente con tools" {
 
 Puede convertirse en el formato de archivo del editor y en la base de la opción "pegar desde IA".
 
-## 11. Archivos del repositorio
+## 11. Logo
+
+Exploración completa en `showcase/logo.html`, publicada en https://claude.ai/artifact/9o4LqXuiDPxYz6y6aNwrLX. Cada variante tiene un número que no cambia entre rondas.
+
+**Dirección actual:** la pila de tres capas isométricas con la "e" inclinada sobre la cara superior, dentro de las marcas de foco (esquinas de plano). El logo final tendrá movimiento.
+
+| Pieza | Variante | Uso |
+| --- | --- | --- |
+| Animada | 31 Saltos acumulados con marcas de foco | Sitio, editor, carga, videos |
+| Fija | 32 Capas con marcas de foco, fija | Documentos, impresos, redes |
+| Favicon | 29 Capas cuadradas, fija | 16 y 32 px, ícono de app |
+
+Animación de la 31 (y de la 30, sin marcas): ciclo de 4.2 s; primero salta la capa con la "e", luego las dos de arriba juntas, luego las tres, cada salto con un rebote corto, y reinicia. Sin desvanecidos.
+
+Geometría de la pila (retícula de 64): semiancho de la cara superior 26, grosor de cada losa 6.5, separación entre losas 11.5 (deja aire para que los bordes no se fundan), trazo de las losas al 80% del trazo base. La "e" va inclinada sobre la cara superior y centrada en ella, Plex Sans Condensed 700. Con marcas de foco, la pila se escala al 80%.
+
+Preferencias registradas durante la exploración:
+
+- Favoritas en el camino: 01 Componente, 02 Marcas de foco, 05 Bloque isométrico, 08 En movimiento, 11 Contorno.
+- Descartadas: 04 La "e" es el componente, 07 Sello, 22 Cubo que gira, y la ronda 3 en general (09 a 13) no aportó.
+- Animaciones: prefiere rebote a desvanecido; no le gustan las líneas que se funden en un trazo grueso ni las capas demasiado delgadas.
+
+**Archivos:** los SVG listos para usar están en `brand/` y se regeneran desde la página con `node brand/export.js showcase/logo.html brand`. Usan la fuente Plex Sans Condensed por `@import`; para usarlos como `<img>` o en impresión, convertir la "e" y "UML" a trazos antes.
+
+## 12. Archivos del repositorio
 
 - `showcase/index.html`: kit visual, editor, patrones y movimiento (una sola página).
+- `showcase/logo.html`: exploración del logo con todas sus variantes.
+- `brand/`: logos exportados en SVG y el script `export.js` que los genera.
 - `doc/decisiones.md`: este documento.
 - `research/`: especificaciones de UML de OMG y capturas de referencia.
 - Imágenes `*-2x.png` y captura: referencias de refactoring.guru (inspiración, no se copian).
