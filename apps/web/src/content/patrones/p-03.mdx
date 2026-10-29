@@ -1,0 +1,31 @@
+---
+summary: "Un orquestador reparte subtareas entre agentes especialistas y une sus resultados."
+date: 2026-10-21
+complexity: 3
+cost: 3
+latency: 3
+problem: "Un solo agente con demasiadas tools e instrucciones pierde foco y se equivoca más."
+solution: "Un supervisor divide la tarea, delega cada parte a un agente especialista con sus propias tools y une los resultados en una sola respuesta."
+tip: "Dale a cada especialista solo las tools que necesita; reduce errores y costo."
+when:
+  - "La tarea se divide en partes que piden habilidades distintas."
+  - "Quieres prompts y conjuntos de tools pequeños por agente."
+avoid:
+  - "La tarea es corta: la coordinación cuesta más de lo que aporta."
+  - "Los subagentes necesitan compartir mucho estado entre sí."
+steps:
+  - text: "El supervisor recibe la tarea y la divide en subtareas."
+    highlight: ["supervisor"]
+  - text: "Delega cada subtarea al especialista adecuado."
+    highlight: ["supervisor", "investigador", "redactor", "revisor"]
+  - text: "Cada agente trabaja con sus tools y devuelve su resultado."
+    highlight: ["investigador", "redactor", "revisor"]
+  - text: "El supervisor une los resultados y entrega la respuesta."
+    highlight: ["supervisor"]
+roles:
+  supervisor: "Planea, delega y une resultados."
+  investigador: "Busca y resume información."
+  redactor: "Escribe el borrador."
+  revisor: "Verifica calidad y consistencia."
+related: ["p-05", "p-01"]
+---

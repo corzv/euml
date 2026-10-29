@@ -1,0 +1,31 @@
+---
+summary: "El agente decide qué herramienta llamar en cada paso hasta resolver la tarea."
+date: 2026-10-21
+complexity: 2
+cost: 2
+latency: 2
+problem: "Una tarea necesita datos o acciones externas y no se sabe de antemano cuántos pasos tomará ni en qué orden."
+solution: "Un agente razona en loop: elige una tool, la invoca, observa el resultado y repite hasta tener lo necesario. Las tools propias y las que expone un servidor MCP se invocan de la misma forma."
+tip: "Limita el número de iteraciones del loop y registra cada llamada a tool; es lo primero que vas a querer ver al depurar."
+when:
+  - "La tarea requiere varios pasos que dependen de resultados intermedios."
+  - "Las acciones se pueden definir como funciones con parámetros claros."
+avoid:
+  - "El flujo es fijo y conocido: un pipeline simple es más barato y predecible."
+  - "Las tools tienen efectos irreversibles y no hay una capa de aprobación."
+steps:
+  - text: "El usuario envía la petición al agente."
+    highlight: ["usuario", "agente"]
+  - text: "El agente decide qué tool necesita y la invoca con parámetros."
+    highlight: ["agente", "buscar", "mcp-crm"]
+  - text: "Observa el resultado y decide si necesita otra tool."
+    highlight: ["agente"]
+  - text: "Cuando tiene suficiente información, responde al usuario."
+    highlight: ["agente", "usuario"]
+roles:
+  usuario: "Inicia la tarea."
+  agente: "Razona en loop y decide cada paso."
+  buscar: "Tool propia del agente."
+  mcp-crm: "Expone las tools del CRM por MCP."
+related: ["p-04", "p-05"]
+---

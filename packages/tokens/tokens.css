@@ -1,0 +1,33 @@
+/* Tokens de eUML (doc/decisiones.md, sección 2). Monocromo puro, sin color de acento. */
+:root {
+  --paper: #f4f4f2; --sheet: #ffffff; --ink: #262624; --ink-2: #5e5e5a; --ink-3: #8c8c87;
+  --f1: #efefec; --f2: #dcdcd8; --f3: #bdbdb7; --zone: #ebebe8; --line: #d4d4cf;
+  --shadow: rgba(38, 38, 36, .11); --soft: rgba(38, 38, 36, .07); --grid: #e3e3df;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cond: "IBM Plex Sans Condensed", "IBM Plex Sans", "Arial Narrow", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #151514; --sheet: #1d1d1c; --ink: #ecebe6; --ink-2: #a8a7a1; --ink-3: #76756f;
+    --f1: #292927; --f2: #373734; --f3: #55544f; --zone: #222220; --line: #393936;
+    --shadow: rgba(0, 0, 0, .5); --soft: rgba(0, 0, 0, .35); --grid: #232322;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #151514; --sheet: #1d1d1c; --ink: #ecebe6; --ink-2: #a8a7a1; --ink-3: #76756f;
+  --f1: #292927; --f2: #373734; --f3: #55544f; --zone: #222220; --line: #393936;
+  --shadow: rgba(0, 0, 0, .5); --soft: rgba(0, 0, 0, .35); --grid: #232322;
+  color-scheme: dark;
+}
+
+/* Los diagramas (@euml/svg) usan sus propias variables --euml-*; aquí siguen a las del sitio,
+   así el botón de tema y el modo oscuro del sistema también los cambian. */
+svg.euml {
+  --euml-paper: var(--paper); --euml-sheet: var(--sheet); --euml-ink: var(--ink); --euml-ink-2: var(--ink-2); --euml-ink-3: var(--ink-3);
+  --euml-f1: var(--f1); --euml-f2: var(--f2); --euml-f3: var(--f3); --euml-zone: var(--zone); --euml-line: var(--line);
+  --euml-shadow: var(--shadow); --euml-soft: var(--soft); --euml-grid: var(--grid);
+  --euml-sans: var(--sans); --euml-cond: var(--cond); --euml-mono: var(--mono);
+}

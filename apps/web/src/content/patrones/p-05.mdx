@@ -1,0 +1,31 @@
+---
+summary: "Un clasificador envía cada mensaje al agente del dominio correcto."
+date: 2026-10-21
+complexity: 2
+cost: 1
+latency: 1
+problem: "Un asistente atiende dominios muy distintos y un solo prompt no puede cubrirlos bien."
+solution: "Un router clasifica la intención de cada mensaje con un modelo pequeño y lo envía al agente especializado en ese dominio."
+tip: "Incluye una categoría \"otro\" para que el router no fuerce mensajes ambiguos a un dominio."
+when:
+  - "Tienes dominios claramente separados, como ventas y soporte."
+  - "Cada dominio necesita tools y prompts distintos."
+avoid:
+  - "Las intenciones se mezclan seguido en un mismo mensaje."
+  - "Solo hay un dominio: un agente basta."
+steps:
+  - text: "El usuario escribe un mensaje."
+    highlight: ["usuario"]
+  - text: "El router clasifica la intención."
+    highlight: ["usuario", "router"]
+  - text: "El mensaje pasa al agente del dominio correspondiente."
+    highlight: ["router", "ventas", "soporte"]
+  - text: "Ese agente responde con sus propias tools."
+    highlight: ["ventas", "soporte"]
+roles:
+  usuario: "Escribe en lenguaje natural."
+  router: "Clasifica la intención con un modelo pequeño."
+  ventas: "Agente con tools de catálogo y precios."
+  soporte: "Agente con tools de pedidos y reembolsos."
+related: ["p-03", "p-01"]
+---

@@ -1,0 +1,67 @@
+{
+  "euml": "0.3",
+  "title": "Guardrails de entrada y salida",
+  "model": {
+    "elements": {
+      "usuario": {
+        "stereotype": "actor",
+        "name": "usuario"
+      },
+      "entrada": {
+        "stereotype": "ai:guardrail",
+        "name": "entrada"
+      },
+      "agente": {
+        "stereotype": "ai:agent",
+        "name": "agente"
+      },
+      "salida": {
+        "stereotype": "ai:guardrail",
+        "name": "salida"
+      }
+    },
+    "connectors": {
+      "c1": {
+        "type": "sync",
+        "from": "usuario",
+        "to": "entrada",
+        "label": "mensaje"
+      },
+      "c2": {
+        "type": "sync",
+        "from": "entrada",
+        "to": "agente",
+        "label": "limpio"
+      },
+      "c3": {
+        "type": "sync",
+        "from": "agente",
+        "to": "salida",
+        "label": "respuesta"
+      }
+    }
+  },
+  "views": {
+    "main": {
+      "name": "Principal",
+      "nodes": {
+        "usuario": {
+          "x": 40,
+          "y": 60
+        },
+        "entrada": {
+          "x": 180,
+          "y": 60
+        },
+        "agente": {
+          "x": 330,
+          "y": 60
+        },
+        "salida": {
+          "x": 480,
+          "y": 60
+        }
+      }
+    }
+  }
+}

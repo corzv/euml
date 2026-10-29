@@ -1,0 +1,67 @@
+{
+  "euml": "0.3",
+  "title": "Aprobación humana",
+  "model": {
+    "elements": {
+      "agente": {
+        "stereotype": "ai:agent",
+        "name": "agente"
+      },
+      "reembolsar": {
+        "stereotype": "ai:tool",
+        "name": "reembolsar"
+      },
+      "panel": {
+        "stereotype": "client:web",
+        "name": "panel"
+      },
+      "soporte": {
+        "stereotype": "ai:hitl",
+        "name": "soporte"
+      }
+    },
+    "connectors": {
+      "c1": {
+        "type": "tool",
+        "from": "agente",
+        "to": "reembolsar",
+        "label": "tool_use"
+      },
+      "c2": {
+        "type": "event",
+        "from": "reembolsar",
+        "to": "panel",
+        "label": "pendiente"
+      },
+      "c3": {
+        "type": "sync",
+        "from": "soporte",
+        "to": "panel",
+        "label": "aprueba"
+      }
+    }
+  },
+  "views": {
+    "main": {
+      "name": "Principal",
+      "nodes": {
+        "agente": {
+          "x": 40,
+          "y": 60
+        },
+        "reembolsar": {
+          "x": 190,
+          "y": 60
+        },
+        "panel": {
+          "x": 340,
+          "y": 60
+        },
+        "soporte": {
+          "x": 470,
+          "y": 60
+        }
+      }
+    }
+  }
+}

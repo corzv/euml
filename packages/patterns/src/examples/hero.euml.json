@@ -1,0 +1,117 @@
+{
+  "euml": "0.3",
+  "title": "Agente en su loop",
+  "model": {
+    "elements": {
+      "usuario": {
+        "stereotype": "actor",
+        "name": "Usuario"
+      },
+      "agente": {
+        "stereotype": "ai:agent",
+        "name": "agente",
+        "loop": true
+      },
+      "llm": {
+        "stereotype": "ai:llm",
+        "name": "LLM"
+      },
+      "tools": {
+        "stereotype": "ai:tool",
+        "name": "tools"
+      },
+      "indice": {
+        "stereotype": "ai:vector-store",
+        "name": "índice"
+      }
+    },
+    "connectors": {
+      "c1": {
+        "type": "sync",
+        "from": "usuario",
+        "to": "agente",
+        "label": "pregunta"
+      },
+      "c2": {
+        "type": "stream",
+        "from": "llm",
+        "to": "agente",
+        "label": "tokens"
+      },
+      "c3": {
+        "type": "tool",
+        "from": "agente",
+        "to": "tools",
+        "label": "tool_use"
+      },
+      "c4": {
+        "type": "retrieve",
+        "from": "indice",
+        "to": "agente",
+        "label": "top-k"
+      }
+    },
+    "zones": {
+      "loop": {
+        "kind": "loop",
+        "title": "agent loop",
+        "contains": [
+          "agente"
+        ]
+      }
+    }
+  },
+  "views": {
+    "main": {
+      "name": "Principal",
+      "nodes": {
+        "usuario": {
+          "x": 58,
+          "y": 200
+        },
+        "agente": {
+          "x": 250,
+          "y": 200
+        },
+        "llm": {
+          "x": 480,
+          "y": 80
+        },
+        "tools": {
+          "x": 480,
+          "y": 200
+        },
+        "indice": {
+          "x": 480,
+          "y": 330
+        }
+      },
+      "edges": {
+        "c2": {
+          "waypoints": [
+            [
+              250,
+              80
+            ]
+          ]
+        },
+        "c4": {
+          "waypoints": [
+            [
+              250,
+              330
+            ]
+          ]
+        }
+      },
+      "zones": {
+        "loop": {
+          "x": 160,
+          "y": 110,
+          "w": 190,
+          "h": 200
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "@euml/icons",
+  "version": "0.1.0",
+  "description": "Íconos de interfaz de eUML: redondeados, con versión sólida para el estado activo.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/react.ts",
+    "./svg/*": "./svg/*"
+  },
+  "scripts": {
+    "icons": "node scripts/build.mjs",
+    "check": "tsc -p .",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": { "optional": true }
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

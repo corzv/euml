@@ -1,0 +1,67 @@
+{
+  "euml": "0.3",
+  "title": "Agente con tools",
+  "model": {
+    "elements": {
+      "usuario": {
+        "stereotype": "actor",
+        "name": "usuario"
+      },
+      "agente": {
+        "stereotype": "ai:agent",
+        "name": "agente",
+        "loop": true
+      },
+      "buscar": {
+        "stereotype": "ai:tool",
+        "name": "buscar"
+      },
+      "mcp-crm": {
+        "stereotype": "ai:mcp",
+        "name": "mcp-crm"
+      }
+    },
+    "connectors": {
+      "c1": {
+        "type": "sync",
+        "from": "usuario",
+        "to": "agente",
+        "label": "pide"
+      },
+      "c2": {
+        "type": "tool",
+        "from": "agente",
+        "to": "buscar",
+        "label": "tool_use"
+      },
+      "c3": {
+        "type": "tool",
+        "from": "agente",
+        "to": "mcp-crm"
+      }
+    }
+  },
+  "views": {
+    "main": {
+      "name": "Principal",
+      "nodes": {
+        "usuario": {
+          "x": 40,
+          "y": 100
+        },
+        "agente": {
+          "x": 200,
+          "y": 100
+        },
+        "buscar": {
+          "x": 400,
+          "y": 30
+        },
+        "mcp-crm": {
+          "x": 400,
+          "y": 170
+        }
+      }
+    }
+  }
+}

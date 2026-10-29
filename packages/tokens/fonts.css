@@ -1,0 +1,8 @@
+/* IBM Plex servida desde el propio sitio: Condensed para títulos, Sans para texto, Mono para estereotipos.
+   Solo el subconjunto latino: cubre español (acentos, ñ, «») y las comillas del estereotipo. */
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource/ibm-plex-sans/latin-700.css";
+@import "@fontsource/ibm-plex-sans-condensed/latin-700.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";

@@ -1,0 +1,30 @@
+---
+summary: "Filtros antes y después del agente para datos personales y políticas."
+date: 2026-10-21
+complexity: 1
+cost: 1
+latency: 2
+problem: "Usuarios externos pueden enviar datos personales o intentos de inyección, y el modelo puede responder fuera de política."
+solution: "Un guardrail de entrada limpia y valida cada mensaje antes del agente. Uno de salida revisa formato y políticas antes de que la respuesta llegue al usuario."
+tip: "Registra lo que bloquea cada guardrail; es la mejor fuente para ajustar sus reglas."
+when:
+  - "Atiendes usuarios externos."
+  - "Manejas datos personales o políticas estrictas."
+avoid:
+  - "Uso interno de bajo riesgo donde la latencia importa más."
+steps:
+  - text: "El mensaje pasa primero por el guardrail de entrada."
+    highlight: ["usuario", "entrada"]
+  - text: "Si es válido, llega limpio al agente."
+    highlight: ["entrada", "agente"]
+  - text: "La respuesta del agente pasa por el guardrail de salida."
+    highlight: ["agente", "salida"]
+  - text: "Solo lo aprobado llega al usuario."
+    highlight: ["salida", "usuario"]
+roles:
+  usuario: "Envía mensajes."
+  entrada: "Filtra datos personales e inyecciones."
+  agente: "Genera la respuesta."
+  salida: "Revisa formato y políticas."
+related: ["p-04", "p-07"]
+---

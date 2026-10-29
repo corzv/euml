@@ -1,0 +1,31 @@
+---
+summary: "Una persona revisa y aprueba las acciones sensibles antes de ejecutarlas."
+date: 2026-10-21
+complexity: 2
+cost: 1
+latency: 3
+problem: "Algunas acciones del agente, como reembolsos o borrados, son caras o irreversibles si salen mal."
+solution: "La tool no ejecuta la acción: la registra como pendiente y emite un evento. Una persona la revisa en un panel y solo entonces se ejecuta."
+tip: "Define un tiempo límite para cada aprobación y qué hace el agente si nadie responde."
+when:
+  - "Las acciones mueven dinero, borran datos o contactan clientes."
+  - "Necesitas saber quién aprobó cada acción."
+avoid:
+  - "La acción es reversible y de bajo impacto."
+  - "El volumen es tan alto que la revisión humana se vuelve un cuello de botella."
+steps:
+  - text: "El agente llama a la tool sensible."
+    highlight: ["agente", "reembolsar"]
+  - text: "La tool registra la acción como pendiente y emite un evento."
+    highlight: ["reembolsar", "panel"]
+  - text: "Una persona la revisa en el panel y la aprueba o rechaza."
+    highlight: ["panel", "soporte"]
+  - text: "Si se aprueba, la acción se ejecuta y el agente recibe el resultado."
+    highlight: ["reembolsar", "agente"]
+roles:
+  agente: "Propone la acción."
+  reembolsar: "Registra la acción como pendiente."
+  panel: "Muestra las acciones por aprobar."
+  soporte: "Aprueba o rechaza."
+related: ["p-01", "p-08"]
+---

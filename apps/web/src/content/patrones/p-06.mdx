@@ -1,0 +1,30 @@
+---
+summary: "El agente recuerda hechos y preferencias entre sesiones."
+date: 2026-10-21
+complexity: 2
+cost: 2
+latency: 1
+problem: "Cada conversación empieza de cero y el usuario repite lo mismo una y otra vez."
+solution: "Al iniciar, el agente recupera recuerdos relevantes del usuario. Al terminar, resume lo nuevo y lo envía a la memoria, que lo consolida."
+tip: "Guarda hechos resumidos, no transcripciones completas; ocupan menos y se recuperan mejor."
+when:
+  - "El usuario vuelve en sesiones distintas."
+  - "Las preferencias cambian la respuesta."
+avoid:
+  - "Se guardarían datos sensibles sin consentimiento."
+  - "Las conversaciones son de una sola vez."
+steps:
+  - text: "Al iniciar, el agente recupera los recuerdos relevantes."
+    highlight: ["memoria", "agente"]
+  - text: "Conversa usando esos recuerdos como contexto."
+    highlight: ["usuario", "agente"]
+  - text: "Al terminar, resume lo nuevo y lo envía como evento."
+    highlight: ["agente", "memoria"]
+  - text: "La memoria consolida y elimina duplicados."
+    highlight: ["memoria"]
+roles:
+  usuario: "Conversa en varias sesiones."
+  agente: "Usa los recuerdos para personalizar."
+  memoria: "Guarda hechos y preferencias resumidos."
+related: ["p-02", "p-01"]
+---

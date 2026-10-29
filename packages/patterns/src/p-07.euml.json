@@ -1,0 +1,53 @@
+{
+  "euml": "0.3",
+  "title": "Evaluación con LLM-judge",
+  "model": {
+    "elements": {
+      "agente": {
+        "stereotype": "ai:agent",
+        "name": "agente"
+      },
+      "evaluador": {
+        "stereotype": "ai:judge",
+        "name": "evaluador"
+      },
+      "juez": {
+        "stereotype": "ai:llm",
+        "name": "juez"
+      }
+    },
+    "connectors": {
+      "c1": {
+        "type": "event",
+        "from": "agente",
+        "to": "evaluador",
+        "label": "trazas"
+      },
+      "c2": {
+        "type": "sync",
+        "from": "evaluador",
+        "to": "juez",
+        "label": "califica"
+      }
+    }
+  },
+  "views": {
+    "main": {
+      "name": "Principal",
+      "nodes": {
+        "agente": {
+          "x": 40,
+          "y": 60
+        },
+        "evaluador": {
+          "x": 190,
+          "y": 60
+        },
+        "juez": {
+          "x": 340,
+          "y": 60
+        }
+      }
+    }
+  }
+}

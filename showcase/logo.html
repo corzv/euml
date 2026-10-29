@@ -58,6 +58,11 @@ h1{font:700 52px/1 var(--cond);letter-spacing:-.02em;margin:10px 0 12px}
 @keyframes c3spin{from{transform:rotateX(-24deg) rotateY(0deg)}to{transform:rotateX(-24deg) rotateY(360deg)}}
 @media (prefers-reduced-motion:reduce){.cube .c3{animation:none}}
 .tbtn{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));border:1.5px solid var(--ink);background:var(--sheet);color:var(--ink);border-radius:4px;font:500 12.5px var(--mono);padding:5px 10px;cursor:pointer;z-index:5}
+.round{display:grid;gap:6px;margin:0 0 18px;max-width:70ch}
+.round h2{font:700 30px/1.1 var(--cond);margin:0;text-wrap:balance}
+.round p{margin:0;color:var(--ink-2)}
+.round.later{margin-top:48px}
+.inv{--ink:#f4f4f2;--ink-2:#c9c8c2;--ink-3:#9a9994;--sheet:#34342f;--f1:#3d3d39;--f2:#4a4a45;--f3:#62625c}
 @media (max-width:600px){.row{grid-template-columns:1fr}.sizes,.dark{border-right:0;border-bottom:1px solid var(--line)}.bar{padding:12px 16px}}
 </style>
 
@@ -65,7 +70,28 @@ h1{font:700 52px/1 var(--cond);letter-spacing:-.02em;margin:10px 0 12px}
 <div class="wrap">
   <div class="eyebrow">Exploración de identidad</div>
   <h1>Logo eUML</h1>
-  <p class="lead">Exploración del logo de eUML. La dirección actual es la pila de capas con marcas de foco: 31 animada, 32 fija y 29 como favicon. Las demás fichas quedan como registro de la exploración.</p>
+  <p class="lead">Exploración del logo de eUML. La dirección actual es la pila de capas con marcas de foco: 31 animada, 32 fija y 29 como favicon. La ronda 7 deja la pila de capas: se veía pesada, sobre todo en el tema oscuro. Parte de lo que te gustó de la ronda 6: el plano punteado de la 34, el tronco con unión de la 33 sin animación, el recuadro de selección de la 36 y el contenedor de app de la 37.</p>
+  <div class="round"><h2>Ronda 14: tipos de línea</h2><p>La primera ficha, la 113, es el logo en uso. La E de nodos de la 91 sin el corchete punteado, para probar solo el tipo de línea. Cada línea usa uno de los conectores reales de eUML: punteado de evento, raya corta de publicación, doble de recuperación, stream, raya larga de terceros, raya y punto de webhook, grueso de datos y fino de tool. Primero una para todo, luego una distinta y al final todas distintas. En 32 y 16 px todas vuelven a la línea sólida.</p></div>
+  <div class="grid" id="grid14"></div>
+  <div class="round later"><h2>Ronda 13: tus favoritas juntas</h2><p>Parte de lo que marcaste: la E de nodos de la 57 en grande, las ramas escalonadas de la 61, el pliego de la 63, las guías de la 66, el foco de la 68 y la entrada punteada de la 48. La idea que las une: lo que entra es plano punteado, se une en un punto y sale como diagrama.</p></div>
+  <div class="grid" id="grid13"></div>
+  <div class="round later"><h2>Ronda 12: puntas propias</h2><p>Sin anillos, que recuerdan a n8n, y sin cuadros. Todas usan la proporción de la "e" de la 79 y cambian solo la punta: nada, punteado de plano, el zócalo de UML, la barra de bifurcación de los diagramas de actividad, una sola flecha o el plano desplazado.</p></div>
+  <div class="grid" id="grid12"></div>
+  <div class="round later"><h2>Ronda 11: asimetría con regla</h2><p>Un punto medio entre la 57, demasiado perfecta, y la ronda 10, que cambiaba demasiadas cosas a la vez. Todas usan el mismo trazo, las mismas puntas y las mismas esquinas, y en cada ficha solo cambia una cosa que se puede explicar. Para alejarla de n8n, que usa anillos unidos por curvas, las puntas son los puertos cuadrados del editor y las esquinas son rectas, como las rutas ortogonales de eUML.</p></div>
+  <div class="grid" id="grid11"></div>
+  <div class="round later"><h2>Ronda 10: sin simetría</h2><p>La E de nodos dejaba de tener carácter por ser un espejo perfecto de arriba abajo. Aquí la unión se desplaza, las ramas cambian de largo y de altura, una rama se quiebra como una ruta real y los nodos cambian de tipo. En 32 y 16 px se quitan los nodos pero se conserva la asimetría.</p></div>
+  <div class="grid" id="grid10"></div>
+  <div class="round later"><h2>Ronda 9: plano, UML y dibujo</h2><p>La misma E de nodos de la ronda 8, contada con el oficio del dibujo técnico: hoja cuadriculada, extremos de relación de UML, boceto a mano, líneas de construcción, plano desplazado, marcas de foco y el cajetín de un plano. Todas usan la óptica por tamaño de la 60: en 32 y 16 px queda la E simple.</p></div>
+  <div class="grid" id="grid9"></div>
+  <div class="round later"><h2>Ronda 8: la línea de la 51</h2><p>Todas parten de la 51. Las líneas y los nodos usan el mismo grosor, las ramas están más separadas y el dibujo cambia según el tamaño, para que a 16 px no parezca un racimo. Compara sobre todo la fila de 32 y 16 px.</p></div>
+  <div class="grid" id="grid8"></div>
+  <div class="round later"><h2>Ronda 7b: la E sin tridente</h2><p>Variaciones de la 45. Las flechas paralelas con punta eran lo que la hacía parecer tenedor; aquí las puntas se vuelven nodos o puertos, las esquinas se curvan como en los íconos de fork y PR, y la 55 cambia a una "e" minúscula hecha con una ruta.</p></div>
+  <div class="grid" id="grid7b"></div>
+  <div class="round later"><h2>Ronda 7: sin capas</h2><p>Todas son planas y usan solo tinta y hoja, sin grises de relleno, para que se vean igual de limpias en tema claro y oscuro. Cambia el tema con el botón de arriba para compararlas.</p></div>
+  <div class="grid" id="grid7"></div>
+  <div class="round later"><h2>Ronda 6: lo que salió al construir</h2><p>Cada ficha viene de algo que ya existe en eUML: el tronco que reparte conectores, el dibujo que va de plano a imagen, el ajuste a la cuadrícula y la selección del editor. Las tres últimas son piezas de uso: el avatar de la organización @euml en npm, la versión de texto para la terminal y el sello para diagramas exportados.</p></div>
+  <div class="grid" id="grid6"></div>
+  <div class="round later"><h2>Registro de la exploración</h2><p>Rondas 1 a 5. Las fichas con borde grueso fueron las favoritas del camino.</p></div>
   <div class="grid" id="grid"></div>
   <div class="rec">
     <div>
@@ -247,12 +273,404 @@ const V=[
  {id:'29',n:'Capas cuadradas, fija',tag:'Prueba',d:'La versión en reposo de 27 y 28, para favicon, documentos y todo lo que no se mueve.',s:'Silueta compacta que se sostiene a 16 px.',w:'Sin movimiento, depende de su pareja animada para la personalidad.',
   icon:px=>svg(px,sqStatic(swOf(px))),lock:px=>lk(svg(px*1.05,sqStatic(swOf(px))),wm(px))}
 ];
-document.getElementById('grid').innerHTML=V.map(v=>`<article class="card${v.pick?' pick':''}">
+/* ronda 6: piezas nuevas sobre la pila de capas */
+const lw=sw=>Math.max(1.4,sw*.7);
+const pkt=(path,dur,extra)=>RM?'':`<g><rect x="-2.4" y="-2.4" width="4.8" height="4.8" rx=".8" style="fill:var(--ink);stroke:var(--sheet);stroke-width:1"/><animateMotion dur="${dur}" repeatCount="indefinite" path="${path}" ${extra||''}/></g>`;
+const inFocus=body=>`<g transform="translate(6.4 7.4) scale(.8)">${body}</g>`;
+/* tronco con unión: un conector llega, se une en un punto y se reparte a las tres capas, como el ruteo del editor */
+function trunk(sw){const Y=[23.36,32.56,41.76],w=lw(sw);
+ let o=`<g transform="translate(12 7) scale(.8)">${sqStatic(sw/.8)}</g><path d="M1 32.56H6M6 23.36V41.76${Y.map(y=>`M6 ${y}H13.8`).join('')}" style="fill:none;stroke:var(--ink);stroke-width:${w};stroke-linejoin:round"/>`;
+ o+=Y.map(y=>`<path d="M16.8 ${y}l-3.8 -2.2v4.4z" style="fill:var(--ink)"/>`).join('')+`<circle cx="6" cy="32.56" r="${w*1.35}" style="fill:var(--ink)"/>`;
+ return o+Y.map(y=>pkt(`M1 32.56H6V${y}H14`,'2.4s','keyPoints="0;1;1" keyTimes="0;.7;1" calcMode="linear"')).join('');}
+/* de plano a dibujo: las capas empiezan como trazo de plano y se dibujan una por una, de abajo hacia arriba */
+function slabPaths(k){const y=SQ.y+(2-k)*SQ.step,x=32,a=SQ.a,h=SQ.h;
+ return [`M${x} ${y}L${x+a} ${y+a/2}L${x} ${y+a}L${x-a} ${y+a/2}Z`,`M${x-a} ${y+a/2}L${x} ${y+a}V${y+a+h}L${x-a} ${y+a/2+h}Z`,`M${x+a} ${y+a/2}L${x} ${y+a}V${y+a+h}L${x+a} ${y+a/2+h}Z`];}
+function wire(k,sw){return slabPaths(k).map(d=>`<path d="${d}" style="fill:none;stroke:var(--ink-3);stroke-width:${Math.max(.8,sw*.5)};stroke-dasharray:2 1.6;stroke-linejoin:round"/>`).join('');}
+function blueprint(sw){const T=[.1,.3,.5];let o=wire(0,sw)+wire(1,sw)+wire(2,sw);
+ T.forEach((t,k)=>{const an=`<animate attributeName="opacity" values="0;1;0" keyTimes="0;${t};.92" dur="4s" repeatCount="indefinite" calcMode="discrete"/><animateTransform attributeName="transform" type="translate" values="0,-6;0,-6;0,0;0,-1.6;0,0;0,0" keyTimes="0;${t};${(t+.07).toFixed(2)};${(t+.11).toFixed(2)};${(t+.15).toFixed(2)};1" dur="4s" repeatCount="indefinite" calcMode="spline" keySplines="0 0 1 1;.55 0 .85 .4;.2 .6 .35 1;.55 0 .85 .4;0 0 1 1"/>`;
+  o+=sqSlab(k,sw,an);});
+ return o;}
+/* ajuste a la cuadrícula: la capa superior se arrastra fuera de su lugar y vuelve con un salto al soltarla */
+function snapGrid(sw,px){let g='';if(px>=32){let d='';for(let v=8;v<64;v+=8)d+=`M${v} 0V64M0 ${v}H64`;g=`<path d="${d}" style="fill:none;stroke:var(--line);stroke-width:${px>=48?.6:.9}"/>`;}
+ const ghost=slabPaths(2).map(d=>`<path d="${d}" style="fill:none;stroke:var(--ink-3);stroke-width:${Math.max(.8,sw*.5)};stroke-dasharray:2 1.6"/>`).join('');
+ const an=`<animateTransform attributeName="transform" type="translate" values="0,0;0,0;7,-4;7,-4;0,0;0,-1.6;0,0;0,0" keyTimes="0;.2;.38;.55;.62;.68;.73;1" dur="3.2s" repeatCount="indefinite" calcMode="spline" keySplines="0 0 1 1;.4 0 .2 1;0 0 1 1;.55 0 .85 .4;.2 .6 .35 1;.55 0 .85 .4;0 0 1 1"/>`;
+ return g+sqSlab(0,sw)+sqSlab(1,sw)+ghost+sqSlab(2,sw,an);}
+/* selección del editor: en lugar de las marcas de foco, el recuadro de selección con sus asas */
+function selection(sw,body){const l=Math.max(.9,sw*.45),hs=5;const c=[[7,7],[57,7],[7,57],[57,57]];
+ return inFocus(body)+`<rect x="7" y="7" width="50" height="50" style="fill:none;stroke:var(--ink);stroke-width:${l}"/>`+c.map(([x,y])=>`<rect x="${x-hs/2}" y="${y-hs/2}" width="${hs}" height="${hs}" rx="1" style="fill:var(--sheet);stroke:var(--ink);stroke-width:${l*1.4}"/>`).join('')+`<circle cx="32" cy="1.6" r="2.4" style="fill:var(--sheet);stroke:var(--ink);stroke-width:${l*1.4}"/>`;}
+/* avatar invertido: la pila en tinta clara sobre un cuadro oscuro, para npm y GitHub */
+function avatar(sw){return `<rect x="2" y="2" width="60" height="60" rx="11" style="fill:#262624;stroke:var(--line);stroke-width:.8"/><g class="inv" transform="translate(9.6 9.6) scale(.7)">${sqStatic(sw/.7)}</g>`;}
+const avatarLock=px=>`<span class="lk" role="img" aria-label="@euml" style="gap:.3em">${svg(px*1.05,avatar(swOf(px)))}<span style="font:500 ${px*.34}px var(--mono);color:var(--ink)">@euml</span></span>`;
+/* versión de texto: los corchetes hacen de marcas de foco donde no hay imágenes */
+const textIcon=px=>svg(px,`<rect x="3" y="3" width="58" height="58" rx="8" style="fill:var(--sheet);${st(swOf(px)*.6)}"/><text x="32" y="42" style="font:500 27px var(--mono);fill:var(--ink);text-anchor:middle;letter-spacing:-1px"><tspan style="fill:var(--ink-3)">[</tspan>e<tspan style="fill:var(--ink-3)">]</tspan></text>`);
+const textLock=px=>`<span role="img" aria-label="eUML" style="font:500 ${px*.56}px/1 var(--mono);color:var(--ink);letter-spacing:-.02em;white-space:nowrap"><span style="color:var(--ink-3)">[</span>e<span style="color:var(--ink-3)">]</span>UML</span>`;
+/* sello para diagramas: la misma caja de la leyenda Key, en la esquina de cada exportación */
+const badgeLock=px=>{const s=px/96;return `<span role="img" aria-label="Hecho con eUML" style="display:inline-flex;align-items:center;gap:${8*s}px;border:${Math.max(1,1.6*s)}px solid var(--ink);border-radius:3px;background:var(--sheet);padding:${7*s}px ${12*s}px ${7*s}px ${9*s}px;white-space:nowrap">${svg(Math.max(14,30*s),sqStatic(swOf(30*s)))}<span style="font:500 ${Math.max(9,15*s)}px/1 var(--mono);color:var(--ink-2)">hecho con <b style="color:var(--ink);font-weight:600">eUML</b></span></span>`;};
+const V6=[
+ {id:'33',n:'Tronco con unión',tag:'Animado',d:'Un conector llega desde la izquierda, se une en un punto y se reparte a las tres capas. Es el mismo tronco con punto de unión que dibuja el editor cuando varios conectores del mismo tipo salen de un nodo.',s:'Cuenta las dos ideas de eUML, capas y flujo, con una pieza que ya es parte de la notación.',w:'Las tres puntas se juntan por debajo de 32 px; el favicon sigue siendo la 29.',
+  icon:px=>svg(px,trunk(swOf(px))),lock:px=>lk(svg(px*1.1,trunk(swOf(px))),wm(px))},
+ {id:'34',n:'De plano a dibujo',tag:'Animado',d:'Las tres capas empiezan como trazo de plano punteado y se dibujan una por una de abajo hacia arriba, cada una con un rebote corto. Es el camino del dibujo de eUML: del documento a la geometría y de la geometría a la imagen.',s:'Buena intro para el sitio y los videos; nunca queda vacía porque el plano siempre está.',w:'Ciclo de 4 s; en el editor conviene solo al cargar.',
+  icon:px=>svg(px,blueprint(swOf(px))),lock:px=>lk(svg(px*1.05,blueprint(swOf(px))),wm(px))},
+ {id:'35',n:'Ajuste a la cuadrícula',tag:'Animado',d:'Sobre la retícula del lienzo, la capa con la "e" se arrastra fuera de su lugar, queda su silueta punteada y al soltarla vuelve con un salto, como el ajuste de 24 px del editor.',s:'Se siente como usar el editor; ideal para el ícono de carga de app.euml.dev.',w:'La retícula desaparece a 16 px y la pieza queda igual a la 29.',
+  icon:px=>svg(px,snapGrid(swOf(px),px)),lock:px=>lk(svg(px*1.05,snapGrid(swOf(px),px)),wm(px))},
+ {id:'36',n:'Selección del editor',tag:'Par de 31',d:'La pila dentro del recuadro de selección del editor, con sus cuatro asas y el asa de giro, en lugar de las marcas de foco. El sitio usaría la 31 y el editor esta: la misma familia con dos estados, ver y editar.',s:'Distingue las dos apps sin inventar otro logo; el recuadro es el que el usuario ve al seleccionar.',w:'Las asas son detalle fino; a 16 px el editor también usaría la 29.',
+  icon:px=>svg(px,selection(swOf(px),sqStatic(swOf(px)/.8))),lock:px=>lk(svg(px*1.1,selection(swOf(px),sqBuild(swOf(px)/.8))),wm(px))},
+ {id:'37',n:'Avatar invertido',tag:'Uso',d:'La pila de la 29 en tinta clara sobre un cuadro oscuro, para el avatar de la organización @euml en npm y en GitHub, donde la imagen se muestra igual en tema claro y oscuro.',s:'Se reconoce en listas de paquetes y comentarios, donde los avatares son chicos y casi siempre claros.',w:'Es la única pieza con fondo fijo; no sustituye al logo.',
+  icon:px=>svg(px,avatar(swOf(px))),lock:px=>avatarLock(px)},
+ {id:'38',n:'Versión de texto',tag:'Uso',d:'[e]UML en Plex Mono: los corchetes hacen de marcas de foco donde no hay imágenes, como la terminal de @euml/cli, los mensajes de commit o el README de npm.',s:'Se escribe con el teclado y se lee igual en cualquier terminal.',w:'Depende de la fuente monoespaciada del lector.',
+  icon:px=>textIcon(px),lock:px=>textLock(px)},
+ {id:'39',n:'Hecho con eUML',tag:'Uso',d:'Un sello pequeño con la pila y "hecho con eUML", dibujado como la caja de la leyenda Key. Iría en la esquina de los SVG exportados y de la etiqueta euml-diagram, y se puede apagar.',s:'Cada diagrama compartido en LinkedIn o en un README lleva la marca sin estorbar.',w:'Tiene que ser opcional para no molestar en documentos de trabajo.',
+  icon:px=>svg(px,sqStatic(swOf(px))),lock:px=>badgeLock(px)},
+ {id:'40',n:'Paquete entre capas',tag:'Animado',d:'La pila quieta y un paquete del movimiento de eUML que baja saltando de esquina en esquina, de la capa con la "e" a la de abajo, con una pausa en cada una.',s:'Usa la misma gramática de paquetes de los diagramas animados; la pila nunca se mueve, así que sirve en el editor sin distraer.',w:'El paquete es chico; a 16 px solo queda la pila.',
+  icon:px=>svg(px,hops(swOf(px))),lock:px=>lk(svg(px*1.05,hops(swOf(px))),wm(px))}
+];
+/* paquete entre capas: salta por la esquina derecha de cada capa, de arriba hacia abajo */
+function hops(sw){return sqStatic(sw)+pkt('M58 15.2q9 0 0 11.5q9 0 0 11.5','3s','keyPoints="0;0;.5;.5;1;1" keyTimes="0;.15;.35;.5;.7;1" calcMode="spline" keySplines="0 0 1 1;.5 0 .3 1;0 0 1 1;.5 0 .3 1;0 0 1 1"');}
+/* ronda 7: sin capas; plano punteado, tronco con unión, recuadro de selección y contenedor de app. Solo tinta y hoja, para que el tema oscuro no se enlode */
+const DASH=sw=>`fill:none;stroke:var(--ink-3);stroke-width:${Math.max(1,sw*.7)};stroke-dasharray:3 2.4;stroke-linejoin:round`;
+/* nodo en plano: el componente sólido con la e y su plano punteado desplazado detrás */
+function planNode(sw){return `<rect x="18" y="6" width="40" height="40" rx="4" style="${DASH(sw)}"/><rect x="6" y="18" width="40" height="40" rx="4" style="fill:var(--sheet);${st(sw)}"/>`+EG(26,48.5,36);}
+/* la E es un tronco: el conector que entra, el punto de unión y tres ramas con flecha forman la letra */
+function eTrunk(sw,moving){const w=Math.max(3.4,sw*1.45),ah=w*1.35;const arms=[[14,44],[32,38],[50,44]];
+ let o=`<path d="M44 14H16V50H44M3 32H38" style="fill:none;stroke:var(--ink);stroke-width:${w};stroke-linejoin:miter;stroke-linecap:butt"/>`;
+ o+=arms.map(([y,x])=>`<path d="M${x+8} ${y}L${x-.5} ${y-ah}V${y+ah}Z" style="fill:var(--ink)"/>`).join('')+`<circle cx="16" cy="32" r="${w*1.3}" style="fill:var(--ink)"/>`;
+ if(moving)o+=['M3 32H16V14H44','M3 32H38','M3 32H16V50H44'].map(p=>pkt(p,'2.4s','keyPoints="0;1;1" keyTimes="0;.75;1" calcMode="linear"')).join('');
+ return o;}
+/* la e seleccionada: la letra sola dentro del recuadro de selección del editor */
+const selE=sw=>selection(sw,EG(32,48,48));
+/* ícono de app: la e seleccionada en tinta clara sobre el contenedor oscuro */
+function appIcon(sw,inner){return `<rect x="2" y="2" width="60" height="60" rx="13" style="fill:#262624;stroke:var(--line);stroke-width:.8"/><g class="inv" transform="translate(9 9) scale(.72)">${inner(sw/.72)}</g>`;}
+/* e de plano: el contorno de la 11, ahora punteado como trazo de plano */
+const dashE=(sw,fs)=>`style="fill:none;stroke:var(--ink);stroke-width:${Math.max(1.1,sw*.55)};stroke-dasharray:2.6 1.8;stroke-linejoin:round"`;
+const planEIcon=px=>{const sw=swOf(px);return svg(px,`<rect x="4" y="4" width="56" height="56" rx="8" style="fill:var(--sheet);${st(sw*.8)}"/><text x="32" y="47" ${dashE(sw)} font-family="IBM Plex Sans Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="48" text-anchor="middle">e</text>`);};
+const planELock=px=>{const h=px*1.02,w=h*2.55;return `<svg width="${w}" height="${h}" viewBox="0 0 163 64" role="img" aria-label="eUML" style="overflow:visible"><text x="1" y="52" style="font:700 64px var(--cond);letter-spacing:-1px"><tspan ${dashE(2.6)}>e</tspan><tspan style="fill:var(--ink)">UML</tspan></text></svg>`;};
+/* la palabra seleccionada: eUML completo dentro del recuadro con asas */
+const selWordLock=px=>{const h=px*1.15,w=h*2.6;const hs=7,c=[[6,10],[202,10],[6,78],[202,78]];
+ return `<svg width="${w}" height="${h}" viewBox="0 0 208 80" role="img" aria-label="eUML" style="overflow:visible"><rect x="6" y="10" width="196" height="68" style="fill:none;stroke:var(--ink);stroke-width:1.3"/>${c.map(([x,y])=>`<rect x="${x-hs/2}" y="${y-hs/2}" width="${hs}" height="${hs}" rx="1.4" style="fill:var(--sheet);stroke:var(--ink);stroke-width:1.8"/>`).join('')}<circle cx="104" cy="1.5" r="3.4" style="fill:var(--sheet);stroke:var(--ink);stroke-width:1.8"/><text x="104" y="63" style="font:700 58px var(--cond);letter-spacing:-1px;fill:var(--ink);text-anchor:middle">eUML</text></svg>`;};
+/* convergencia: tres ramas de plano se unen en un punto y entran como una sola línea al nodo con la e */
+function converge(sw){const w=Math.max(1.6,sw*.8);
+ return `<path d="M2 14H12V50H2M2 32H12" style="${DASH(sw)};stroke:var(--ink-2)"/><path d="M12 32H21" style="fill:none;stroke:var(--ink);stroke-width:${w}"/><path d="M27 32L20 28.2V35.8Z" style="fill:var(--ink)"/><circle cx="12" cy="32" r="${w*1.5}" style="fill:var(--ink)"/><rect x="27" y="13" width="34" height="38" rx="4" style="fill:var(--sheet);${st(sw)}"/>`+EG(44,42.5,32);}
+const V7=[
+ {id:'41',n:'Nodo en plano',tag:'Nueva base',d:'El componente sólido con la "e" y, detrás, su mismo contorno punteado y desplazado, como el plano del que sale. Un solo cuadro, sin capas ni grises intermedios.',s:'Se lee a 16 px como un cuadro con la "e"; el plano punteado aparece desde 32 px y en el tema oscuro queda limpio porque solo usa tinta y hoja.',w:'Es la más sobria; la personalidad la pone el punteado.',
+  icon:px=>svg(px,planNode(swOf(px))),lock:px=>lk(svg(px*1.05,planNode(swOf(px))),wm(px))},
+ {id:'42',n:'La E es un tronco',tag:'Nueva base',d:'El tronco de la 33 sin la pila: el conector entra, el punto de unión lo reparte y las tres ramas con flecha forman la letra E. Fija, sin animación.',s:'La letra está hecha con la notación misma; nadie más tiene ese trazo.',w:'Se lee como E mayúscula; junto a UML forma EUML, no eUML.',
+  icon:px=>svg(px,eTrunk(swOf(px))),lock:px=>lk(svg(px,eTrunk(swOf(px))),wm(px))},
+ {id:'43',n:'La e seleccionada',tag:'Nueva base',d:'La "e" sola dentro del recuadro de selección del editor, con sus cuatro asas y el asa de giro. Es el contenedor de la 36 sin la pila.',s:'Dice "esto se edita" sin palabras; la "e" grande se sostiene en el tema oscuro.',w:'Las asas se pierden a 16 px; ahí queda la "e" en un cuadro.',
+  icon:px=>svg(px,selE(swOf(px))),lock:px=>lk(svg(px*1.1,selE(swOf(px))),wm(px))},
+ {id:'44',n:'Ícono de app',tag:'Uso',d:'La 43 en tinta clara dentro del contenedor oscuro de la 37, como ícono de app móvil, avatar de @euml en npm y GitHub, y favicon del editor.',s:'Funciona sobre cualquier fondo y se distingue en una pantalla de inicio.',w:'El fondo fijo no cambia con el tema.',
+  icon:px=>svg(px,appIcon(swOf(px),selE)),lock:px=>`<span class="lk" role="img" aria-label="@euml" style="gap:.3em">${svg(px*1.05,appIcon(swOf(px),selE))}<span style="font:500 ${px*.34}px var(--mono);color:var(--ink)">@euml</span></span>`},
+ {id:'45',n:'Ícono de app con tronco',tag:'Uso',d:'El mismo contenedor oscuro con la E de tronco de la 42. Puede ser el ícono del sitio, y la 44 el del editor.',s:'Las dos apps comparten contenedor y cambian solo el contenido.',w:'Hereda la lectura de E mayúscula.',
+  icon:px=>svg(px,appIcon(swOf(px),s=>eTrunk(s))),lock:px=>lk(svg(px*1.05,appIcon(swOf(px),s=>eTrunk(s))),wm(px))},
+ {id:'46',n:'e de plano',tag:'De vuelta',d:'La 11 de rondas pasadas con el trazo punteado de la 34: solo tipografía, la "e" en contorno punteado y "UML" en tinta sólida.',s:'La más ligera; une tu favorita de tipografía con el punteado que te gustó.',w:'El punteado se cierra a 16 px; para favicon usa la 44.',
+  icon:px=>planEIcon(px),lock:px=>planELock(px)},
+ {id:'47',n:'La palabra seleccionada',tag:'Lockup',d:'eUML completo dentro del recuadro de selección, con asas y asa de giro, como si acabaras de seleccionarlo en el lienzo. El ícono es la 43.',s:'Encabezado y portadas con mucha presencia, sin ilustración.',w:'Es ancha; en la barra del sitio conviene la 43 con UML.',
+  icon:px=>svg(px,selE(swOf(px))),lock:px=>selWordLock(px)},
+ {id:'48',n:'Convergencia',tag:'Nueva base',d:'Tres ramas punteadas de plano se unen en un punto y entran como una sola línea al nodo con la "e". Junta el punteado de la 34 y el tronco de la 33 en plano, sin volumen.',s:'Cuenta que eUML reúne piezas sueltas en un modelo; es la más narrativa de esta ronda.',w:'Ancha para un ícono cuadrado; a 16 px queda el nodo.',
+  icon:px=>svg(px,converge(swOf(px))),lock:px=>lk(svg(px*1.05,converge(swOf(px))),wm(px))},
+ {id:'49',n:'La E es un tronco, en marcha',tag:'Animado',d:'La 42 con un paquete por rama, por si algún día se quiere movimiento en la carga o en videos. La versión principal sigue siendo la fija.',s:'Misma silueta que la 42; el movimiento es un extra.',w:'Pediste la 33 sin animación; queda solo como opción.',
+  icon:px=>svg(px,eTrunk(swOf(px),1)),lock:px=>lk(svg(px,eTrunk(swOf(px),1)),wm(px))},
+ {id:'50',n:'Plano y selección',tag:'Nueva base',d:'El nodo en plano de la 41 dentro del recuadro de selección: el plano punteado detrás, la pieza sólida y las asas del editor alrededor.',s:'Reúne tres cosas que marcaste, el punteado, el contenedor y la "e".',w:'Tiene más piezas; por debajo de 32 px conviene la 41.',
+  icon:px=>svg(px,selection(swOf(px),planNode(swOf(px)/.8))),lock:px=>lk(svg(px*1.1,selection(swOf(px),planNode(swOf(px)/.8))),wm(px))}
+];
+/* ronda 7b: la E de tronco sin parecer tridente; nodos en las puntas, esquinas curvas y la e minúscula como ruta, al estilo de los íconos de fork y PR */
+const tw=sw=>Math.max(3.4,sw*1.45);
+const ring=(x,y,w)=>`<circle cx="${x}" cy="${y}" r="${w*1.15}" style="fill:var(--sheet);stroke:var(--ink);stroke-width:${w*.75}"/>`;
+const port=(x,y,w)=>`<rect x="${x-w*1.3}" y="${y-w*1.3}" width="${w*2.6}" height="${w*2.6}" rx="${w*.4}" style="fill:var(--sheet);stroke:var(--ink);stroke-width:${w*.8}"/>`;
+const line=(d,w)=>`<path d="${d}" style="fill:none;stroke:var(--ink);stroke-width:${w};stroke-linecap:round;stroke-linejoin:round"/>`;
+const dot=(x,y,w)=>`<circle cx="${x}" cy="${y}" r="${w*1.3}" style="fill:var(--ink)"/>`;
+const ROUNDED='M46 14H26Q17 14 17 23V41Q17 50 26 50H46';
+/* nodos: las flechas se vuelven nodos de un grafo y las esquinas se redondean */
+function eRings(sw){const w=tw(sw);return line(ROUNDED+'M4 32H40',w)+dot(17,32,w)+ring(46,14,w)+ring(40,32,w)+ring(46,50,w);}
+/* fork curvo: las ramas superior e inferior salen del punto de unión en curva, como el ícono de fork */
+function eFork(sw){const w=tw(sw);return line('M4 32H40M14 32C27 32 25 14 38 14H46M14 32C27 32 25 50 38 50H46',w)+dot(14,32,w)+ring(46,14,w)+ring(40,32,w)+ring(46,50,w);}
+/* puertos: las puntas terminan en los puertos cuadrados del editor */
+function ePorts(sw){const w=tw(sw);return line(ROUNDED+'M4 32H40',w)+dot(17,32,w)+port(46,14,w)+port(40,32,w)+port(46,50,w);}
+/* E de nodos: sin línea de entrada; solo el tronco y tres nodos */
+function eBare(sw){const w=tw(sw);return line(ROUNDED+'M17 32H40',w)+ring(46,14,w)+ring(40,32,w)+ring(46,50,w);}
+/* e como ruta: la barra de la e minúscula se une al arco en un punto y la ruta termina en un nodo, como el ícono de PR */
+function eRoute(sw){const w=tw(sw);return line('M14 33H50A18 18 0 1 0 45.2 45.6',w)+dot(14,33,w)+ring(45.2,45.6,w);}
+const app7b=(f)=>px=>svg(px,appIcon(swOf(px),s=>f(s)));
+const V7b=[
+ {id:'51',n:'Tronco con nodos',tag:'Ícono de app',d:'La 45 con las flechas cambiadas por nodos redondos y las esquinas del tronco curvas. Las puntas dejan de ser filos y el conjunto se lee como un grafo.',s:'Pierde el aire de tridente sin perder la E ni el punto de unión.',w:'Sigue siendo E mayúscula.',
+  icon:app7b(eRings),lock:px=>lk(app7b(eRings)(px*1.05),wm(px))},
+ {id:'52',n:'Fork curvo',tag:'Ícono de app',d:'Las ramas de arriba y de abajo salen del punto de unión en una curva suave en S, como las ramas de un grafo de git o el ícono de fork de GitHub, y terminan en nodos. La rama del centro sigue recta.',s:'La más cercana a lo que pediste; se siente como un diagrama que se ramifica, no como una herramienta.',w:'La E es menos evidente; se lee primero como ramificación.',
+  icon:app7b(eFork),lock:px=>lk(app7b(eFork)(px*1.05),wm(px))},
+ {id:'53',n:'Tronco con puertos',tag:'Ícono de app',d:'Las puntas terminan en puertos cuadrados, como los que aparecen en el editor al conectar un nodo. Esquinas curvas.',s:'El cuadro es propio de eUML; nadie confunde un puerto con una punta de flecha.',w:'A 16 px los puertos se ven como puntos gruesos.',
+  icon:app7b(ePorts),lock:px=>lk(app7b(ePorts)(px*1.05),wm(px))},
+ {id:'54',n:'E de nodos',tag:'Ícono de app',d:'Sin la línea de entrada: solo el tronco con esquinas curvas y tres nodos. Es la versión más quieta.',s:'Silueta simple que se sostiene a 16 px.',w:'Sin la entrada pierde el punto de unión, que era lo que la hacía de eUML.',
+  icon:app7b(eBare),lock:px=>lk(app7b(eBare)(px*1.05),wm(px))},
+ {id:'55',n:'La e como ruta',tag:'Ícono de app',d:'La "e" minúscula dibujada como una ruta: la barra se une al arco en un punto de unión y la ruta termina en un nodo, como el ícono de PR de GitHub.',s:'Resuelve el problema de la E mayúscula: junto a UML se lee eUML.',w:'Es una curva, no una ruta ortogonal como las del editor.',
+  icon:app7b(eRoute),lock:px=>lk(app7b(eRoute)(px*1.05),wm(px))},
+ {id:'56',n:'La e como ruta, sin contenedor',tag:'Lockup',d:'La misma "e" de ruta de la 55 directamente junto a UML, en tinta, para el encabezado del sitio y documentos. El ícono de app sería la 55.',s:'La palabra completa se lee eUML y la "e" lleva la notación adentro.',w:'Sin el contenedor la "e" queda más ligera que UML; puede necesitar un trazo más grueso.',
+  icon:px=>svg(px,eRoute(swOf(px))),lock:px=>lk(svg(px,eRoute(swOf(px))),wm(px))}
+];
+/* ronda 8: la línea de la 51 con un solo grosor para líneas y nodos, ramas más separadas y dibujo ajustado a cada tamaño para que a 16 px no se vuelva racimo */
+const nw=px=>px<=20?7:px<=36?5.6:4.6;
+function eNode(px,o){const w=nw(px),y=[12,32,52],xs=o.xs||[48,40,48],ends=o.ends||['ring','ring','ring'],R=w*1.9;
+ const d=`M${xs[0]} 12H25Q16 12 16 21V43Q16 52 25 52H${xs[2]}`+(o.stub===false?`M16 32H${xs[1]}`:`M3 32H${xs[1]}`);
+ let s=`<path d="${d}" style="fill:none;stroke:var(--ink);stroke-width:${w};stroke-linecap:round;stroke-linejoin:round"/>`;
+ if(o.stub!==false)s+=`<circle cx="16" cy="32" r="${w*1.25}" style="fill:var(--ink)"/>`;
+ ends.forEach((e,i)=>{if(e==='ring')s+=`<circle cx="${xs[i]}" cy="${y[i]}" r="${R-w/2}" style="fill:var(--sheet);stroke:var(--ink);stroke-width:${w}"/>`;
+  else if(e==='dot')s+=`<circle cx="${xs[i]}" cy="${y[i]}" r="${w*1.25}" style="fill:var(--ink)"/>`;});
+ return s;}
+const box=(inner,s)=>`<rect x="2" y="2" width="60" height="60" rx="13" style="fill:#262624;stroke:var(--line);stroke-width:.8"/><g class="inv" transform="translate(${32-32*s} ${32-32*s}) scale(${s})">${inner}</g>`;
+const app8=f=>px=>svg(px,box(f(px),.76));
+const lock8=f=>px=>lk(app8(f)(px*1.05),wm(px));
+const RINGS={},DOTS={ends:['dot','dot','dot']};
+const small=px=>px<40;
+const V8=[
+ {id:'57',n:'Trazo uniforme',tag:'Ícono de app',d:'La 51 con un solo grosor para las líneas y los anillos de los nodos, ramas más separadas y esquinas con el mismo radio. El grosor sube en los tamaños chicos para que el dibujo no se adelgace.',s:'Se ve como un solo trazo continuo; nada parece más pesado que lo demás.',w:'A 16 px los tres anillos todavía se juntan.',
+  icon:app8(px=>eNode(px,RINGS)),lock:lock8(px=>eNode(px,RINGS))},
+ {id:'58',n:'Nodos sólidos',tag:'Ícono de app',d:'Los anillos se vuelven puntos llenos del mismo tamaño que el punto de unión. Todas las terminales son iguales.',s:'Los puntos chicos dejan aire entre ramas y a 16 px se leen como extremos de línea, no como bolitas.',w:'Pierde el hueco del anillo, que era lo que lo hacía parecer nodo de grafo.',
+  icon:app8(px=>eNode(px,DOTS)),lock:lock8(px=>eNode(px,DOTS))},
+ {id:'59',n:'Un solo nodo',tag:'Ícono de app',d:'Solo la rama del centro termina en un anillo; las de arriba y abajo cierran con punta redonda. La línea entra, se reparte y llega a un destino.',s:'La E queda limpia y el nodo único funciona como acento.',w:'Menos "grafo" que la 51.',
+  icon:app8(px=>eNode(px,{ends:['none','ring','none'],xs:[46,40,46]})),lock:lock8(px=>eNode(px,{ends:['none','ring','none'],xs:[46,40,46]}))},
+ {id:'60',n:'Óptica por tamaño',tag:'Ícono de app',d:'La 57 dibujada distinto según el tamaño, como hacen las familias de íconos: desde 40 px lleva sus anillos y en 32 y 16 px queda la E con la entrada y el punto de unión.',s:'Cada tamaño se ve nítido; en 32 y 16 px ya no hay racimo.',w:'Hay que mantener dos dibujos del mismo ícono.',
+  icon:app8(px=>small(px)?eNode(px,{ends:['none','none','none'],xs:[46,40,46]}):eNode(px,RINGS)),lock:lock8(px=>small(px)?eNode(px,{ends:['none','none','none'],xs:[46,40,46]}):eNode(px,RINGS))},
+ {id:'61',n:'Ramas escalonadas',tag:'Ícono de app',d:'Cada rama tiene un largo distinto, así los nodos no quedan alineados en una columna. Es la variación de ritmo dentro de la misma línea.',s:'Rompe la forma de racimo y da más movimiento sin animar nada.',w:'Se aleja un poco de la E; parece más un diagrama.',
+  icon:app8(px=>eNode(px,{xs:[50,34,43]})),lock:lock8(px=>eNode(px,{xs:[50,34,43]}))},
+ {id:'62',n:'Nodos sólidos con óptica',tag:'Ícono de app',d:'Junta la 58 y la 60: puntos llenos desde 40 px y, en 32 y 16 px, la E con la entrada y el punto de unión.',s:'La versión más segura para favicon y pantalla de inicio.',w:'Es la menos expresiva de la ronda.',
+  icon:app8(px=>small(px)?eNode(px,{ends:['none','none','none'],xs:[46,40,46]}):eNode(px,DOTS)),lock:lock8(px=>small(px)?eNode(px,{ends:['none','none','none'],xs:[46,40,46]}):eNode(px,DOTS))}
+];
+/* ronda 9: la misma E de nodos, ahora contada con el oficio del dibujo técnico: pliego cuadriculado, relaciones de UML, boceto, líneas de construcción, plano desplazado, marcas de foco y rótulo de plano */
+const E9=px=>small(px)?eNode(px,{ends:['none','none','none'],xs:[46,40,46]}):eNode(px,RINGS);
+const ghost=(s,dx,dy)=>`<g transform="translate(${dx} ${dy})" style="stroke-dasharray:3.2 2.6;opacity:.9">${s.replace(/var\(--ink\)/g,'var(--ink-3)').replace(/stroke-width:([\d.]+)/g,(m,v)=>'stroke-width:'+Math.max(1.1,v*.32))}</g>`;
+/* pliego: la E sobre una hoja cuadriculada dentro del contenedor */
+function sheetGrid(px){if(px<40)return E9(px);let d='';for(let v=8;v<64;v+=8)d+=`M${v} 2V62M2 ${v}H62`;return `<path d="${d}" style="fill:none;stroke:var(--ink-3);stroke-width:.7;opacity:.45"/>`+E9(px);}
+/* tres relaciones de UML: generalización, composición y dependencia en las puntas */
+function relations(px){const w=nw(px);if(px<40)return E9(px);
+ const L=`<path d="M41 12H25Q16 12 16 21V43Q16 52 25 52H43M3 32H33" style="fill:none;stroke:var(--ink);stroke-width:${w};stroke-linecap:round;stroke-linejoin:round"/>`;
+ return L+`<circle cx="16" cy="32" r="${w*1.25}" style="fill:var(--ink)"/>`+
+  `<path d="M54 12L41 4.5V19.5Z" style="fill:var(--sheet);stroke:var(--ink);stroke-width:${w*.8};stroke-linejoin:round"/>`+
+  `<path d="M49 32L41 26.5L33 32L41 37.5Z" style="fill:var(--ink);stroke:var(--ink);stroke-width:${w*.5};stroke-linejoin:round"/>`+
+  `<path d="M44 44.5L54 52L44 59.5" style="fill:none;stroke:var(--ink);stroke-width:${w*.8};stroke-linecap:round;stroke-linejoin:round"/>`;}
+/* boceto: la E trazada dos veces a mano alzada, como en el lienzo del editor */
+function sketch(px){const w=nw(px)*.85;if(px<40)return E9(px);
+ const P='M48 12.5H25Q16.3 11.6 16 21V43.4Q16.6 52.2 25 51.6H48M3 32.4H39';
+ const arc=(x,y,r,a)=>{const s=a*Math.PI/180,e=s+5.9;return `M${x+r*Math.cos(s)} ${y+r*Math.sin(s)}A${r} ${r} 0 1 1 ${x+r*Math.cos(e)} ${y+r*Math.sin(e)}`;};
+ const R=w*1.7;
+ const ln=(d,sw,t)=>`<path d="${d}" ${t?`transform="${t}"`:''} style="fill:none;stroke:var(--ink);stroke-width:${sw};stroke-linecap:round;stroke-linejoin:round"/>`;
+ return ln(P,w)+ln(P,w*.42,'translate(1.8 -1.6) rotate(1.6 32 32)')+`<circle cx="16" cy="32.2" r="${w*1.35}" style="fill:var(--ink)"/>`+
+  [[48,12,20],[40,32,200],[48,52,110]].map(([x,y,a])=>`<circle cx="${x}" cy="${y}" r="${R}" style="fill:var(--sheet)"/>`+ln(arc(x,y,R,a),w)+ln(arc(x+1.4,y-1.2,R*.9,a+50),w*.42)).join('');}
+/* líneas de construcción: las guías del plano se extienden más allá de la letra */
+function construct(px){if(px<40)return E9(px);return `<path d="M0 12H64M0 32H64M0 52H64M16 0V64" style="fill:none;stroke:var(--ink-3);stroke-width:.9;stroke-dasharray:2.4 2.4"/>`+E9(px);}
+/* plano desplazado: la E sólida con su copia punteada detrás, como la 41 */
+function planE(px){if(px<40)return E9(px);return ghost(eNode(px,RINGS),5,-5)+E9(px);}
+/* marcas de foco: la E sin contenedor dentro de las esquinas de plano */
+function focusNodes(px){return BRK(swOf(px))+`<g transform="translate(9.6 9.6) scale(.7)">${E9(px)}</g>`;}
+/* rótulo de plano: el cajetín de un plano técnico como lockup */
+const titleBlock=px=>{const h=px*.95,w=h*3.75;return `<svg width="${w}" height="${h}" viewBox="0 0 300 80" role="img" aria-label="eUML" style="overflow:visible"><rect x="1" y="1" width="298" height="78" style="fill:var(--sheet);stroke:var(--ink);stroke-width:2"/><path d="M80 1V79M206 1V79M206 40H299" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><g transform="translate(10 10) scale(.94)">${eNode(96,RINGS)}</g><text x="143" y="57" style="font:700 46px var(--cond);letter-spacing:-1px;fill:var(--ink);text-anchor:middle">eUML</text><g style="font:500 8.5px var(--mono);letter-spacing:.08em;fill:var(--ink-3)"><text x="214" y="15">PERFIL</text><text x="214" y="54">VERSIÓN</text></g><g style="font:500 15px var(--mono);fill:var(--ink)"><text x="214" y="33">UML 2.5</text><text x="214" y="72">0.3</text></g></svg>`;};
+/* e ortogonal: la e minúscula como una ruta del editor, con esquinas curvas, punto de unión y nodo final */
+function eOrtho(px){const w=nw(px);const d='M14 32H50V23Q50 14 41 14H23Q14 14 14 23V41Q14 50 23 50H44';
+ let s=`<path d="${d}" style="fill:none;stroke:var(--ink);stroke-width:${w};stroke-linecap:round;stroke-linejoin:round"/><circle cx="14" cy="32" r="${w*1.25}" style="fill:var(--ink)"/>`;
+ if(!small(px))s+=`<circle cx="47" cy="50" r="${w*1.9-w/2}" style="fill:var(--sheet);stroke:var(--ink);stroke-width:${w}"/>`;return s;}
+const V9=[
+ {id:'63',n:'Pliego cuadriculado',tag:'Ícono de app',d:'La 60 sobre una hoja cuadriculada dentro del contenedor oscuro, como la retícula del lienzo y del papel de plano.',s:'El contenedor deja de ser un cuadro liso y se vuelve una hoja de dibujo.',w:'La cuadrícula solo aparece desde 40 px.',
+  icon:app8(sheetGrid),lock:lock8(sheetGrid)},
+ {id:'64',n:'Tres relaciones',tag:'Ícono de app',d:'Cada rama termina con un extremo distinto de UML: triángulo hueco de generalización arriba, rombo lleno de composición al centro y flecha abierta de dependencia abajo.',s:'Es la más UML de todas; quien conoce la notación la reconoce de inmediato, y como las puntas son distintas ya no se lee tridente.',w:'Muchos detalles; en 32 y 16 px queda la E simple.',
+  icon:app8(relations),lock:lock8(relations)},
+ {id:'65',n:'Boceto',tag:'Ícono de app',d:'La E de nodos trazada dos veces a mano alzada, con los círculos sin cerrar del todo, como un dibujo en el lienzo del editor.',s:'Le da a la marca el lado de dibujo y se lleva bien con la interfaz estilo Excalidraw.',w:'Se aleja de lo técnico; en tamaños chicos vuelve a la E limpia.',
+  icon:app8(sketch),lock:lock8(sketch)},
+ {id:'66',n:'Líneas de construcción',tag:'Sin contenedor',d:'Las guías punteadas del plano cruzan todo el cuadro y la E se apoya en ellas: tres renglones y un eje vertical, como el trazo previo de un dibujo técnico.',s:'Explica de dónde sale la forma; muy bien en portadas y en la documentación.',w:'Las guías se pierden por debajo de 40 px.',
+  icon:px=>svg(px,construct(px)),lock:px=>lk(svg(px*1.05,construct(px)),wm(px))},
+ {id:'67',n:'E con su plano',tag:'Sin contenedor',d:'La E sólida con una copia punteada desplazada detrás, como la 41: la pieza y el plano del que sale.',s:'Junta el punteado que te gustó con la línea de nodos de la 51.',w:'El plano punteado compite un poco con los anillos.',
+  icon:px=>svg(px,planE(px)),lock:px=>lk(svg(px*1.05,planE(px)),wm(px))},
+ {id:'68',n:'E en marcas de foco',tag:'Sin contenedor',d:'La E de nodos sin contenedor, dentro de las esquinas de plano que se usan en el movimiento para el paso activo.',s:'Versión clara para el encabezado del sitio, pareja de los íconos de app.',w:'Las esquinas son ruido a 16 px, como en rondas pasadas.',
+  icon:px=>svg(px,focusNodes(px)),lock:px=>lk(svg(px*1.05,focusNodes(px)),wm(px))},
+ {id:'69',n:'Rótulo de plano',tag:'Lockup',d:'El cajetín de un plano técnico: la E de nodos, la palabra eUML y dos casillas con el perfil y la versión. Para pies de documentos, exportaciones y la portada de la especificación.',s:'La identidad de plano más explícita; nadie más firma así.',w:'Es una pieza de documento, no un logo para la barra.',
+  icon:px=>svg(px,E9(px)),lock:px=>titleBlock(px)},
+ {id:'70',n:'e ortogonal',tag:'Sin contenedor',d:'La "e" minúscula como una ruta del editor: tramos rectos con esquinas curvas, un punto de unión donde la barra toca el arco y un nodo al final. Mismo trazo que la 57.',s:'Se lee eUML junto a UML y usa las rutas ortogonales del editor en lugar de una curva.',w:'Más parecida a una letra que a un diagrama.',
+  icon:px=>svg(px,eOrtho(px)),lock:px=>lk(svg(px,eOrtho(px)),wm(px))}
+];
+/* ronda 10: la E de nodos sin simetría; la unión se desplaza, las ramas cambian de largo y altura, una rama se quiebra y los nodos cambian de tipo, como un diagrama real */
+function asym(px,o){const w=nw(px),simple=small(px);
+ let s=`<path d="${o.d}" style="fill:none;stroke:var(--ink);stroke-width:${w};stroke-linecap:round;stroke-linejoin:${o.join||'round'}"/>`;
+ if(o.dash)s+=`<path d="${o.dash}" style="fill:none;stroke:var(--ink);stroke-width:${w*.75};stroke-linecap:butt;stroke-dasharray:${w*.9} ${w*.8}"/>`;
+ s+=`<circle cx="${o.j[0]}" cy="${o.j[1]}" r="${w*1.25}" style="fill:var(--ink)"/>`;
+ if(simple)return s;
+ (o.ends||[]).forEach(([x,y,t,dashed])=>{const ds=dashed?`;stroke-dasharray:${w*.9} ${w*.7}`:'';
+  if(t==='ring')s+=`<circle cx="${x}" cy="${y}" r="${w*1.4}" style="fill:var(--sheet);stroke:var(--ink);stroke-width:${dashed?w*.75:w}${ds}"/>`;
+  else if(t==='dot')s+=`<circle cx="${x}" cy="${y}" r="${w*1.25}" style="fill:var(--ink)"/>`;
+  else if(t==='big')s+=`<circle cx="${x}" cy="${y}" r="${w*1.75}" style="fill:var(--ink)"/>`;
+  else if(t==='port')s+=`<rect x="${x-w*1.35}" y="${y-w*1.35}" width="${w*2.7}" height="${w*2.7}" rx="${w*.35}" style="fill:var(--sheet);stroke:var(--ink);stroke-width:${w*.85}${ds}"/>`;});
+ return s;}
+const A={
+ shift:{d:'M40 12H25Q16 12 16 21V43Q16 52 25 52H38M3 27H52',j:[16,27],ends:[[40,12,'ring'],[52,27,'ring'],[38,52,'ring']]},
+ step:{d:'M42 12H25Q16 12 16 21V37Q16 44 23 44H26Q31 44 31 49V50Q31 55 36 55H48M3 29H46',j:[16,29],ends:[[42,12,'ring'],[46,29,'ring'],[48,55,'ring']]},
+ mixed:{d:'M46 12H25Q16 12 16 21V43Q16 52 25 52H40M3 30H50',j:[16,30],ends:[[46,12,'ring'],[50,30,'big'],[40,52,'port']]},
+ pending:{d:'M40 12H25Q16 12 16 21V43Q16 52 25 52H27M3 27H52',dash:'M28.5 52H36',j:[16,27],ends:[[40,12,'ring'],[52,27,'ring'],[40,52,'ring',1]]},
+ main:{d:'M32 12H25Q16 12 16 21V41Q16 50 25 50H30M3 28H50',j:[16,28],ends:[[32,12,'dot'],[50,28,'ring'],[30,50,'dot']]},
+ stepMixed:{d:'M38 12H25Q16 12 16 21V37Q16 44 23 44H26Q31 44 31 49V50Q31 55 36 55H46M3 27H50',j:[16,27],ends:[[38,12,'ring'],[50,27,'big'],[47,55,'port']]},
+ corners:{d:'M46 12H30Q16 12 16 26V52H40M3 34H48',join:'miter',j:[16,34],ends:[[46,12,'ring'],[48,34,'ring'],[40,52,'port']]},
+ all:{d:'M40 12H25Q16 12 16 21V37Q16 44 23 44H26Q31 44 31 49V50Q31 55 34 55M3 28H52',dash:'M37 55H42',j:[16,28],ends:[[40,12,'ring'],[52,28,'big'],[47,55,'port',1]]}
+};
+const a10=k=>px=>asym(px,A[k]);
+const V10=[
+ {id:'71',n:'Unión desplazada',tag:'Ícono de app',d:'El punto de unión sube al primer tercio y cada rama tiene un largo distinto. La E deja de ser un espejo de arriba abajo.',s:'El cambio más chico que rompe la simetría; se sigue leyendo la E.',w:'Como la rama del centro queda alta, la E se ve más cargada arriba.',
+  icon:app8(a10('shift')),lock:lock8(a10('shift'))},
+ {id:'72',n:'Rama con quiebre',tag:'Ícono de app',d:'La rama de abajo baja con un escalón antes de llegar a su nodo, como una ruta ortogonal del editor que esquiva algo. La unión queda a media altura, un poco arriba del centro.',s:'Parece una ruta real de un diagrama; tiene la "imperfección" de algo que se acomodó.',w:'El escalón es detalle fino; en 32 y 16 px se nota menos.',
+  icon:app8(a10('step')),lock:lock8(a10('step'))},
+ {id:'73',n:'Nodos mixtos',tag:'Ícono de app',d:'Cada rama llega a un tipo de nodo distinto: anillo arriba, punto grande al centro y puerto cuadrado abajo. Las tres alturas y largos también cambian.',s:'Cuenta que en eUML hay distintos tipos de elementos; la mirada va al punto grande.',w:'Tres formas distintas pueden verse como mucha información.',
+  icon:app8(a10('mixed')),lock:lock8(a10('mixed'))},
+ {id:'74',n:'Rama pendiente',tag:'Ícono de app',d:'La 71 con la rama de abajo punteada y su nodo también punteado: una parte del diagrama que todavía es plano.',s:'Une la asimetría con el punteado que te gustó; tiene historia, algo está por dibujarse.',w:'El punteado se pierde a 16 px; ahí queda la E desplazada.',
+  icon:app8(a10('pending')),lock:lock8(a10('pending'))},
+ {id:'75',n:'Flujo principal',tag:'Ícono de app',d:'La línea de entrada cruza larga hasta un anillo, y las ramas de arriba y abajo son cortas y terminan en puntos. Hay una ruta principal y dos secundarias.',s:'Jerarquía clara; se lee como un flujo, no como un tenedor.',w:'La E es menos evidente que en la 71.',
+  icon:app8(a10('main')),lock:lock8(a10('main'))},
+ {id:'76',n:'Quiebre con nodos mixtos',tag:'Ícono de app',d:'Junta la 72 y la 73: la rama de abajo se quiebra y llega a un puerto, la del centro termina en el punto grande.',s:'La más "diagrama" de la ronda sin perder la silueta de la E.',w:'Necesita al menos 40 px para que todo se lea.',
+  icon:app8(a10('stepMixed')),lock:lock8(a10('stepMixed'))},
+ {id:'77',n:'Esquinas distintas',tag:'Ícono de app',d:'La esquina de arriba es una curva amplia y la de abajo es un ángulo recto, como una letra escrita con pluma de dibujo. La unión queda bajo el centro.',s:'La asimetría está en el trazo mismo, no en piezas extra.',w:'Puede leerse como error si la diferencia es muy sutil.',
+  icon:app8(a10('corners')),lock:lock8(a10('corners'))},
+ {id:'78',n:'Todo junto',tag:'Ícono de app',d:'Unión en el primer tercio, rama de abajo con escalón y tramo final punteado hacia un puerto punteado, y el punto grande al centro.',s:'Es la versión con más carácter; cada parte cuenta algo de eUML.',w:'Es la más cargada; para favicon queda la E con el escalón.',
+  icon:app8(a10('all')),lock:lock8(a10('all'))}
+];
+/* ronda 11: asimetría con una sola regla; mismo trazo, mismos anillos, mismas esquinas, y solo una cosa cambia en cada ficha */
+/* sin anillos para no parecerse a n8n: las puntas son los puertos cuadrados de eUML y las esquinas son rectas, como las rutas ortogonales */
+const R11=(xs,j)=>({d:`M${xs[0]} 12H16V52H${xs[2]}M3 ${j}H${xs[1]}`,join:'miter',j:[16,j],ends:[[xs[0],12,'port'],[xs[1],j,'port'],[xs[2],52,'port']]});
+const a11=(xs,j)=>px=>asym(px,R11(xs,j));
+const V11=[
+ {id:'79',n:'Proporción de la e',tag:'Una regla',d:'La E copia a la "e" minúscula de Plex: la barra queda un poco arriba del centro y es la rama más larga; la rama de abajo se alarga como la cola de la letra y la de arriba es la más corta.',s:'La asimetría tiene una razón que se puede explicar: es la forma de la letra que nombra a la marca.',w:'Es sutil; de lejos casi parece simétrica.',
+  icon:app8(a11([40,50,46],30)),lock:lock8(a11([40,50,46],30))},
+ {id:'80',n:'Escalera descendente',tag:'Una regla',d:'Las tres ramas bajan en escalera: cada una es un poco más corta que la anterior, y los tres nodos quedan sobre una misma diagonal.',s:'Se ve intencional porque los nodos se alinean en una línea; no hay piezas sueltas.',w:'Pierde la rama central corta que hacía reconocible a la E.',
+  icon:app8(a11([48,42,36],32)),lock:lock8(a11([48,42,36],32))},
+ {id:'81',n:'Escalera ascendente',tag:'Una regla',d:'La misma diagonal al revés: la rama de arriba es la más corta y la de abajo la más larga.',s:'El peso queda abajo y a la derecha, como una pieza bien asentada.',w:'Igual que la 80, la E se lee menos.',
+  icon:app8(a11([36,42,48],32)),lock:lock8(a11([36,42,48],32))},
+ {id:'82',n:'Cola larga',tag:'Una regla',d:'Todo igual que la 83 y la 84 menos una cosa: la rama de abajo sigue de largo, como el remate de la "e" minúscula.',s:'Un solo gesto rompe el espejo, y ese gesto viene de la letra.',w:'La rama larga puede sentirse pesada a 16 px.',
+  icon:app8(a11([46,40,54],32)),lock:lock8(a11([46,40,54],32))},
+ {id:'83',n:'Última rama corta',tag:'Una regla',d:'Las ramas de arriba y del centro miden lo mismo y la de abajo es más corta, como el último paso de una lista que todavía no termina.',s:'Simple y estable; la diferencia está en un solo lugar.',w:'Se parece a una E de imprenta más que a un diagrama.',
+  icon:app8(a11([46,46,38],32)),lock:lock8(a11([46,46,38],32))},
+ {id:'84',n:'Barra alta',tag:'Una regla',d:'Las ramas con los largos de la E clásica; solo la barra del centro y el punto de unión suben a 28, la altura de la barra en la "e" de Plex.',s:'El cambio más pequeño posible con sentido tipográfico.',w:'Puede pasar desapercibido en tamaños chicos.',
+  icon:app8(a11([46,40,46],28)),lock:lock8(a11([46,40,46],28))}
+];
+/* ronda 12: sin anillos ni cuadros en las puntas; la proporción de la e de la 79 en todas, y la punta sale de la notación de UML o del plano */
+const X12=[38,46,42],J12=30;
+const base12=(px,xs=X12,j=J12)=>`M${xs[0]} 12H25Q16 12 16 21V43Q16 52 25 52H${xs[2]}M3 ${j}H${xs[1]}`;
+const stroke12=(d,w,extra)=>`<path d="${d}" style="fill:none;stroke:var(--ink);stroke-width:${w};stroke-linecap:round;stroke-linejoin:round${extra||''}"/>`;
+const jdot=(w,j=J12)=>`<circle cx="16" cy="${j}" r="${w*1.25}" style="fill:var(--ink)"/>`;
+const ends12=[[X12[0],12],[X12[1],J12],[X12[2],52]];
+/* sin puntas: solo el trazo con remate redondo y el punto de unión */
+function bare12(px){const w=nw(px);return stroke12(base12(px),w)+jdot(w);}
+/* ramas que siguen en plano: cada rama continúa punteada hasta el borde */
+function plan12(px){const w=nw(px);let s=bare12(px);if(small(px))return s;
+ return s+ends12.map(([x,y])=>`<path d="M${x+w*1.3} ${y}H63" style="fill:none;stroke:var(--ink-2);stroke-width:${w*.7};stroke-dasharray:${w*1.1} ${w*.8}"/>`).join('');}
+/* zócalos de UML: cada rama termina en la media luna de una interfaz requerida */
+function socket12(px){const w=nw(px);if(small(px))return bare12(px);const r=w*1.7;
+ return bare12(px)+ends12.map(([x,y])=>`<path d="M${x+r} ${y-r}A${r} ${r} 0 0 0 ${x+r} ${y+r}" style="fill:none;stroke:var(--ink);stroke-width:${w*.8};stroke-linecap:round"/>`).join('');}
+/* barra de bifurcación: el tronco es la barra gruesa del diagrama de actividad de UML */
+function fork12(px){const w=nw(px),b=w*1.9;
+ return `<rect x="${16-b/2}" y="7" width="${b}" height="50" rx="${b*.2}" style="fill:var(--ink)"/>`+stroke12(`M16 12H${X12[0]}M3 ${J12}H${X12[1]}M16 52H${X12[2]}`,w);}
+/* una sola flecha: solo la barra del centro lleva la punta abierta de navegación de UML */
+function arrow12(px){const w=nw(px),a=w*1.5;return bare12(px)+stroke12(`M${X12[1]-a} ${J12-a*1.1}L${X12[1]+w*.3} ${J12}L${X12[1]-a} ${J12+a*1.1}`,w);}
+/* con su plano: la copia punteada desplazada detrás, como la 41 */
+function ghost12(px){if(small(px))return bare12(px);return ghost(bare12(px),5,-5)+bare12(px);}
+const V12=[
+ {id:'85',n:'Sin puntas',tag:'Ícono de app',d:'La 79 sin nada en las puntas: el trazo termina redondo y solo queda el punto de unión. La asimetría viene de la "e" minúscula, igual que en la 79.',s:'La más limpia; nada la acerca a n8n ni a un organigrama.',w:'Sin terminales, la idea de diagrama la lleva solo el punto de unión.',
+  icon:app8(bare12),lock:lock8(bare12)},
+ {id:'86',n:'Ramas que siguen en plano',tag:'Ícono de app',d:'Cada rama termina y sigue punteada hasta el borde, como una ruta que todavía no llega a su destino. El punteado es el mismo de la 34.',s:'Junta la E con el punteado que te gustó; queda abierta, como algo que se está dibujando.',w:'El punteado desaparece en 32 y 16 px y queda la 85.',
+  icon:app8(plan12),lock:lock8(plan12)},
+ {id:'87',n:'Zócalos de UML',tag:'Ícono de app',d:'Cada rama termina en una media luna, el zócalo con el que UML dibuja una interfaz requerida. Las tres puntas son iguales y abren hacia afuera.',s:'Es notación de UML pura y no se parece a ningún logo conocido.',w:'Quien no conoce UML puede verlas como paréntesis.',
+  icon:app8(socket12),lock:lock8(socket12)},
+ {id:'88',n:'Barra de bifurcación',tag:'Ícono de app',d:'El tronco se vuelve la barra gruesa con la que los diagramas de actividad de UML dividen un flujo en caminos paralelos. Las ramas salen rectas de la barra.',s:'La E entera es un símbolo de UML; el contraste entre barra y líneas le da carácter.',w:'Pierde las esquinas curvas de la 51.',
+  icon:app8(fork12),lock:lock8(fork12)},
+ {id:'89',n:'Una sola flecha',tag:'Ícono de app',d:'Solo la barra del centro lleva la punta abierta que UML usa para la navegación. Las otras dos ramas terminan redondas.',s:'Una flecha no es un tridente; marca hacia dónde va el flujo.',w:'La flecha atrae la mirada al centro y la E se lee un poco menos.',
+  icon:app8(arrow12),lock:lock8(arrow12)},
+ {id:'90',n:'Sin puntas, con su plano',tag:'Ícono de app',d:'La 85 con su copia punteada desplazada detrás: la pieza y el plano del que sale, como la 41.',s:'Suma el punteado sin tocar las puntas.',w:'El plano solo se ve desde 40 px.',
+  icon:app8(ghost12),lock:lock8(ghost12)}
+];
+/* ronda 13: mezcla de las favoritas; la entrada punteada de la 48 se une en el punto y sale como la E de nodos de la 57, sobre el pliego de la 63, las guías de la 66 o el foco de la 68 */
+function eIn(px,xs){xs=xs||[48,42,48];const w=nw(px);
+ if(small(px))return `<path d="M${xs[0]} 12H28Q19 12 19 21V43Q19 52 28 52H${xs[2]}M5 32H${xs[1]}" style="fill:none;stroke:var(--ink);stroke-width:${w};stroke-linecap:round;stroke-linejoin:round"/><circle cx="19" cy="32" r="${w*1.25}" style="fill:var(--ink)"/>`;
+ const R=w*1.9;
+ return `<path d="M2 17H9V47H2M9 32H17" style="fill:none;stroke:var(--ink-2);stroke-width:${w*.6};stroke-dasharray:${w*.85} ${w*.7}"/>`+
+  `<path d="M${xs[0]} 12H28Q19 12 19 21V43Q19 52 28 52H${xs[2]}M19 32H${xs[1]}" style="fill:none;stroke:var(--ink);stroke-width:${w};stroke-linecap:round;stroke-linejoin:round"/>`+
+  `<circle cx="19" cy="32" r="${w*1.25}" style="fill:var(--ink)"/>`+
+  [[xs[0],12],[xs[1],32],[xs[2],52]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${R-w/2}" style="fill:var(--sheet);stroke:var(--ink);stroke-width:${w}"/>`).join('');}
+const STAG=[51,37,45];
+const grid13=(px,body)=>px<40?body:(()=>{let d='';for(let v=8;v<64;v+=8)d+=`M${v} 2V62M2 ${v}H62`;return `<path d="${d}" style="fill:none;stroke:var(--ink-3);stroke-width:.7;opacity:.45"/>`+body;})();
+const guides13=(px,body,xs)=>px<40?body:`<path d="M0 12H64M0 32H64M0 52H64M19 0V64" style="fill:none;stroke:var(--ink-3);stroke-width:.9;stroke-dasharray:2.4 2.4"/>`+body;
+const focus13=(px,body)=>BRK(swOf(px))+`<g transform="translate(9.6 9.6) scale(.7)">${body}</g>`;
+/* lockup: la entrada punteada se une y entra con una flecha a la palabra */
+const flowWord=px=>{const h=px*1.02,w=h*3.9;return `<svg width="${w}" height="${h}" viewBox="0 0 250 64" role="img" aria-label="eUML" style="overflow:visible"><path d="M2 14H12V50H2M12 32H22" style="fill:none;stroke:var(--ink-2);stroke-width:2.4;stroke-dasharray:4 3"/><path d="M22 32H40" style="fill:none;stroke:var(--ink);stroke-width:3.6;stroke-linecap:round"/><path d="M50 32L39 25.5V38.5Z" style="fill:var(--ink)"/><circle cx="22" cy="32" r="5" style="fill:var(--ink)"/><text x="56" y="53" style="font:700 56px var(--cond);letter-spacing:-1px;fill:var(--ink)">eUML</text></svg>`;};
+const V13=[
+ {id:'91',n:'Del plano a la E',tag:'Ícono de app',d:'La entrada de la 48 en punteado, como plano, se une en el punto y sale sólida como la E de nodos de la 57. Se lee de izquierda a derecha: lo que entra es boceto y lo que sale es diagrama.',s:'Junta tus favoritas en una sola idea con sentido; el punteado de la entrada la aleja de n8n.',w:'En 32 y 16 px queda la E simple sin el punteado.',
+  icon:app8(px=>eIn(px)),lock:lock8(px=>eIn(px))},
+ {id:'92',n:'Del plano a la E, escalonada',tag:'Ícono de app',d:'La 91 con las ramas de largos distintos de la 61, para que los nodos no queden en columna.',s:'La asimetría tiene sentido: cada salida llega hasta donde necesita.',w:'Un poco menos E que la 91.',
+  icon:app8(px=>eIn(px,STAG)),lock:lock8(px=>eIn(px,STAG))},
+ {id:'93',n:'Pliego con entrada en plano',tag:'Ícono de app',d:'La 91 sobre la hoja cuadriculada de la 63.',s:'El contenedor se vuelve una hoja de dibujo con un diagrama encima.',w:'La cuadrícula y el punteado juntos pueden verse cargados.',
+  icon:app8(px=>grid13(px,eIn(px))),lock:lock8(px=>grid13(px,eIn(px)))},
+ {id:'94',n:'Pliego escalonado',tag:'Ícono de app',d:'La 92 sobre la hoja cuadriculada: entrada en plano, ramas escalonadas y retícula.',s:'Las cuatro cosas que marcaste en un solo ícono.',w:'Es la más cargada; conviene verla a 96 px.',
+  icon:app8(px=>grid13(px,eIn(px,STAG))),lock:lock8(px=>grid13(px,eIn(px,STAG)))},
+ {id:'95',n:'Guías con entrada en plano',tag:'Sin contenedor',d:'La 91 sin contenedor, sobre las líneas de construcción de la 66: tres renglones y el eje del tronco.',s:'Versión clara para portadas y la documentación.',w:'Las guías y la entrada punteada compiten un poco.',
+  icon:px=>svg(px,guides13(px,eIn(px))),lock:px=>lk(svg(px*1.05,guides13(px,eIn(px))),wm(px))},
+ {id:'96',n:'Foco con entrada en plano',tag:'Sin contenedor',d:'La 91 dentro de las marcas de foco de la 68, para tamaño grande.',s:'Encabezado del sitio con el mismo foco que el movimiento de los diagramas.',w:'Como la 68, a 16 px las esquinas sobran; ahí va el ícono de app.',
+  icon:px=>svg(px,focus13(px,eIn(px))),lock:px=>lk(svg(px*1.05,focus13(px,eIn(px))),wm(px))},
+ {id:'97',n:'Foco escalonado',tag:'Sin contenedor',d:'La 92 dentro de las marcas de foco.',s:'Pareja clara de la 92 para el sitio.',w:'Mismo límite de tamaño que la 96.',
+  icon:px=>svg(px,focus13(px,eIn(px,STAG))),lock:px=>lk(svg(px*1.05,focus13(px,eIn(px,STAG))),wm(px))},
+ {id:'98',n:'La entrada que llega a la palabra',tag:'Lockup',d:'Solo la parte de la 48 que te gustó: la entrada punteada se une en el punto y entra con una flecha a la palabra eUML completa.',s:'Lockup ancho para el encabezado y redes, sin ícono aparte.',w:'Necesita el ícono 91 o 92 para favicon y app.',
+  icon:app8(px=>eIn(px)),lock:px=>flowWord(px)}
+];
+/* ronda 14: la E de nodos con los tipos de línea reales de los conectores de eUML; una para todo, una distinta o todas distintas */
+const LT={
+ sync:{n:'llamada',f:w=>({w})},
+ data:{n:'datos',f:w=>({w:w*1.4})},
+ event:{n:'evento',f:w=>({w:w*1.15,dash:`.01 ${w*1.75}`,cap:'round'})},
+ external:{n:'terceros',f:w=>({w,dash:`${w*2.6} ${w*1.4}`})},
+ publish:{n:'publicación',f:w=>({w,dash:`${w*1.1} ${w*1.1}`})},
+ webhook:{n:'webhook',f:w=>({w,dash:`${w*2.2} ${w*.9} ${w*.45} ${w*.9}`})},
+ stream:{n:'stream',f:w=>({w:w*1.35,dash:`${w*.75} ${w*.55}`})},
+ retrieve:{n:'recuperación',f:w=>({w:w*1.6,inner:w*.6})},
+ tool:{n:'tool',f:w=>({w:w*.6})}
+};
+function seg(d,type,w,px){const s=small(px)?{w}:LT[type].f(w);
+ let o=`<path d="${d}" style="fill:none;stroke:var(--ink);stroke-width:${s.w};stroke-linecap:${s.cap||(s.dash?'butt':'round')};stroke-linejoin:round${s.dash?';stroke-dasharray:'+s.dash:''}"/>`;
+ if(s.inner)o+=`<path d="${d}" style="fill:none;stroke:var(--sheet);stroke-width:${s.inner};stroke-linecap:round;stroke-linejoin:round"/>`;
+ return o;}
+function eLines(px,t){const w=nw(px),xs=[48,42,48],R=w*1.9;
+ let o=(t.noIn?'':seg('M5 32H19',t.in||t.mid,w,px))+seg(`M${xs[0]} 12H28Q19 12 19 21V32`,t.top,w,px)+seg(`M19 32V43Q19 52 28 52H${xs[2]}`,t.bot,w,px)+seg(`M19 32H${xs[1]}`,t.mid,w,px);
+ o+=`<circle cx="19" cy="32" r="${w*1.25}" style="fill:var(--ink)"/>`;
+ if(!small(px))o+=[[xs[0],12],[xs[1],32],[xs[2],52]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${R-w/2}" style="fill:var(--sheet);stroke:var(--ink);stroke-width:${w}"/>`).join('');
+ return o;}
+const all=k=>({top:k,mid:k,bot:k,in:k});
+const a14=t=>px=>eLines(px,t);
+const card14=(id,n,tag,t,d,s,w)=>({id,n,tag,d,s,w,icon:app8(a14(t)),lock:lock8(a14(t))});
+/* logo elegido: los tipos de línea de la 111 con la hoja cuadriculada y la entrada punteada de la 93; siempre con todo el detalle, en cualquier tamaño */
+const T111={top:'sync',mid:'external',bot:'publish',in:'event'};
+const finalE=()=>grid13(96,`<path d="M2 17H9V47H2M9 32H17" style="fill:none;stroke:var(--ink-2);stroke-width:2.8;stroke-dasharray:3.9 3.2"/>`+eLines(96,{...T111,noIn:true}));
+const finalIcon=px=>svg(px,box(finalE(),.76));
+const V14=[
+ {id:'113',n:'Logo elegido',pick:1,tag:'En uso',d:'La 111 con la hoja cuadriculada y la entrada punteada de la 93. Es el logo del sitio y del editor, y se usa siempre con todo el detalle, también como favicon.',s:'Junta los tipos de línea de eUML, el plano punteado y la hoja de dibujo en un solo ícono.',w:'A 16 px el detalle se aprieta; se eligió así a propósito.',
+  icon:finalIcon,lock:px=>lk(finalIcon(px*1.05),wm(px,'<span style="color:var(--ink-3)">e</span>UML'))},
+ card14('99','Todo punteado','Una para todo',all('event'),'Toda la E con la línea de puntos del evento asíncrono.','Ligera y muy de plano; a la distancia se lee como una E de puntos.','Pierde fuerza junto a UML, que es sólido.'),
+ card14('100','Todo discontinuo','Una para todo',all('publish'),'Toda la E con la raya corta de publicación.','Se ve como un trazo de construcción, coherente con el plano.','Las esquinas curvas cortan las rayas de forma irregular.'),
+ card14('101','Todo doble','Una para todo',all('retrieve'),'Toda la E con la línea doble de recuperación: un trazo grueso hueco por dentro.','Tiene mucho cuerpo y se distingue de cualquier ícono de grafo.','Pesada junto a los anillos; a 16 px vuelve a la línea simple.'),
+ card14('102','Todo stream','Una para todo',all('stream'),'Toda la E con la raya gruesa y corta del stream de tokens.','Se siente en movimiento aunque esté quieta.','Puede parecer una línea rota en tamaños medianos.'),
+ card14('103','Todo raya larga','Una para todo',all('external'),'Toda la E con la raya larga de las llamadas a terceros.','La más legible de las punteadas; las rayas largas sostienen la forma.','Los huecos caen en lugares distintos en cada rama.'),
+ card14('104','Todo raya y punto','Una para todo',all('webhook'),'Toda la E con la raya y punto del webhook.','El patrón de plano técnico más clásico, como un eje en un dibujo.','Necesita tamaño para que el punto se vea.'),
+ card14('105','Centro doble','Una distinta',{top:'sync',mid:'retrieve',bot:'sync',in:'sync'},'Todo sólido menos la barra del centro y la entrada, que usan la línea doble de recuperación.','La barra de la e gana peso propio, como en la letra.','La doble línea atrae toda la atención al centro.'),
+ card14('106','Rama de abajo punteada','Una distinta',{top:'sync',mid:'sync',bot:'event',in:'sync'},'Todo sólido menos la rama de abajo, punteada como un evento: una salida que pasa después.','Una sola diferencia con sentido; rompe el espejo sin desordenar.','La rama punteada se ve más clara que las otras dos.'),
+ card14('107','Entrada en plano','Una distinta',{top:'sync',mid:'sync',bot:'sync',in:'publish'},'Todo sólido menos la línea que entra, con raya corta: la misma idea de la 91 con un solo cambio.','La más sobria de las que cambian una línea.','La entrada es corta y su raya casi no se ve en el contenedor.'),
+ card14('108','Tronco de datos','Una distinta',{top:'data',mid:'sync',bot:'data',in:'sync'},'El tronco y las ramas de arriba y abajo con el trazo grueso de acceso a datos; la barra del centro y la entrada finas.','Contraste de grosores como en una letra dibujada con pluma.','Se acerca a una E tipográfica más que a un diagrama.'),
+ card14('109','Tres conectores clásicos','Todas distintas',{top:'sync',mid:'external',bot:'event',in:'data'},'Cada línea es un conector clásico distinto: datos en la entrada, llamada arriba, terceros al centro y evento abajo.','Un resumen de la notación en un ícono.','Para quien no conoce eUML puede verse como errores de trazo.'),
+ card14('110','Conectores de IA','Todas distintas',{top:'tool',mid:'retrieve',bot:'stream',in:'sync'},'Las salidas usan los conectores de IA: tool arriba, recuperación al centro y stream abajo.','Cuenta la parte de IA de eUML sin íconos extra.','Los grosores muy distintos desequilibran la E.'),
+ card14('111','Del plano al trazo','Todas distintas',{top:'sync',mid:'external',bot:'publish',in:'event'},'Las líneas van de lo más ligero a lo más firme: puntos en la entrada, raya corta abajo, raya larga al centro y sólido arriba.','Hay una regla clara, cada línea está un paso más dibujada que la anterior.','Hay que explicarla para que se entienda la regla.'),
+ card14('112','Sólido con una doble y una punteada','Todas distintas',{top:'sync',mid:'retrieve',bot:'event',in:'sync'},'Arriba sólida, centro doble y abajo punteada. Tres pesos que bajan de arriba hacia abajo.','Variación con orden: la mirada baja de lo sólido a lo ligero.','Tres estilos juntos todavía pueden sentirse cargados.')
+];
+const card=v=>`<article class="card${v.pick?' pick':''}">
  <div class="stage"><span class="num">${v.id}</span>${v.tag?'<span class="badge">'+v.tag+'</span>':''}${v.lock(96)}</div>
  <div class="row"><div class="sizes"><figure>${v.icon(48)}<figcaption>48</figcaption></figure><figure>${v.icon(32)}<figcaption>32</figcaption></figure><figure>${v.icon(16)}<figcaption>16</figcaption></figure></div>
   <div class="dark">${v.id==='20'?v.lock(22):v.lock(30)}</div>
   <div class="bar">${v.id==='20'?v.lock(20):v.lock(24)}<span class="fake"><span>Documentación</span><span>Patrones</span><span>Editor</span></span></div></div>
- <div class="info"><h2>${v.id} ${v.n}</h2><p>${v.d}</p><dl><dt>Fuerte en</dt><dd>${v.s}</dd><dt>Débil en</dt><dd>${v.w}</dd></dl></div></article>`).join('');
+ <div class="info"><h2>${v.id} ${v.n}</h2><p>${v.d}</p><dl><dt>Fuerte en</dt><dd>${v.s}</dd><dt>Débil en</dt><dd>${v.w}</dd></dl></div></article>`;
+document.getElementById('grid14').innerHTML=V14.map(card).join('');
+document.getElementById('grid13').innerHTML=V13.map(card).join('');
+document.getElementById('grid12').innerHTML=V12.map(card).join('');
+document.getElementById('grid11').innerHTML=V11.map(card).join('');
+document.getElementById('grid10').innerHTML=V10.map(card).join('');
+document.getElementById('grid9').innerHTML=V9.map(card).join('');
+document.getElementById('grid8').innerHTML=V8.map(card).join('');
+document.getElementById('grid7b').innerHTML=V7b.map(card).join('');
+document.getElementById('grid7').innerHTML=V7.map(card).join('');
+document.getElementById('grid6').innerHTML=V6.map(card).join('');
+document.getElementById('grid').innerHTML=V.map(card).join('');
 document.getElementById('combo').innerHTML=`<div style="display:flex;align-items:center;gap:36px;flex-wrap:wrap;justify-content:center">${V.find(v=>v.id==='31').lock(80)}${V.find(v=>v.id==='32').icon(72)}${V.find(v=>v.id==='29').icon(32)}${V.find(v=>v.id==='29').icon(16)}</div>`;
 (function(){const r=document.documentElement,btn=document.getElementById('theme');
  try{const t=localStorage.getItem('euml-theme');if(t)r.dataset.theme=t;}catch(e){}

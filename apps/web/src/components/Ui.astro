@@ -1,0 +1,11 @@
+---
+// Íconos de interfaz del sitio, de @euml/icons.
+import { iconSvg, type IconName } from '@euml/icons';
+
+interface Props {
+  name: IconName;
+}
+const { name } = Astro.props;
+---
+
+<Fragment set:html={iconSvg(name, { class: 'ui' })} />

@@ -1,0 +1,305 @@
+// Panel derecho: propiedades de lo seleccionado (o del diagrama) y la lista de elementos.
+// Al enfocar un campo se guarda un paso de historial; lo que se escribe después no apila uno por tecla.
+import { useState, type ReactNode } from 'react';
+import {
+  COMPARTMENT_NAMES, CONNECTORS, PRESENTATION_NAMES, ZONE_INFO, ZONE_KINDS, ZONES, connectorOf, mainView, symbolOf,
+  type ConnectorType, type Presentation, type ZoneKind,
+} from '@euml/core';
+import { LegendSample } from '@euml/react';
+import { Ic } from './icons';
+import { ElementGlyph, ZoneGlyph } from './Library';
+import { useEditor } from './store';
+import { PresentationPicker, Section, Select, Switch, type Option } from './ui';
+
+function Field({ label, value, onChange, placeholder, mono }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; mono?: boolean }) {
+  return (
+    <label className="fld">
+      <span>{label}</span>
+      <input type="text" className={mono ? 'mono' : undefined} value={value} placeholder={placeholder} onFocus={() => useEditor.getState().checkpoint()} onChange={(e) => onChange(e.target.value)} />
+    </label>
+  );
+}
+
+/** Un miembro por renglón, como se escribe en UML: + pagar(): void. */
+function Lines({ label, value, onChange, placeholder }: { label: string; value: readonly string[]; onChange: (v: string[] | undefined) => void; placeholder?: string }) {
+  return (
+    <label className="fld">
+      <span>{label}</span>
+      <textarea
+        rows={Math.min(8, Math.max(3, value.length + 1))}
+        value={value.join('\n')}
+        placeholder={placeholder}
+        spellCheck={false}
+        onFocus={() => useEditor.getState().checkpoint()}
+        onChange={(e) => { const lines = e.target.value.split('\n'); onChange(lines.some((l) => l.trim()) ? lines : undefined); }}
+        onBlur={(e) => { const lines = e.target.value.split('\n').map((l) => l.trimEnd()).filter(Boolean); onChange(lines.length ? lines : undefined); }}
+      />
+    </label>
+  );
+}
+
+/** Un dato que no se edita aquí, con su etiqueta. */
+const Info = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="fld"><span>{label}</span><code className="ro">{children}</code></div>
+);
+
+const PLACEHOLDER = { attributes: '- id: UUID\n- total: Money', operations: '+ pagar(): void', literals: 'PENDIENTE\nPAGADO', activities: 'entry / avisar\ndo / esperar pago' } as const;
+
+const PRESENTATION_HINT: Record<Presentation, string> = {
+  icon: 'El ícono de eUML con su nombre y estereotipo.',
+  decoration: 'La caja UML de su metaclase con el ícono pequeño en la esquina.',
+  label: 'La caja UML con el estereotipo escrito, como en StarUML.',
+  none: 'UML puro: la caja de su metaclase, sin estereotipo.',
+};
+
+function Head({ glyph, title, sub }: { glyph: ReactNode; title: string; sub: string }) {
+  return <div className="selhead">{glyph}<div><b>{title}</b><span>{sub}</span></div></div>;
+}
+
+const EdgeGlyph = ({ type, w = 36, h = 12 }: { type: ConnectorType; w?: number; h?: number }) => (
+  <svg className="euml cs" viewBox="0 0 48 16" style={{ width: w, height: h }} aria-hidden="true"><LegendSample item={type} /></svg>
+);
+
+/** Tipos de conector con su trazo, agrupados en eUML y UML, como en el menú de la barra. */
+const CONNECTOR_OPTIONS: Option<ConnectorType>[] = CONNECTORS.map((t) => ({
+  value: t.type, label: t.name, group: t.uml ? 'UML' : 'eUML', glyph: <EdgeGlyph type={t.type} />,
+}));
+type Canvas = 'free' | 'sequence';
+const CANVAS_OPTIONS: Option<Canvas>[] = [
+  { value: 'free', label: 'Libre' },
+  { value: 'sequence', label: 'Secuencia' },
+];
+const CANVAS_HINT: Record<Canvas, string> = {
+  free: 'Cada elemento va donde lo dejes y los conectores buscan su ruta.',
+  sequence: 'Los participantes van en una fila con su línea de vida y los conectores son mensajes de arriba hacia abajo.',
+};
+
+const ZONE_OPTIONS: Option<ZoneKind>[] = ZONE_KINDS.map((k) => ({ value: k, label: ZONES[k], glyph: <ZoneGlyph kind={k} w={36} h={14} /> }));
+
+export function Properties() {
+  const [tab, setTab] = useState<'props' | 'els'>('props');
+  const doc = useEditor((s) => s.doc);
+  const selection = useEditor((s) => s.selection);
+  const legend = useEditor((s) => s.panels.legend);
+  const { change, select, removeSelected, duplicate, set, panels } = useEditor.getState();
+  const edit = (fn: Parameters<typeof change>[0]) => change(fn, false);
+  const { elements, connectors, zones } = doc.model;
+  const view = mainView(doc);
+
+  const actions = (extra?: ReactNode, copy = true) => (
+    <div className="btnrow">
+      {extra}
+      {copy && <button className="sbtn" type="button" onClick={duplicate}><Ic k="copy" />Duplicar</button>}
+      <button className="sbtn danger" type="button" onClick={removeSelected}><Ic k="trash" />Eliminar</button>
+    </div>
+  );
+
+  let body: ReactNode;
+  if (tab === 'els') {
+    const row = (kind: 'node' | 'edge' | 'zone', id: string, glyph: ReactNode, text: string) => (
+      <button key={id} className="erow" type="button" aria-pressed={selection?.id === id} onClick={() => select({ kind, id })}>
+        {glyph}<span>{text}</span>
+      </button>
+    );
+    const zs = Object.entries(zones), ns = Object.entries(elements), cs = Object.entries(connectors);
+    body = (
+      <div className="elist">
+        {zs.length > 0 && <h6>Zonas <small>{zs.length}</small></h6>}
+        {zs.map(([id, z]) => row('zone', id, <ZoneGlyph kind={z.kind} w={22} h={22} />, z.title))}
+        {ns.length > 0 && <h6>Nodos <small>{ns.length}</small></h6>}
+        {ns.map(([id, el]) => row('node', id, <ElementGlyph stereotype={el.stereotype} />, el.name || 'sin nombre'))}
+        {cs.length > 0 && <h6>Conectores <small>{cs.length}</small></h6>}
+        {cs.map(([id, c]) => row('edge', id, <EdgeGlyph type={c.type} />, `${elements[c.from]?.name ?? '?'} a ${elements[c.to]?.name ?? '?'}`))}
+        {!zs.length && !ns.length && <p className="stats">El lienzo está vacío. Arrastra un elemento desde la biblioteca.</p>}
+      </div>
+    );
+  } else if (!selection) {
+    const mode = view.presentation ?? 'icon';
+    body = (
+      <>
+        <Head glyph={<ElementGlyph stereotype="package" />} title="Diagrama" sub={`${Object.keys(elements).length} nodos, ${Object.keys(connectors).length} conectores, ${Object.keys(zones).length} zonas`} />
+        <Section>
+          <Field label="Nombre" value={doc.title} onChange={(v) => edit((d) => { d.title = v; })} />
+        </Section>
+        <Section title="Presentación de los símbolos">
+          <PresentationPicker value={mode} onChange={(p) => change((_, v) => { v.presentation = p === 'icon' ? undefined : p; })} />
+          <p className="hint">{PRESENTATION_HINT[mode]} No cambia el modelo.</p>
+        </Section>
+        <Section title="Lienzo">
+          <div className="fld">
+            <span>Tipo de lienzo</span>
+            <Select label="Tipo de lienzo" value={view.kind ?? 'free'} options={CANVAS_OPTIONS}
+              onChange={(k) => change((_, v) => { v.kind = k === 'free' ? undefined : k; })} />
+          </div>
+          <p className="hint">{CANVAS_HINT[view.kind ?? 'free']}</p>
+          <Switch checked={legend} onChange={(on) => set({ panels: { ...panels, legend: on } })}>Leyenda</Switch>
+        </Section>
+      </>
+    );
+  } else if (selection.kind === 'node' && elements[selection.id]) {
+    const el = elements[selection.id]!;
+    const def = symbolOf(el.stereotype);
+    const id = selection.id;
+    const own = view.nodes[id]?.presentation;
+    const inherited = view.presentation ?? 'icon';
+    const setOwn = (p: Presentation | undefined) => change((_, v) => { const n = v.nodes[id]; if (n) n.presentation = p; });
+    const appearance = def?.shape !== 'note' && (
+      <Section title="Presentación">
+        <Switch checked={!own} onChange={(follow) => setOwn(follow ? undefined : inherited)}>Igual que el diagrama</Switch>
+        <PresentationPicker value={own ?? inherited} muted={!own} onChange={setOwn} />
+        <p className="hint">{own ? PRESENTATION_HINT[own] : `Sigue al diagrama: ${PRESENTATION_NAMES[inherited].toLowerCase()}. Elige otra para cambiar solo este nodo.`}</p>
+      </Section>
+    );
+    const head = <Head glyph={<ElementGlyph stereotype={el.stereotype} />} title={def?.name ?? 'Nodo'} sub={def?.origin === 'uml' ? `UML, ${def.extends}` : `«${el.stereotype}» extiende ${def?.extends ?? 'Component'}`} />;
+
+    body = def?.shape === 'note' ? (
+      <>
+        {head}
+        <Section>
+          <Lines label="Texto" value={el.name.split('\n')} placeholder="Solo pagos con tarjeta"
+            onChange={(v) => edit((d) => { d.model.elements[id]!.name = (v ?? []).join('\n'); })} />
+          <p className="hint">Únela a lo que explica con el conector Enlace de nota.</p>
+        </Section>
+        {actions()}
+      </>
+    ) : def?.shape === 'classifier' || def?.shape === 'usecase' ? (
+      <>
+        {head}
+        <Section>
+          <Field label="Nombre" value={el.name} onChange={(v) => edit((d) => { d.model.elements[id]!.name = v; })} />
+          {(el.stereotype === 'class' || el.stereotype === 'interface') && (
+            <Switch checked={!!el.abstract} onChange={(on) => change((d) => { d.model.elements[id]!.abstract = on || undefined; })}>Abstracta</Switch>
+          )}
+        </Section>
+        {appearance}
+        {(def.compartments ?? []).length > 0 && (
+          <Section title="Compartimentos">
+            {(def.compartments ?? []).map((k) => (
+              <Lines key={k} label={COMPARTMENT_NAMES[k]} value={el[k] ?? []} placeholder={PLACEHOLDER[k]}
+                onChange={(v) => edit((d) => { d.model.elements[id]![k] = v; })} />
+            ))}
+            <p className="hint">Uno por renglón. Se ven en las presentaciones UML.</p>
+          </Section>
+        )}
+        <Section title="Notación">
+          <Info label="Id">{id}</Info>
+        </Section>
+        {actions()}
+      </>
+    ) : (
+      <>
+        {head}
+        <Section>
+          <Field label="Nombre" value={el.name} onChange={(v) => edit((d) => { d.model.elements[id]!.name = v; })} />
+          <Field label="Host o identificador" mono value={el.host ?? ''} placeholder="api.acme.ai" onChange={(v) => edit((d) => { d.model.elements[id]!.host = v || undefined; })} />
+          <Field
+            label="Notas, separadas con punto y coma"
+            value={(el.notes ?? []).join('; ')}
+            placeholder="hasta dos líneas"
+            onChange={(v) => edit((d) => {
+              const notes = v.split(';').map((s) => s.trim()).filter(Boolean).slice(0, 2);
+              d.model.elements[id]!.notes = notes.length ? notes : undefined;
+            })}
+          />
+          {view.kind === 'sequence' && (
+            <Switch checked={!!el.destroy} onChange={(on) => change((d) => { d.model.elements[id]!.destroy = on || undefined; })}>Termina con una X</Switch>
+          )}
+          {def?.stereotype === 'ai:agent' && (
+            <Switch checked={!!el.loop} onChange={(on) => change((d) => { d.model.elements[id]!.loop = on || undefined; })}>Bucle de razonamiento</Switch>
+          )}
+        </Section>
+        {appearance}
+        <Section title="Notación">
+          <div className="pair">
+            <Info label="Estereotipo">«{el.stereotype}»</Info>
+            <Info label="Id">{id}</Info>
+          </div>
+        </Section>
+        {actions()}
+      </>
+    );
+  } else if (selection.kind === 'edge' && connectors[selection.id]) {
+    const c = connectors[selection.id]!;
+    const id = selection.id;
+    const def = connectorOf(c.type);
+    body = (
+      <>
+        <Head glyph={<EdgeGlyph type={c.type} w={36} h={14} />} title={def?.name ?? 'Conector'} sub={`${elements[c.from]?.name ?? '?'} a ${elements[c.to]?.name ?? '?'}`} />
+        <Section>
+          <div className="fld">
+            <span>Tipo de línea</span>
+            <Select label="Tipo de línea" value={c.type} options={CONNECTOR_OPTIONS} onChange={(t) => change((d) => { d.model.connectors[id]!.type = t; })} />
+          </div>
+          {def?.description && <p className="hint">{def.description}</p>}
+          <Field label="Etiqueta" value={c.label ?? ''} placeholder={def?.keyword ?? 'en minúsculas'} onChange={(v) => edit((d) => { d.model.connectors[id]!.label = v || undefined; })} />
+        </Section>
+        {view.kind === 'sequence' && (() => {
+          // Orden de los mensajes: el mismo que usa el lienzo (order, y si falta, el de creación).
+          const list = Object.entries(connectors).map(([k, x], i) => ({ k, x, i }))
+            .sort((p, q) => (p.x.order ?? Infinity) - (q.x.order ?? Infinity) || p.i - q.i).map((m) => m.k);
+          const at = list.indexOf(id);
+          const move = (dir: -1 | 1) => change((d) => {
+            const ids = [...list];
+            [ids[at], ids[at + dir]] = [ids[at + dir]!, ids[at]!];
+            ids.forEach((k, n) => { d.model.connectors[k]!.order = n + 1; });
+          });
+          return (
+            <Section title="Orden en la secuencia">
+              <div className="btnrow">
+                <button className="sbtn" type="button" disabled={at <= 0} onClick={() => move(-1)}><Ic k="chevron-down" className="uic up" />Antes</button>
+                <button className="sbtn" type="button" disabled={at >= list.length - 1} onClick={() => move(1)}><Ic k="chevron-down" />Después</button>
+                <span className="hint ord">Mensaje {at + 1} de {list.length}</span>
+              </div>
+            </Section>
+          );
+        })()}
+        {def?.ends && (
+          <Section title="Extremos">
+            <div className="pair">
+              <Field label={elements[c.from]?.name ?? 'Origen'} mono value={c.fromEnd ?? ''} placeholder="1" onChange={(v) => edit((d) => { d.model.connectors[id]!.fromEnd = v || undefined; })} />
+              <Field label={elements[c.to]?.name ?? 'Destino'} mono value={c.toEnd ?? ''} placeholder="0..*" onChange={(v) => edit((d) => { d.model.connectors[id]!.toEnd = v || undefined; })} />
+            </div>
+            <p className="hint">Multiplicidad o rol, como 1, 0..* o +pedidos.</p>
+          </Section>
+        )}
+        {actions(
+          <>
+            <button className="sbtn" type="button" onClick={() => change((d) => { const k = d.model.connectors[id]!; [k.from, k.to, k.fromEnd, k.toEnd] = [k.to, k.from, k.toEnd, k.fromEnd]; })}><Ic k="swap" />Invertir</button>
+            {Object.values(doc.views).some((v) => v.edges[id]) && (
+              <button className="sbtn" type="button" onClick={() => change((d) => { for (const v of Object.values(d.views)) delete v.edges[id]; })}><Ic k="connect" />Ruta automática</button>
+            )}
+          </>,
+          false,
+        )}
+      </>
+    );
+  } else if (selection.kind === 'zone' && zones[selection.id]) {
+    const z = zones[selection.id]!;
+    const id = selection.id;
+    body = (
+      <>
+        <Head glyph={<ZoneGlyph kind={z.kind} w={36} h={36} />} title={ZONES[z.kind]} sub={`Contiene ${z.contains.length} ${z.contains.length === 1 ? 'elemento' : 'elementos'}`} />
+        <Section>
+          <div className="fld">
+            <span>Tipo de zona</span>
+            <Select label="Tipo de zona" value={z.kind} options={ZONE_OPTIONS} onChange={(k) => change((d) => { d.model.zones[id]!.kind = k; })} />
+          </div>
+          <p className="hint">{ZONE_INFO[z.kind].description}</p>
+          <Field label="Título" value={z.title} onChange={(v) => edit((d) => { d.model.zones[id]!.title = v; })} />
+          <Field label="Subtítulo" value={z.subtitle ?? ''} onChange={(v) => edit((d) => { d.model.zones[id]!.subtitle = v || undefined; })} />
+        </Section>
+        {actions(undefined, false)}
+      </>
+    );
+  }
+
+  return (
+    <aside className="isl props" aria-label="Propiedades">
+      <div className="segc" role="tablist">
+        <button type="button" aria-pressed={tab === 'props'} onClick={() => setTab('props')}>Propiedades</button>
+        <button type="button" aria-pressed={tab === 'els'} onClick={() => setTab('els')}>Elementos</button>
+      </div>
+      <div className="pb">{body}</div>
+    </aside>
+  );
+}

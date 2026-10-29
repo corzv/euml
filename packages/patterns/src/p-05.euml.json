@@ -1,0 +1,67 @@
+{
+  "euml": "0.3",
+  "title": "Router de intención",
+  "model": {
+    "elements": {
+      "usuario": {
+        "stereotype": "actor",
+        "name": "usuario"
+      },
+      "router": {
+        "stereotype": "ai:orchestrator",
+        "name": "router"
+      },
+      "ventas": {
+        "stereotype": "ai:agent",
+        "name": "ventas"
+      },
+      "soporte": {
+        "stereotype": "ai:agent",
+        "name": "soporte"
+      }
+    },
+    "connectors": {
+      "c1": {
+        "type": "sync",
+        "from": "usuario",
+        "to": "router",
+        "label": "mensaje"
+      },
+      "c2": {
+        "type": "sync",
+        "from": "router",
+        "to": "ventas",
+        "label": "compra"
+      },
+      "c3": {
+        "type": "sync",
+        "from": "router",
+        "to": "soporte",
+        "label": "problema"
+      }
+    }
+  },
+  "views": {
+    "main": {
+      "name": "Principal",
+      "nodes": {
+        "usuario": {
+          "x": 40,
+          "y": 100
+        },
+        "router": {
+          "x": 180,
+          "y": 100
+        },
+        "ventas": {
+          "x": 370,
+          "y": 30
+        },
+        "soporte": {
+          "x": 370,
+          "y": 170
+        }
+      }
+    }
+  }
+}

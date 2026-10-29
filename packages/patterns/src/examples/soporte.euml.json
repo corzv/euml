@@ -1,0 +1,443 @@
+{
+  "euml": "0.3",
+  "title": "Asistente de soporte con RAG",
+  "model": {
+    "elements": {
+      "clientes": {
+        "stereotype": "actor:users",
+        "name": "Clientes",
+        "notes": [
+          "web y WhatsApp"
+        ]
+      },
+      "soporte": {
+        "stereotype": "ai:hitl",
+        "name": "Equipo de soporte",
+        "notes": [
+          "aprueba reembolsos"
+        ]
+      },
+      "chat": {
+        "stereotype": "client:web",
+        "name": "App de chat",
+        "host": "chat.acme.ai"
+      },
+      "panel": {
+        "stereotype": "client:web",
+        "name": "Panel de aprobación",
+        "host": "ops.acme.ai"
+      },
+      "router": {
+        "stereotype": "ai:orchestrator",
+        "name": "router",
+        "notes": [
+          "clasifica intención"
+        ]
+      },
+      "agente": {
+        "stereotype": "ai:agent",
+        "name": "agente-soporte",
+        "notes": [
+          "loop ReAct"
+        ]
+      },
+      "guardrails": {
+        "stereotype": "ai:guardrail",
+        "name": "guardrails",
+        "notes": [
+          "PII y políticas"
+        ]
+      },
+      "reembolsar": {
+        "stereotype": "ai:tool",
+        "name": "reembolsar",
+        "notes": [
+          "requiere aprobación"
+        ]
+      },
+      "mcp-crm": {
+        "stereotype": "ai:mcp",
+        "name": "mcp-crm",
+        "host": "mcp.acme.ai"
+      },
+      "ayuda": {
+        "stereotype": "ai:knowledge",
+        "name": "Centro de ayuda",
+        "notes": [
+          "Markdown y PDFs"
+        ]
+      },
+      "embeddings": {
+        "stereotype": "ai:embedding",
+        "name": "embeddings",
+        "notes": [
+          "chunks de 512"
+        ]
+      },
+      "memoria": {
+        "stereotype": "ai:memory",
+        "name": "memoria",
+        "notes": [
+          "hilos y perfil"
+        ]
+      },
+      "postgres": {
+        "stereotype": "datastore",
+        "name": "Postgres",
+        "notes": [
+          "pedidos y CRM"
+        ]
+      },
+      "indice": {
+        "stereotype": "ai:vector-store",
+        "name": "índice",
+        "host": "pgvector"
+      },
+      "claude": {
+        "stereotype": "ai:llm",
+        "name": "Claude",
+        "host": "claude-sonnet-5-5",
+        "notes": [
+          "Anthropic API"
+        ]
+      },
+      "voyage": {
+        "stereotype": "external",
+        "name": "Voyage AI",
+        "notes": [
+          "embeddings"
+        ]
+      }
+    },
+    "connectors": {
+      "c1": {
+        "type": "sync",
+        "from": "clientes",
+        "to": "chat",
+        "label": "HTTPS"
+      },
+      "c2": {
+        "type": "sync",
+        "from": "chat",
+        "to": "router",
+        "label": "API + SSE"
+      },
+      "c3": {
+        "type": "sync",
+        "from": "router",
+        "to": "guardrails",
+        "label": "valida entrada"
+      },
+      "c4": {
+        "type": "delegate",
+        "from": "router",
+        "to": "agente",
+        "label": "delega"
+      },
+      "c5": {
+        "type": "tool",
+        "from": "agente",
+        "to": "reembolsar",
+        "label": "tool_use"
+      },
+      "c6": {
+        "type": "tool",
+        "from": "agente",
+        "to": "mcp-crm"
+      },
+      "c7": {
+        "type": "data",
+        "from": "agente",
+        "to": "memoria",
+        "label": "lee y escribe"
+      },
+      "c8": {
+        "type": "stream",
+        "from": "claude",
+        "to": "agente",
+        "label": "Messages API en stream"
+      },
+      "c9": {
+        "type": "data",
+        "from": "mcp-crm",
+        "to": "postgres",
+        "label": "SQL"
+      },
+      "c10": {
+        "type": "event",
+        "from": "reembolsar",
+        "to": "panel",
+        "label": "pide aprobación"
+      },
+      "c11": {
+        "type": "sync",
+        "from": "soporte",
+        "to": "panel",
+        "label": "aprueba"
+      },
+      "c12": {
+        "type": "sync",
+        "from": "ayuda",
+        "to": "embeddings",
+        "label": "chunks"
+      },
+      "c13": {
+        "type": "sync",
+        "from": "embeddings",
+        "to": "indice",
+        "label": "upsert"
+      },
+      "c14": {
+        "type": "external",
+        "from": "embeddings",
+        "to": "voyage",
+        "label": "API de embeddings"
+      },
+      "c15": {
+        "type": "retrieve",
+        "from": "indice",
+        "to": "agente",
+        "label": "top-k"
+      }
+    },
+    "zones": {
+      "acme": {
+        "kind": "platform",
+        "title": "Asistente Acme",
+        "contains": [
+          "vercel",
+          "runtime",
+          "rag",
+          "supabase"
+        ],
+        "subtitle": "acme.ai"
+      },
+      "vercel": {
+        "kind": "provider",
+        "title": "Vercel",
+        "contains": [
+          "chat",
+          "panel"
+        ],
+        "subtitle": "front y panel"
+      },
+      "runtime": {
+        "kind": "loop",
+        "title": "Runtime de agentes",
+        "contains": [
+          "router",
+          "agente",
+          "guardrails",
+          "reembolsar",
+          "mcp-crm"
+        ],
+        "subtitle": "Python, siempre encendido"
+      },
+      "rag": {
+        "kind": "provider",
+        "title": "Pipeline RAG",
+        "contains": [
+          "ayuda",
+          "embeddings"
+        ],
+        "subtitle": "ingesta nocturna"
+      },
+      "supabase": {
+        "kind": "provider",
+        "title": "Supabase",
+        "contains": [
+          "memoria",
+          "postgres",
+          "indice"
+        ],
+        "subtitle": "datos y memoria"
+      },
+      "externos": {
+        "kind": "provider",
+        "title": "Servicios externos",
+        "contains": [
+          "claude",
+          "voyage"
+        ],
+        "subtitle": "APIs de terceros"
+      }
+    }
+  },
+  "views": {
+    "main": {
+      "name": "Principal",
+      "nodes": {
+        "clientes": {
+          "x": 85,
+          "y": 190
+        },
+        "soporte": {
+          "x": 85,
+          "y": 610
+        },
+        "chat": {
+          "x": 275,
+          "y": 190
+        },
+        "panel": {
+          "x": 275,
+          "y": 610
+        },
+        "router": {
+          "x": 460,
+          "y": 190
+        },
+        "agente": {
+          "x": 660,
+          "y": 190
+        },
+        "guardrails": {
+          "x": 460,
+          "y": 390
+        },
+        "reembolsar": {
+          "x": 600,
+          "y": 390
+        },
+        "mcp-crm": {
+          "x": 730,
+          "y": 390
+        },
+        "ayuda": {
+          "x": 470,
+          "y": 610
+        },
+        "embeddings": {
+          "x": 640,
+          "y": 610
+        },
+        "memoria": {
+          "x": 895,
+          "y": 190
+        },
+        "postgres": {
+          "x": 895,
+          "y": 390
+        },
+        "indice": {
+          "x": 895,
+          "y": 610
+        },
+        "claude": {
+          "x": 1115,
+          "y": 190
+        },
+        "voyage": {
+          "x": 1115,
+          "y": 610
+        }
+      },
+      "edges": {
+        "c8": {
+          "waypoints": [
+            [
+              1115,
+              92
+            ],
+            [
+              660,
+              92
+            ]
+          ]
+        },
+        "c9": {
+          "label": [
+            842,
+            390
+          ]
+        },
+        "c10": {
+          "waypoints": [
+            [
+              530,
+              390
+            ],
+            [
+              530,
+              485
+            ],
+            [
+              330,
+              485
+            ],
+            [
+              330,
+              610
+            ]
+          ]
+        },
+        "c14": {
+          "waypoints": [
+            [
+              640,
+              545
+            ],
+            [
+              1115,
+              545
+            ]
+          ]
+        },
+        "c15": {
+          "waypoints": [
+            [
+              805,
+              610
+            ],
+            [
+              805,
+              198
+            ]
+          ],
+          "label": [
+            805,
+            300
+          ]
+        }
+      },
+      "zones": {
+        "acme": {
+          "x": 170,
+          "y": 30,
+          "w": 820,
+          "h": 730
+        },
+        "vercel": {
+          "x": 190,
+          "y": 110,
+          "w": 170,
+          "h": 630
+        },
+        "runtime": {
+          "x": 385,
+          "y": 110,
+          "w": 410,
+          "h": 390
+        },
+        "rag": {
+          "x": 385,
+          "y": 520,
+          "w": 410,
+          "h": 220
+        },
+        "supabase": {
+          "x": 815,
+          "y": 110,
+          "w": 160,
+          "h": 630
+        },
+        "externos": {
+          "x": 1010,
+          "y": 30,
+          "w": 210,
+          "h": 730
+        }
+      }
+    }
+  }
+}

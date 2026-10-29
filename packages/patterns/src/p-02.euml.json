@@ -1,0 +1,67 @@
+{
+  "euml": "0.3",
+  "title": "RAG básico",
+  "model": {
+    "elements": {
+      "docs": {
+        "stereotype": "ai:knowledge",
+        "name": "docs"
+      },
+      "embeddings": {
+        "stereotype": "ai:embedding",
+        "name": "embeddings"
+      },
+      "indice": {
+        "stereotype": "ai:vector-store",
+        "name": "índice"
+      },
+      "agente": {
+        "stereotype": "ai:agent",
+        "name": "agente"
+      }
+    },
+    "connectors": {
+      "c1": {
+        "type": "sync",
+        "from": "docs",
+        "to": "embeddings",
+        "label": "chunks"
+      },
+      "c2": {
+        "type": "sync",
+        "from": "embeddings",
+        "to": "indice",
+        "label": "upsert"
+      },
+      "c3": {
+        "type": "retrieve",
+        "from": "indice",
+        "to": "agente",
+        "label": "top-k"
+      }
+    }
+  },
+  "views": {
+    "main": {
+      "name": "Principal",
+      "nodes": {
+        "docs": {
+          "x": 40,
+          "y": 60
+        },
+        "embeddings": {
+          "x": 175,
+          "y": 60
+        },
+        "indice": {
+          "x": 310,
+          "y": 60
+        },
+        "agente": {
+          "x": 445,
+          "y": 60
+        }
+      }
+    }
+  }
+}

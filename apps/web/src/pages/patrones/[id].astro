@@ -1,0 +1,256 @@
+---
+import Base from '../../layouts/Base.astro';
+import Ui from '../../components/Ui.astro';
+import DiagramPanel from '../../islands/DiagramPanel';
+import '../../styles/docs.css';
+import { Diagram, Icon } from '@euml/react';
+import { symbolOf } from '@euml/core';
+import { PATTERNS } from '@euml/patterns';
+import { editorUrl } from '../../editor-link';
+import {
+  allPatterns, categoryLabel, formatDate, highlightNotation, notation, toMarkdown, LEVEL, type FullPattern,
+} from '../../lib/patterns';
+
+export async function getStaticPaths() {
+  return PATTERNS.map((p) => ({ params: { id: p.id } }));
+}
+
+const all = await allPatterns();
+const k = all.findIndex((p) => p.id === Astro.params.id);
+const p = all[k] as FullPattern;
+const t = p.text;
+const prev = all[(k + all.length - 1) % all.length]!;
+const next = all[(k + 1) % all.length]!;
+const related = t.related.map((id) => all.find((x) => x.id === id)).filter((x): x is FullPattern => !!x);
+const categories = [...new Set(all.map((x) => x.category))];
+const md = toMarkdown(p, Astro.site?.origin ?? '');
+const code = notation(p);
+const minutes = Math.max(1, Math.round(md.split(/\s+/).length / 200));
+const iconOf = (stereotype: string) => symbolOf(stereotype)?.icon ?? 'component';
+const SECTIONS = [
+  ['d-prob', 'Problema'], ['d-sol', 'Solución'], ['d-when', 'Cuándo usarlo'], ['d-comp', 'Componentes'],
+  ['d-flow', 'Flujo'], ['d-src', 'Notación eUML'], ['d-rel', 'Relacionados'],
+];
+---
+
+<Base title={`${p.title} | Patrones eUML`} description={t.summary} full>
+  <div class="doc2">
+    <nav class="doc-nav" aria-label="Patrones">
+      <div>
+        <label class="search">
+          <Ui name="search" />
+          <input id="nav-q" type="search" placeholder="Buscar patrón" aria-label="Buscar patrón" />
+        </label>
+        <a class="dn back" href="/patrones"><Ui name="chevron-left" />Todos los patrones</a>
+        {categories.map((c) => (
+          <div class="ngroup">
+            <h6>{categoryLabel(c)}</h6>
+            {all.filter((x) => x.category === c).map((x) => (
+              <>
+                <a class="dn" href={`/patrones/${x.id}`} aria-current={x.id === p.id ? 'page' : undefined} data-q={`${x.title} ${x.category} ${x.text.summary}`.toLowerCase()}>{x.title}</a>
+                {x.id === p.id && (
+                  <div class="ntoc">{SECTIONS.map(([id, label]) => <a class="tl2" href={`#${id}`}>{label}</a>)}</div>
+                )}
+              </>
+            ))}
+          </div>
+        ))}
+        <p class="nhint"><kbd>/</kbd> buscar <kbd>←</kbd><kbd>→</kbd> anterior y siguiente</p>
+      </div>
+    </nav>
+
+    <main class="doc-main">
+      <div class="crumbs">
+        <a href="/patrones">Patrones</a><Ui name="chevron-right" />
+        <a href={`/patrones?cat=${encodeURIComponent(p.category)}`}>{categoryLabel(p.category)}</a><Ui name="chevron-right" />
+        <span>{p.id.toUpperCase()}</span>
+      </div>
+      <h1>{p.title}</h1>
+      <p class="lead2">{t.summary}</p>
+      <div class="docmeta">
+        <span>{p.id.toUpperCase()}</span><span>{categoryLabel(p.category)}</span><span>eUML {p.doc.euml}</span>
+        <span>Publicado el {formatDate(t.date)}</span><span><Ui name="clock" />{minutes} min de lectura</span>
+      </div>
+      <div class="stats3">
+        {[['Complejidad', t.complexity], ['Costo por petición', t.cost], ['Latencia', t.latency]].map(([label, v]) => (
+          <div>
+            <small>{label}</small><b>{LEVEL[v as number]}</b>
+            <span class="bars">{[1, 2, 3].map((i) => <i class={i <= (v as number) ? 'on' : ''} />)}</span>
+          </div>
+        ))}
+      </div>
+
+      <div class="actions">
+        <div class="split">
+          <button class="abtn primary" type="button" data-copy="md"><Ui name="copy" />Copiar para IA</button>
+          <button class="abtn primary more" type="button" data-menu aria-label="Más opciones de copia" aria-expanded="false"><Ui name="chevron-down" /></button>
+        </div>
+        <button class="abtn" type="button" data-toggle-md><span data-md-label>Ver como Markdown</span></button>
+        <div class="amenu" id="amenu" hidden>
+          <button class="mi" type="button" data-copy="md"><Ui name="markdown" />Copiar como Markdown<small>La página completa, lista para pegar en Claude, ChatGPT o Cursor.</small></button>
+          <button class="mi" type="button" data-copy="src"><Ui name="code" />Copiar notación eUML<small>Solo la fuente del diagrama.</small></button>
+          <a class="mi" href={`/patrones/${p.id}.md`}><Ui name="eye" />Abrir el Markdown<small>Un link directo para dárselo a un asistente.</small></a>
+        </div>
+      </div>
+
+      <pre class="mdraw" id="mdraw" hidden>{md}</pre>
+      <template id="src">{code}</template>
+
+      <article id="article">
+        <h2 id="d-prob">Problema</h2>
+        <p>{t.problem}</p>
+        <h2 id="d-sol">Solución</h2>
+        <p>{t.solution}</p>
+        <div class="callout"><Ui name="info" /><div><b>Consejo</b><p>{t.tip}</p></div></div>
+
+        <h2 id="d-when">Cuándo usarlo</h2>
+        <div class="two">
+          <div class="yes"><h4>Úsalo cuando</h4><ul>{t.when.map((x) => <li>{x}</li>)}</ul></div>
+          <div class="no"><h4>Evítalo cuando</h4><ul>{t.avoid.map((x) => <li>{x}</li>)}</ul></div>
+        </div>
+
+        <h2 id="d-comp">Componentes</h2>
+        <p class="sub">Pasa el cursor por una fila para ubicar el componente en el diagrama.</p>
+        <div class="tbl">
+          <table class="comp">
+            <thead><tr><th></th><th>Nombre</th><th>Estereotipo</th><th>Rol</th></tr></thead>
+            <tbody>
+              {Object.entries(p.doc.model.elements).map(([id, el]) => (
+                <tr data-hn={id}>
+                  <td><Icon id={iconOf(el.stereotype)} /></td>
+                  <td>{el.name}</td>
+                  <td><code>«{el.stereotype}»</code></td>
+                  <td>{t.roles[id] ?? ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="d-flow">Flujo</h2>
+        <p class="sub">Pasa el cursor por un paso para resaltarlo, o reprodúcelo completo desde el panel del diagrama.</p>
+        <ol class="steps">
+          {t.steps.map((s, i) => <li data-step={i} data-hl={s.highlight.join(' ')}>{s.text}</li>)}
+        </ol>
+
+        <h2 id="d-src">Notación eUML</h2>
+        <p>La misma arquitectura en texto. Un asistente de IA la puede leer o modificar, y el editor la usa para importar y exportar.</p>
+        <div class="codeblk">
+          <div class="ch"><span>{p.id}.euml</span><button class="cbtn" type="button" data-copy="src"><Ui name="copy" />Copiar</button></div>
+          <pre class="hlc" set:html={highlightNotation(code)} />
+        </div>
+
+        {related.length > 0 && (
+          <>
+            <h2 id="d-rel">Relacionados</h2>
+            <div class="rel">
+              {related.map((r) => (
+                <a class="relb" href={`/patrones/${r.id}`}>
+                  <span class="th"><Diagram doc={r.doc} hideLabels hideStereotypes embedStyles={false} /></span>
+                  <span><small>{r.id.toUpperCase()} {categoryLabel(r.category)}</small><b>{r.title}</b></span>
+                </a>
+              ))}
+            </div>
+          </>
+        )}
+      </article>
+
+      <nav class="pager" aria-label="Paginación">
+        <a class="pg" href={`/patrones/${prev.id}`} data-prev><small><Ui name="chevron-left" />Anterior</small><b>{prev.title}</b></a>
+        <a class="pg next" href={`/patrones/${next.id}`} data-next><small>Siguiente<Ui name="chevron-right" /></small><b>{next.title}</b></a>
+      </nav>
+    </main>
+
+    <aside class="dpanel" aria-label="Diagrama">
+      <DiagramPanel
+        client:load
+        doc={p.doc}
+        steps={t.steps.map((s) => s.highlight)}
+        editorHref={editorUrl(p.id)}
+        notationHtml={highlightNotation(code)}
+        notationText={code}
+        fileName={`${p.id}.euml`}
+      />
+    </aside>
+  </div>
+  <div class="toast" id="toast" role="status" hidden></div>
+</Base>
+
+<script>
+  const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s);
+  const highlight = (ids: string[] | null) => dispatchEvent(new CustomEvent('euml:highlight', { detail: ids }));
+
+  let toastTimer = 0;
+  const toast = (msg: string) => {
+    const t = $('#toast')!;
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => (t.hidden = true), 2800);
+  };
+  addEventListener('euml:toast', (e) => toast((e as CustomEvent<string>).detail));
+
+  // Copiar para IA: la página como Markdown, o solo la notación.
+  const texts = { md: $('#mdraw')!.textContent ?? '', src: $<HTMLTemplateElement>('#src')!.content.textContent ?? '' };
+  const showMarkdown = (on: boolean) => {
+    $('#mdraw')!.hidden = !on;
+    $('#article')!.hidden = on;
+    $('[data-md-label]')!.textContent = on ? 'Ver documento' : 'Ver como Markdown';
+  };
+  document.addEventListener('click', (e) => {
+    const el = e.target as HTMLElement;
+    const menu = $('#amenu')!;
+    const copy = el.closest<HTMLElement>('[data-copy]');
+    if (copy) {
+      menu.hidden = true;
+      const kind = copy.dataset.copy as 'md' | 'src';
+      navigator.clipboard?.writeText(texts[kind]).then(
+        () => toast(kind === 'md' ? 'Copiado como Markdown. Pégalo en tu asistente de IA.' : 'Notación eUML copiada.'),
+        () => { showMarkdown(true); toast('No se pudo copiar automáticamente. Selecciona el texto y cópialo.'); },
+      );
+      return;
+    }
+    const more = el.closest<HTMLElement>('[data-menu]');
+    if (more) {
+      menu.hidden = !menu.hidden;
+      more.setAttribute('aria-expanded', String(!menu.hidden));
+      return;
+    }
+    if (el.closest('[data-toggle-md]')) { showMarkdown($('#mdraw')!.hidden === true); return; }
+    if (!el.closest('#amenu')) menu.hidden = true;
+  });
+
+  // Pasos y componentes resaltan el diagrama; la reproducción del panel marca el paso activo.
+  const steps = [...document.querySelectorAll<HTMLElement>('ol.steps li')];
+  let playing = false;
+  for (const li of steps) {
+    li.addEventListener('mouseenter', () => { if (!playing) { li.classList.add('act'); highlight(li.dataset.hl!.split(' ')); } });
+    li.addEventListener('mouseleave', () => { if (!playing) { li.classList.remove('act'); highlight(null); } });
+    li.addEventListener('click', () => { if (!playing) highlight(li.dataset.hl!.split(' ')); });
+  }
+  for (const row of document.querySelectorAll<HTMLElement>('[data-hn]')) {
+    row.addEventListener('mouseenter', () => highlight([row.dataset.hn!]));
+    row.addEventListener('mouseleave', () => highlight(null));
+  }
+  addEventListener('euml:step', (e) => {
+    const k = (e as CustomEvent<number | null>).detail;
+    playing = k !== null;
+    steps.forEach((li, i) => li.classList.toggle('act', i === k));
+  });
+
+  // Menú: filtro por texto y atajos de teclado.
+  const q = $<HTMLInputElement>('#nav-q')!;
+  q.addEventListener('input', () => {
+    const v = q.value.trim().toLowerCase();
+    for (const a of document.querySelectorAll<HTMLElement>('.doc-nav [data-q]')) a.hidden = !!v && !a.dataset.q!.includes(v);
+    for (const g of document.querySelectorAll<HTMLElement>('.ngroup')) g.hidden = !g.querySelector('[data-q]:not([hidden])');
+  });
+  addEventListener('keydown', (e) => {
+    const inField = (e.target as HTMLElement).matches('input, textarea, select');
+    if (e.key === 'Escape') { $('#amenu')!.hidden = true; if (inField) (e.target as HTMLElement).blur(); return; }
+    if (inField || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === '/') { e.preventDefault(); q.focus(); }
+    if (e.key === 'ArrowRight') location.href = $<HTMLAnchorElement>('[data-next]')!.href;
+    if (e.key === 'ArrowLeft') location.href = $<HTMLAnchorElement>('[data-prev]')!.href;
+  });
+</script>

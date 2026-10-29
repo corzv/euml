@@ -1,0 +1,68 @@
+---
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import { DIAGRAM_CSS } from '@euml/svg';
+import { editorUrl } from '../editor-link';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Encabezado a todo el ancho (páginas de documentación en tres columnas). */
+  full?: boolean;
+}
+const { title, description = 'Notación visual que extiende UML para sistemas por capas y arquitecturas de IA.', full = false } = Astro.props;
+const path = Astro.url.pathname;
+const current = (prefix: string) => (path === prefix || path.startsWith(prefix + '/') ? 'page' : undefined);
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg?v=113" type="image/svg+xml" sizes="any" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <!-- Estilos del diagrama una sola vez para toda la página (leyendas y muestras fuera de un <Diagram>). -->
+    <style is:inline set:html={DIAGRAM_CSS}></style>
+    <script is:inline>
+      try {
+        const t = localStorage.getItem('euml.theme');
+        if (t) document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <header class:list={['top', { full }]}>
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="eUML, inicio"><Logo /><span class="wm"><span>e</span>UML</span></a>
+        <nav aria-label="Principal">
+          <a href="/especificacion" aria-current={current('/especificacion')}>Especificación</a>
+          <a href="/patrones" aria-current={current('/patrones')}>Patrones</a>
+          <a class="keep" href={editorUrl()}>Editor</a>
+          <button class="tbtn" type="button" data-theme-toggle aria-label="Cambiar tema">tema</button>
+        </nav>
+      </div>
+    </header>
+    <slot />
+    <footer class="foot">
+      <div class="wrap">
+        <span>eUML 0.3, perfil de UML para sistemas por capas e IA</span>
+        <span><a href="/especificacion">Especificación</a>&nbsp;&nbsp;<a href="/patrones">Patrones</a>&nbsp;&nbsp;<a href={editorUrl()}>Editor</a></span>
+      </div>
+    </footer>
+    <script>
+      // Tema: sigue al sistema hasta que la persona elige uno; la elección se recuerda en este navegador.
+      document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+        const root = document.documentElement;
+        const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        root.dataset.theme = dark ? 'light' : 'dark';
+        try {
+          localStorage.setItem('euml.theme', root.dataset.theme);
+        } catch {}
+      });
+    </script>
+  </body>
+</html>

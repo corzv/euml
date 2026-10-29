@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+
+# @napi-rs/wasm-runtime (lo usa @astrojs/check) importa @emnapi sin declararlo como dependencia.
+packageExtensions:
+  '@napi-rs/wasm-runtime':
+    dependencies:
+      '@emnapi/core': '^1'
+      '@emnapi/runtime': '^1'

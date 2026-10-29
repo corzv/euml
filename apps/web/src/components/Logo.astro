@@ -1,0 +1,16 @@
+---
+// Ícono de la marca (variante 113 de showcase/logo.html) dentro de la página, siempre con todo el detalle.
+import raw from '../../../../brand/euml-icono.svg?raw';
+
+interface Props {
+  size?: number;
+}
+const { size = 30 } = Astro.props;
+const svg = raw
+  .replace(/<title>[\s\S]*?<\/title>/, '')
+  .replace(/ width="\d+" height="\d+"/, ` width="${size}" height="${size}"`)
+  .replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true"')
+  .replace('<svg ', '<svg class="logo" ');
+---
+
+<Fragment set:html={svg} />

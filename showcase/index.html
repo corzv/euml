@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: hoja de especificación, columna de 1180px; cada sección es una cláusula numerada (§) como en la spec de UML. El editor es la excepción: interfaz moderna de islas flotantes */
+/* Layout: hoja de especificación, columna de 1180px; cada sección es una cláusula numerada como en la spec de UML. El editor es la excepción: interfaz moderna de islas flotantes */
 :root{
   --paper:#f4f4f2; --sheet:#ffffff; --ink:#262624; --ink-2:#5e5e5a; --ink-3:#8c8c87;
   --f1:#efefec; --f2:#dcdcd8; --f3:#bdbdb7; --zone:#ebebe8; --line:#d4d4cf; --shadow:rgba(38,38,36,.11); --soft:rgba(38,38,36,.07); --grid:#e3e3df;
@@ -699,7 +699,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
   <section class="s" id="fundamentos">
     <div class="wrap">
-      <header class="sh"><span class="clause">§1</span><h2>Fundamentos</h2><p>eUML es monocromo a propósito. El significado lo cargan la forma, el tipo de trazo y el estereotipo, así un diagrama se lee igual impreso, en pantalla o en un post.</p></header>
+      <header class="sh"><span class="clause">01</span><h2>Fundamentos</h2><p>eUML es monocromo a propósito. El significado lo cargan la forma, el tipo de trazo y el estereotipo, así un diagrama se lee igual impreso, en pantalla o en un post.</p></header>
       <div class="found">
         <div class="panel">
           <h3>Color</h3>
@@ -743,35 +743,35 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
   <section class="s" id="anatomia">
     <div class="wrap">
-      <header class="sh"><span class="clause">§2</span><h2>Anatomía de un nodo</h2><p>Todos los símbolos comparten la misma estructura, sean clásicos o de IA. Lo que distingue a un símbolo de IA es su ícono y el prefijo ai: de su estereotipo, nada más.</p></header>
+      <header class="sh"><span class="clause">02</span><h2>Anatomía de un nodo</h2><p>Todos los símbolos comparten la misma estructura, sean clásicos o de IA. Lo que distingue a un símbolo de IA es su ícono y el prefijo ai: de su estereotipo, nada más.</p></header>
       <div class="anat"><svg id="anat" class="ic" viewBox="0 0 700 270" role="img" aria-label="Anatomía de un nodo eUML con sus partes señaladas"></svg></div>
     </div>
   </section>
 
   <section class="s" id="clasicos">
     <div class="wrap">
-      <header class="sh"><span class="clause">§3</span><h2>Nodos clásicos</h2><p>Lo que ya existe en UML de componentes y despliegue, redibujado para leerse rápido. Cada símbolo es un estereotipo que extiende una metaclase de UML, igual que un perfil oficial.</p></header>
+      <header class="sh"><span class="clause">03</span><h2>Nodos clásicos</h2><p>Lo que ya existe en UML de componentes y despliegue, redibujado para leerse rápido. Cada símbolo es un estereotipo que extiende una metaclase de UML, igual que un perfil oficial.</p></header>
       <div class="grid" id="g-classic"></div>
     </div>
   </section>
 
   <section class="s" id="ia">
     <div class="wrap">
-      <header class="sh"><span class="clause">§4</span><h2>Nodos de IA</h2><p>Conceptos que UML no puede expresar hoy sin abusar de «component». Se dibujan igual que los clásicos y se reconocen por su ícono y por el espacio de nombres <code>ai:</code> en el estereotipo.</p></header>
+      <header class="sh"><span class="clause">04</span><h2>Nodos de IA</h2><p>Conceptos que UML no puede expresar hoy sin abusar de «component». Se dibujan igual que los clásicos y se reconocen por su ícono y por el espacio de nombres <code>ai:</code> en el estereotipo.</p></header>
       <div class="grid" id="g-ai"></div>
     </div>
   </section>
 
   <section class="s" id="zonas">
     <div class="wrap">
-      <header class="sh"><span class="clause">§5</span><h2>Zonas</h2><p>Contenedores para agrupar por capa. Se anidan: una plataforma contiene proveedores, que contienen repositorios, que contienen servicios.</p></header>
+      <header class="sh"><span class="clause">05</span><h2>Zonas</h2><p>Contenedores para agrupar por capa. Se anidan: una plataforma contiene proveedores, que contienen repositorios, que contienen servicios.</p></header>
       <div class="zgrid" id="g-zones"></div>
     </div>
   </section>
 
   <section class="s" id="conectores">
     <div class="wrap">
-      <header class="sh"><span class="clause">§6</span><h2>Conectores</h2><p>La etiqueta va sobre la línea, sin fondo, en minúsculas y con el protocolo o la acción. En tramos verticales va a la derecha. La flecha apunta hacia quien recibe.</p></header>
+      <header class="sh"><span class="clause">06</span><h2>Conectores</h2><p>La etiqueta va sobre la línea, sin fondo, en minúsculas y con el protocolo o la acción. En tramos verticales va a la derecha. La flecha apunta hacia quien recibe.</p></header>
       <div class="cgroup"><h3>Flujo</h3><div class="clist" id="c-flow"></div></div>
       <div class="cgroup"><h3>IA</h3><div class="clist" id="c-ai"></div></div>
     </div>
@@ -779,7 +779,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
   <section class="s" id="leyenda">
     <div class="wrap">
-      <header class="sh"><span class="clause">§7</span><h2>Leyenda</h2><p>Todo diagrama eUML lleva su recuadro «Key». El editor lo genera solo, con únicamente los elementos que aparecen en el lienzo.</p></header>
+      <header class="sh"><span class="clause">07</span><h2>Leyenda</h2><p>Todo diagrama eUML lleva su recuadro «Key». El editor lo genera solo, con únicamente los elementos que aparecen en el lienzo.</p></header>
       <div class="keywrap">
         <div class="prose">
           <p><b>Por qué es obligatoria.</b> Un diagrama por capas mezcla protocolos, colas y llamadas a modelos en el mismo plano. Sin leyenda, un punteado puede significar cualquier cosa.</p>
@@ -793,7 +793,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
   <section class="s" id="ejemplo">
     <div class="wrap">
-      <header class="sh"><span class="clause">§8</span><h2>Ejemplo: asistente de soporte con RAG</h2><p>Un caso completo con los mismos elementos que un mapa de arquitectura real: clientes, proveedores, un runtime de agentes, un pipeline de ingesta y servicios externos.</p></header>
+      <header class="sh"><span class="clause">08</span><h2>Ejemplo: asistente de soporte con RAG</h2><p>Un caso completo con los mismos elementos que un mapa de arquitectura real: clientes, proveedores, un runtime de agentes, un pipeline de ingesta y servicios externos.</p></header>
       <div class="board"><svg id="ex" class="ic" viewBox="0 0 1240 760" role="img" aria-label="Arquitectura de un asistente de soporte: app de chat, router, agente con tools y MCP, guardrails, aprobación humana, pipeline RAG, Supabase y servicios externos"></svg></div>
       <div class="below">
         <div class="prose">
@@ -807,7 +807,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
   <section class="s" id="editor">
     <div class="wrap">
-      <header class="sh"><span class="clause">§9</span><h2>Editor</h2><p>Los símbolos conservan su estilo; la interfaz que los rodea es moderna y ligera. Arrastra símbolos desde la biblioteca, conecta nodos con la herramienta de conector y dibuja zonas. Prueba también los atajos V, H, C, F y Ctrl + Z.</p></header>
+      <header class="sh"><span class="clause">09</span><h2>Editor</h2><p>Los símbolos conservan su estilo; la interfaz que los rodea es moderna y ligera. Arrastra símbolos desde la biblioteca, conecta nodos con la herramienta de conector y dibuja zonas. Prueba también los atajos V, H, C, F y Ctrl + Z.</p></header>
       <div class="ed" id="ed" data-tool="select" tabindex="-1">
         <svg class="ic ed-svg" id="edsvg" aria-label="Lienzo del editor"><g id="vp"></g></svg>
 
@@ -870,14 +870,14 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
   <section class="s" id="patrones">
     <div class="wrap">
-      <header class="sh"><span class="clause">§10</span><h2>Patrones</h2><p>Así se verá la sección pública: un catálogo con todos los patrones y una página de documentación por patrón, con un botón para copiarla lista para tu asistente de IA. Abre cualquiera para ver su página.</p></header>
+      <header class="sh"><span class="clause">10</span><h2>Patrones</h2><p>Así se verá la sección pública: un catálogo con todos los patrones y una página de documentación por patrón, con un botón para copiarla lista para tu asistente de IA. Abre cualquiera para ver su página.</p></header>
       <div class="cat-tools"><div class="chips" id="pat-chips"></div><div class="site-search"><svg class="uic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="pat-q" type="search" placeholder="Buscar patrones" aria-label="Buscar patrones"></div></div>
       <div class="cgrid" id="pat-grid"></div>
     </div>
   </section>
   <section class="s" id="movimiento">
     <div class="wrap">
-      <header class="sh"><span class="clause">§11</span><h2>Movimiento</h2><p>Propuesta para animar flujos sin romper el estilo: nada de color ni brillos, el movimiento sale del mismo trazo. Son tres capas: paquetes que viajan por los conectores, una animación propia para cada símbolo y una narración sincronizada con el texto.</p></header>
+      <header class="sh"><span class="clause">11</span><h2>Movimiento</h2><p>Propuesta para animar flujos sin romper el estilo: nada de color ni brillos, el movimiento sale del mismo trazo. Son tres capas: paquetes que viajan por los conectores, una animación propia para cada símbolo y una narración sincronizada con el texto.</p></header>
       <ul class="mrules">
         <li><b>El paquete dice el tipo</b>Cada conector mueve su propia forma: un cuadro, un documento, una fila de tokens, un pulso que va y viene.</li>
         <li><b>Cada símbolo actúa su rol</b>El agente parpadea, el LLM transmite por sus pines, la tool gira, la pluma del guardrail se levanta.</li>

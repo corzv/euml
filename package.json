@@ -1,0 +1,23 @@
+{
+  "name": "euml",
+  "private": true,
+  "packageManager": "pnpm@10.30.3",
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter=@euml/web",
+    "dev:editor": "turbo run dev --filter=@euml/editor",
+    "build": "turbo run build",
+    "check": "turbo run check",
+    "test": "turbo run test",
+    "symbols": "node scripts/extract-symbols.mjs",
+    "icons": "pnpm --filter @euml/icons icons"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.10",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.5"
+  }
+}

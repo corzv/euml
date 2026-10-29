@@ -1,0 +1,31 @@
+---
+summary: "Recupera los fragmentos más relevantes y los pasa como contexto antes de generar."
+date: 2026-10-21
+complexity: 1
+cost: 1
+latency: 1
+problem: "El modelo no conoce tus documentos y responde con información inventada o desactualizada."
+solution: "Los documentos se trocean y se convierten en embeddings que se guardan en un índice vectorial. En cada pregunta se recuperan los fragmentos más cercanos y se pasan como contexto al agente."
+tip: "Guarda la fuente y la posición de cada fragmento; así el agente puede citar de dónde sale cada dato."
+when:
+  - "Las respuestas dependen de documentos propios que cambian con el tiempo."
+  - "Necesitas citar la fuente de cada respuesta."
+avoid:
+  - "Todo el conocimiento cabe en el prompt."
+  - "Las preguntas requieren cálculos o datos en tiempo real; ahí conviene una tool."
+steps:
+  - text: "Los documentos se dividen en fragmentos."
+    highlight: ["docs"]
+  - text: "Cada fragmento se convierte en un vector y se guarda en el índice."
+    highlight: ["embeddings", "indice"]
+  - text: "Ante una pregunta, el agente busca los fragmentos más cercanos."
+    highlight: ["indice", "agente"]
+  - text: "El modelo genera la respuesta usando esos fragmentos como contexto."
+    highlight: ["agente"]
+roles:
+  docs: "Fuente original: Markdown, PDFs o wikis."
+  embeddings: "Convierte cada fragmento en un vector."
+  indice: "Guarda vectores y responde búsquedas por similitud."
+  agente: "Responde usando el contexto recuperado."
+related: ["p-06", "p-01"]
+---

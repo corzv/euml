@@ -1,0 +1,30 @@
+---
+summary: "Un modelo califica una muestra de respuestas para medir calidad."
+date: 2026-10-21
+complexity: 2
+cost: 2
+latency: 1
+problem: "No sabes si un cambio de prompt o de modelo mejoró o empeoró las respuestas en producción."
+solution: "El agente registra cada interacción como traza. Un evaluador toma una muestra y la envía a un modelo juez con una rúbrica; las calificaciones alimentan alertas y comparativas."
+tip: "Calibra al juez con ejemplos calificados por personas antes de confiar en sus notas."
+when:
+  - "Necesitas medir calidad de forma continua."
+  - "Cambias prompts o modelos y quieres detectar regresiones."
+avoid:
+  - "Existe una respuesta correcta verificable: usa tests exactos."
+  - "La rúbrica no está clara; el juez heredará la ambigüedad."
+steps:
+  - text: "El agente registra cada interacción como traza."
+    highlight: ["agente", "evaluador"]
+  - text: "El evaluador toma una muestra de trazas."
+    highlight: ["evaluador"]
+  - text: "Envía cada una al modelo juez con la rúbrica."
+    highlight: ["evaluador", "juez"]
+  - text: "Guarda las calificaciones y alerta si la calidad baja."
+    highlight: ["evaluador"]
+roles:
+  agente: "Responde en producción."
+  evaluador: "Muestrea trazas y aplica la rúbrica."
+  juez: "Modelo que califica cada respuesta."
+related: ["p-08", "p-01"]
+---

@@ -1,0 +1,58 @@
+{
+  "euml": "0.3",
+  "title": "Memoria a largo plazo",
+  "model": {
+    "elements": {
+      "usuario": {
+        "stereotype": "actor",
+        "name": "usuario"
+      },
+      "agente": {
+        "stereotype": "ai:agent",
+        "name": "agente"
+      },
+      "memoria": {
+        "stereotype": "ai:memory",
+        "name": "memoria"
+      }
+    },
+    "connectors": {
+      "c1": {
+        "type": "sync",
+        "from": "usuario",
+        "to": "agente",
+        "label": "conversa"
+      },
+      "c2": {
+        "type": "retrieve",
+        "from": "memoria",
+        "to": "agente",
+        "label": "recupera"
+      },
+      "c3": {
+        "type": "event",
+        "from": "agente",
+        "to": "memoria"
+      }
+    }
+  },
+  "views": {
+    "main": {
+      "name": "Principal",
+      "nodes": {
+        "usuario": {
+          "x": 40,
+          "y": 60
+        },
+        "agente": {
+          "x": 190,
+          "y": 60
+        },
+        "memoria": {
+          "x": 360,
+          "y": 60
+        }
+      }
+    }
+  }
+}

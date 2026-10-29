@@ -1,0 +1,65 @@
+{
+  "euml": "0.3",
+  "title": "Supervisor multi-agente",
+  "model": {
+    "elements": {
+      "supervisor": {
+        "stereotype": "ai:orchestrator",
+        "name": "supervisor"
+      },
+      "investigador": {
+        "stereotype": "ai:agent",
+        "name": "investigador"
+      },
+      "redactor": {
+        "stereotype": "ai:agent",
+        "name": "redactor"
+      },
+      "revisor": {
+        "stereotype": "ai:agent",
+        "name": "revisor"
+      }
+    },
+    "connectors": {
+      "c1": {
+        "type": "delegate",
+        "from": "supervisor",
+        "to": "investigador"
+      },
+      "c2": {
+        "type": "delegate",
+        "from": "supervisor",
+        "to": "redactor",
+        "label": "delega"
+      },
+      "c3": {
+        "type": "delegate",
+        "from": "supervisor",
+        "to": "revisor"
+      }
+    }
+  },
+  "views": {
+    "main": {
+      "name": "Principal",
+      "nodes": {
+        "supervisor": {
+          "x": 40,
+          "y": 130
+        },
+        "investigador": {
+          "x": 240,
+          "y": 20
+        },
+        "redactor": {
+          "x": 240,
+          "y": 130
+        },
+        "revisor": {
+          "x": 240,
+          "y": 240
+        }
+      }
+    }
+  }
+}

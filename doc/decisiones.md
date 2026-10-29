@@ -2,7 +2,7 @@
 
 Registro vivo de lo que se ha decidido para eUML (Extended Unified Modeling Language). La referencia visual completa está en `showcase/index.html`, publicado en https://claude.ai/artifact/UdXgLwfLx5tU4hX8woDT9p.
 
-Estado: borrador 0.3, 22 de octubre de 2026.
+Estado: borrador 0.3, 22 de octubre de 2026. Implementación en curso desde el 24 de octubre de 2026 (secciones 13 y 14).
 
 ## 1. Qué es eUML
 
@@ -23,6 +23,7 @@ Etapas del proyecto:
 
 - Íconos tipo chispa o estrella de cuatro puntas, en cualquier contexto.
 - Guiones largos y puntos medios como separadores de texto, en copy, etiquetas, captions o badges.
+- El signo de sección (U+00A7), en cualquier archivo del proyecto. Las cláusulas se numeran con dos dígitos (01, 02) y las referencias a este documento se escriben "sección 13".
 - Fondo blanco o rectángulo detrás de las etiquetas de los conectores.
 - Cualquier marca visual extra para los símbolos de IA (se probaron chispa y pedestal rayado; ambos se descartaron).
 - Mostrar páginas como ventanas dentro de otra página, y tarjetas sobre fondo punteado.
@@ -134,8 +135,9 @@ Ideas registradas para el producto (de `ideas.docx`):
 - Al salir del editor sin cuenta, avisar que se perderán los cambios y mostrar los planes para guardarlos.
 - Exportar debe dar un resultado limpio, sin la cuadrícula de fondo, como StarUML; esa es la diferencia frente a una captura de pantalla.
 - Un solo plan Pro mensual que permite guardar diagramas.
-- El diagrama de ejemplo del editor se borra sin preguntar; si es un diagrama propio, se pide confirmación.
-- Modo para animar diagramas.
+- El diagrama de ejemplo del editor se borra sin preguntar; si es un diagrama propio, se pide confirmación. **Implementado:** un diagrama pasa a ser propio en cuanto se edita, se abre de un archivo o de un link.
+- Modo para animar diagramas. **Implementado** como movimiento opcional (tecla M).
+- Cambiar el tema automáticamente según la hora. **Implementado** en el menú del editor: tema del sistema, claro, oscuro o según la hora (claro de 7 a 19 h).
 
 ## 8. Sitio público de patrones
 
@@ -146,7 +148,7 @@ Ideas registradas para el producto (de `ideas.docx`):
   - Derecha: panel de diagrama fijo, no demasiado ancho, con zoom, arrastre, pestaña de notación eUML, pantalla completa, reproducir flujo y abrir en el editor.
 - Contenido de cada patrón: ficha rápida (complejidad, costo, latencia), problema, solución, consejo, cuándo usarlo y evitarlo, componentes, flujo, notación eUML, relacionados.
 - **Copiar para IA:** copia la página como Markdown lista para pegar en un asistente; también se puede copiar solo la notación o ver el Markdown.
-- Enlace directo por patrón con `#p-01`, `#p-02`, etc.
+- Enlace directo por patrón: en el sitio real cada patrón tiene su página, `/patrones/p-01` (en el kit era `#p-01`), y su Markdown en `/patrones/p-01.md` para dárselo directo a un asistente.
 - Preferencia general: la documentación debe ser rica en funciones y atractivos visuales.
 
 ## 9. Movimiento
@@ -227,35 +229,39 @@ patrón "Agente con tools" {
 }
 ```
 
-Puede convertirse en el formato de archivo del editor y en la base de la opción "pegar desde IA".
+**Decidido (24 oct 2026):** la notación textual **no** es el formato de archivo. Es la importación y exportación del modelo: "pegar desde IA", "copiar para IA" y la pestaña de notación. No guarda posiciones. El formato de archivo es el documento JSON de la sección 13. La generación desde el modelo ya existe (`toNotation` en `@euml/core`); el parser sigue pendiente hasta validar la sintaxis.
 
 ## 11. Logo
 
 Exploración completa en `showcase/logo.html`, publicada en https://claude.ai/artifact/9o4LqXuiDPxYz6y6aNwrLX. Cada variante tiene un número que no cambia entre rondas.
 
-**Dirección actual:** la pila de tres capas isométricas con la "e" inclinada sobre la cara superior, dentro de las marcas de foco (esquinas de plano). El logo final tendrá movimiento.
+**Logo en uso (24 oct 2026):** la variante 113. Es la E de nodos de la 111 (tronco con punto de unión y tres ramas que terminan en anillos) con la hoja cuadriculada y la entrada punteada de la 93, dentro del contenedor oscuro de ícono de app. Cada línea usa un tipo de conector de eUML, de lo más ligero a lo más firme: entrada punteada, rama de abajo con raya corta (publicación), barra del centro con raya larga (terceros) y rama de arriba sólida (llamada).
 
-| Pieza | Variante | Uso |
-| --- | --- | --- |
-| Animada | 31 Saltos acumulados con marcas de foco | Sitio, editor, carga, videos |
-| Fija | 32 Capas con marcas de foco, fija | Documentos, impresos, redes |
-| Favicon | 29 Capas cuadradas, fija | 16 y 32 px, ícono de app |
+| Archivo en `brand/` | Uso |
+| --- | --- |
+| `euml-icono.svg` | Ícono, favicon del sitio y del editor, avatar |
+| `euml-logo.svg` | Ícono con "UML", fondo claro |
+| `euml-logo-oscuro.svg` | Ícono con "UML", fondo oscuro |
 
-Animación de la 31 (y de la 30, sin marcas): ciclo de 4.2 s; primero salta la capa con la "e", luego las dos de arriba juntas, luego las tres, cada salto con un rebote corto, y reinicia. Sin desvanecidos.
-
-Geometría de la pila (retícula de 64): semiancho de la cara superior 26, grosor de cada losa 6.5, separación entre losas 11.5 (deja aire para que los bordes no se fundan), trazo de las losas al 80% del trazo base. La "e" va inclinada sobre la cara superior y centrada en ella, Plex Sans Condensed 700. Con marcas de foco, la pila se escala al 80%.
+Siempre se usa con todo el detalle, también a 16 px: el usuario pidió no usar una versión simplificada. Junto al ícono, la palabra va al revés que en el hero: "e" en gris y "UML" en tinta. El contenedor es oscuro en los dos temas. La pila de capas (31, 32 y 29) quedó descartada.
 
 Preferencias registradas durante la exploración:
 
 - Favoritas en el camino: 01 Componente, 02 Marcas de foco, 05 Bloque isométrico, 08 En movimiento, 11 Contorno.
 - Descartadas: 04 La "e" es el componente, 07 Sello, 22 Cubo que gira, y la ronda 3 en general (09 a 13) no aportó.
+- Ronda 6 (24 oct 2026): le gustaron el plano punteado (34), el tronco con unión (33) pero sin animación, el recuadro de selección del editor (36) y el contenedor oscuro de ícono de app (37).
+- Ronda 7 (24 oct 2026): **la pila de capas queda descartada**; se ve pesada, sobre todo en tema oscuro. Las propuestas nuevas (41 a 50) son planas y usan solo tinta y hoja, sin grises de relleno. La tabla de arriba sigue vigente hasta elegir un reemplazo.
+- Rondas 7b a 10 (24 oct 2026): la línea elegida es la E de nodos (51): tronco con punto de unión y ramas que terminan en nodos, dentro del contenedor oscuro de app. Pidió que no parezca tridente ni racimo a tamaño chico (de ahí la óptica por tamaño: en 32 y 16 px se quitan los nodos), que lleve más identidad de plano, UML y dibujo (ronda 9), y que no sea simétrica de arriba abajo, porque la simetría perfecta le quita carácter (ronda 10).
+- Rondas 11 a 13 (24 oct 2026): no le gustan los cuadros en las puntas ni las puntas de UML de la ronda 12. Favoritas hasta ahora: 57 y 68 en tamaño grande, 61, 63, 66 y la entrada punteada de la 48. La ronda 13 (91 a 98) las combina: entrada en plano punteado que se une en un punto y sale como la E de nodos.
 - Animaciones: prefiere rebote a desvanecido; no le gustan las líneas que se funden en un trazo grueso ni las capas demasiado delgadas.
 
-**Archivos:** los SVG listos para usar están en `brand/` y se regeneran desde la página con `node brand/export.js showcase/logo.html brand`. Usan la fuente Plex Sans Condensed por `@import`; para usarlos como `<img>` o en impresión, convertir la "e" y "UML" a trazos antes.
+**Archivos:** los SVG listos para usar están en `brand/` y se regeneran desde la página con `node brand/export.js showcase/logo.html brand`; después se copia `euml-icono.svg` como `favicon.svg` de `apps/web/public` y `apps/editor/public`. El ícono no lleva texto y funciona como `<img>`; los lockups usan Plex Sans Condensed por `@import` para "UML", así que para impresión hay que convertir la palabra a trazos.
 
 ## 12. Archivos del repositorio
 
-- `showcase/index.html`: kit visual, editor, patrones y movimiento (una sola página).
+- `apps/web`, `apps/editor`, `packages/*`: la implementación (ver la sección 13).
+- `scripts/extract-symbols.mjs`: copia los símbolos del kit a `packages/svg` como árboles SVG (`pnpm symbols`).
+- `showcase/index.html`: kit visual, editor, patrones y movimiento (una sola página). Sigue siendo la referencia visual.
 - `showcase/logo.html`: exploración del logo con todas sus variantes.
 - `brand/`: logos exportados en SVG y el script `export.js` que los genera.
 - `doc/decisiones.md`: este documento.
@@ -263,3 +269,235 @@ Preferencias registradas durante la exploración:
 - Imágenes `*-2x.png` y captura: referencias de refactoring.guru (inspiración, no se copian).
 - `2293be2d-c152-42d6-936e-bf46d64ca66c.png`: diagrama de Hyper Hub que dio origen al estilo.
 - `runtime.docx`, `ideas.docx`: notas del producto.
+
+## 13. Arquitectura y stack
+
+Decidido el 24 de octubre de 2026.
+
+### Web y editor separados desde el inicio
+
+Son dos apps con dos despliegues: el sitio en `euml.dev` y el editor en `app.euml.dev`. Tienen necesidades opuestas: el sitio vive de SEO, carga rápida y contenido que se publica poco a poco; el editor es una app pesada que corre toda en el navegador. Lo que comparten (modelo, símbolos, patrones, tokens) vive en paquetes, para que un diagrama se vea igual en los dos lados.
+
+Cómo se comunican, sin compartir dominio ni almacenamiento:
+
+- **Abrir un patrón:** `app.euml.dev/?patron=p-01`. El editor descarga `euml.dev/patrones/p-01.json`, que la web genera al compilar, y lo valida con el esquema. La web es la única fuente de los patrones publicados: publicar o corregir uno solo despliega la web, y el editor no crece con cada patrón. La web responde esos JSON con CORS (`apps/web/vercel.json`); en desarrollo, Vite los reenvía al dev server de la web. `euml.dev/patrones/index.json` lista los patrones publicados.
+- **Abrir cualquier diagrama** (link compartido, panel interactivo de la web): `app.euml.dev/#d=...`, el documento comprimido en la URL, como Excalidraw. Va en el hash, así que no llega a ningún servidor.
+- **Con cuentas** (etapa 4): el diagrama se guarda en la base de datos y se abre por su id.
+
+### Monorepo
+
+pnpm workspaces y Turborepo. Los paquetes internos se consumen como TypeScript directo, sin paso de compilación.
+
+| Carpeta | Qué es | Stack |
+| --- | --- | --- |
+| `apps/web` | Landing, documentación y galería de patrones | Astro, MDX |
+| `apps/editor` | El editor | Vite, React, Zustand, Immer |
+| `packages/core` | Esquema del documento, catálogo del perfil, notación textual, links | TypeScript, Zod |
+| `packages/svg` | Geometría, dibujo a un árbol SVG, texto y DOM, exportación (sección 16) | TypeScript, sin framework |
+| `packages/react` | `<Diagram>`, `<Legend>`, `<Icon>` y movimiento sobre `@euml/svg` | React |
+| `packages/patterns` | Diagramas de los patrones publicados; solo lo importa la web | JSON validado con el esquema |
+| `packages/tokens` | Colores claro y oscuro, IBM Plex local | CSS |
+
+### Por qué este stack
+
+- **Astro para el sitio.** Genera HTML estático: cada página de patrón sale con su diagrama como SVG dentro del HTML y sin JavaScript, así que se indexa y carga al instante. MDX permite escribir la documentación de cada patrón como texto con componentes. Las partes interactivas (zoom, reproducir flujo, copiar para IA) se activan como islas solo donde hacen falta.
+- **React para el editor y el sitio, sin atar el dibujo a React.** El dibujo vive en `@euml/svg` (sección 16); `<Diagram>` de `@euml/react` lo traduce, y lo usan Astro al compilar (sin JS en la página) y el editor con eventos. La exportación usa `@euml/svg` directo. React tiene el ecosistema más amplio para lo que viene (paneles, atajos, colaboración). Next.js no aporta aquí: el editor no necesita servidor y el sitio es estático.
+- **Render propio en SVG, no React Flow ni tldraw.** La exportación debe salir limpia como en StarUML, las animaciones salen del trazo y los símbolos son del kit. Con SVG propio, exportar es serializar. React Flow mezcla HTML y SVG, y tldraw impone su propio estilo y modelo. El costo es escribir la selección, el arrastre y el enrutado, que ya existen en el prototipo.
+- **Zustand e Immer.** Estado simple sin ceremonia; Immer hace cada cambio inmutable, lo que da deshacer y rehacer guardando versiones del documento.
+- **Zod.** Un solo esquema valida archivos, links y patrones y genera los tipos de TypeScript.
+- **Vite.** Arranque instantáneo en desarrollo y build estático para el editor.
+- **Backend en la etapa 4:** Supabase (auth, Postgres con RLS, storage para miniaturas) y Stripe para el plan Pro. Hasta entonces el editor guarda en el navegador.
+- **Hosting en Vercel:** un solo repo y dos proyectos de Vercel conectados a él: `euml-web` (Root Directory `apps/web`, dominio `euml.dev`) y `euml-editor` (Root Directory `apps/editor`, dominio `app.euml.dev`). Vercel salta el proyecto que no se ve afectado por un push: un patrón nuevo solo construye la web; un cambio en `core`, `svg` o `react` construye los dos. Las dos apps son estáticas y no usan funciones serverless ni edge, así que caben en el plan Hobby. Hobby es solo para uso no comercial: al cobrar el plan Pro de eUML hay que pasar a Vercel Pro (o mudar a Cloudflare Pages, que permite uso comercial gratis). El webhook de Stripe puede vivir en una Edge Function de Supabase.
+- **Contenido en el repo, sin CMS.** Cada patrón es un JSON en `packages/patterns` y un MDX en `apps/web/src/content/patrones`. Cada cambio tiene vista previa en Vercel e historial en git. Si algún día escriben personas que no programan, se conecta un CMS a Astro sin tocar el editor.
+
+### Formato del documento
+
+Modelo y vista separados, como StarUML. `model` dice qué existe (elementos con su estereotipo, conectores, zonas y qué contienen) y `views` dice dónde se dibuja (posiciones, puntos de paso, tamaño de zonas). Un elemento puede aparecer en varias vistas; por ahora el editor usa una sola (`main`), pero el esquema ya admite más. La notación textual se genera desde `model` (sección 10). Esquema en `packages/core/src/schema.ts`.
+
+### Versiones
+
+Node 22.22 o más reciente. Astro está fijo en 7.4.1 porque 7.4.2 pide Node 22.23.4; al actualizar Node se puede subir. TypeScript 6 (no 7) porque `@astrojs/check` aún no admite la 7.
+
+### Comandos
+
+- `pnpm dev`: sitio en `localhost:4321` y editor en `localhost:5173`.
+- `pnpm build`, `pnpm check`, `pnpm test`.
+- `pnpm symbols`: vuelve a copiar los símbolos del kit a `@euml/svg`.
+
+## 14. Lo que ya está construido
+
+Estado al 24 de octubre de 2026, sin desplegar todavía.
+
+### Dibujo compartido (`packages/svg` y `packages/react`)
+
+- Los 30 símbolos salen del kit con `pnpm symbols`; el render dibuja nodos, zonas (con candado en red privada y doble borde en repositorio), conectores con sus puntas, bucle de razonamiento y el recuadro «Key».
+- **Enrutado automático**, como en el prototipo: cada conector sale por el lado que mira al otro nodo; los que comparten lado se reparten en puertos; los del mismo tipo que salen juntos de un nodo forman un **tronco con punto de unión**; si dos puertos casi se alinean, se corre uno para evitar un escalón.
+- La vista puede fijar **puntos de paso** y la **posición de la etiqueta** de un conector, para diagramas grandes donde la ruta automática no basta. En el editor, mover solo uno de los extremos devuelve el conector a la ruta automática.
+- Resaltado de nodos (pasos del flujo), ocultar etiquetas o estereotipos, gestos por símbolo y paquetes por conector.
+
+### Sitio (`apps/web`)
+
+- **Portada:** diagrama del agente con movimiento opcional, tres patrones y el ejemplo completo del asistente de soporte.
+- **Especificación** (`/especificacion`): fundamentos, anatomía, símbolos clásicos y de IA, zonas, conectores con su operador, leyenda, notación textual y gramática de movimiento.
+- **Patrones:** los 8 del kit, con catálogo filtrable (`/patrones?cat=control`) y documentación en tres columnas con todo lo de la sección 8. Los pasos y la tabla de componentes resaltan el diagrama del panel.
+- Tema claro y oscuro (sigue al sistema; el botón "tema" lo fija en este navegador).
+
+### Editor (`apps/editor`)
+
+- Todo lo de la sección 7: herramientas con sus tipos de conector y zona, herramienta fija con el candado, biblioteca con arrastre, propiedades y lista de elementos, leyenda, ayuda de atajos.
+- Mover una zona mueve lo que contiene; las zonas recalculan qué contienen al soltar.
+- Los ids de los elementos salen del nombre (`base-de-datos`), porque aparecen en la notación textual.
+- Exportar: SVG limpio con su leyenda, PNG al doble de resolución, archivo `.euml.json` (también con Ctrl S), copiar la notación y copiar un link con el diagrama dentro.
+- Se guarda solo en el navegador; el ejemplo no se guarda hasta que se edita.
+
+### Pendiente
+
+- Cuentas, plan Pro y el aviso al salir sin cuenta (etapa 4).
+- Parser de la notación textual para "pegar desde IA" (sección 10, falta validar la sintaxis).
+- En el editor: selección múltiple, arrastrar etiquetas y puntos de paso, y zoom con pellizco en pantallas táctiles.
+- Escena narrada de movimiento con medidores de tokens y latencia (está en el kit, sección 11; el sitio tiene la gramática y el modo "todo a la vez").
+
+## 15. eUML como librería (propuesta, 24 oct 2026)
+
+Que todo lo que dibuja eUML se pueda usar fuera del sitio y del editor: en una app React, en cualquier página con una etiqueta, en Markdown (docs, blogs, READMEs) y desde la terminal. Es lo que convierte a eUML en un estándar y no solo en una herramienta, como hizo Mermaid.
+
+### Nombre
+
+- La organización `@euml` en npm es nuestra (cuenta `mcortezv`, owner, confirmado el 24 de octubre de 2026): todos los nombres `@euml/*` están protegidos.
+- `euml` sin alcance **no se puede publicar**: npm lo rechaza por parecerse a paquetes existentes (`xml`, `esm`, `yaml`, `toml`, `umi` y otros), como protección contra suplantación. Todo se publica bajo `@euml`.
+- El nombre "eUML" ya se usó dos veces, sin conflicto directo: un front-end de Boost.MSM para máquinas de estado en C++ (hoy marcado como obsoleto) y eUML2, un plugin antiguo de Eclipse. Afecta un poco la búsqueda, no el uso del nombre.
+
+### Paquetes propuestos
+
+| Paquete | Para qué | Depende de React |
+| --- | --- | --- |
+| `@euml/core` | Formato del documento, catálogo del perfil, notación textual (generar y leer), links | No |
+| `@euml/layout` | Acomodo automático de un modelo sin posiciones (para dibujar desde texto) | No |
+| `@euml/svg` | Dibujar a SVG como texto o DOM, en servidor o navegador; exportar | No |
+| `@euml/react` | `<Diagram>`, `<Legend>`, movimiento | Sí |
+| `@euml/element` | Etiqueta `<euml-diagram>` para cualquier página, incluso desde un CDN | No |
+| `@euml/markdown` | Bloques ` ```euml ` en remark, markdown-it, Astro, Docusaurus, VitePress | No |
+| `@euml/cli` | CLI con el comando `euml`: `npx @euml/cli render arquitectura.euml -o arquitectura.svg` | No |
+| `@euml/tokens` | Colores y fuentes | No |
+| `@euml/icons` | Íconos de interfaz (sección 17), como texto SVG o componentes React | Opcional |
+
+El editor no se publica como librería por ahora; es el producto (cuentas, plan Pro). Más adelante podría ser un componente embebible.
+
+### Lo que hoy no está listo (límites reales)
+
+1. **El render depende de React.** **Resuelto el 24 de octubre de 2026 (sección 16).** `packages/render` solo existía como componentes de React; usarlo en una etiqueta HTML, en Markdown o en la CLI obligaría a cargar React y `react-dom/server` (unos 200 kB). Hay que mover el dibujo a funciones puras que generen SVG (`@euml/svg`) y dejar React como capa delgada encima. Es el cambio más importante y conviene hacerlo antes de que crezca más código sobre el render actual.
+2. **Dibujar desde texto necesita acomodo automático.** La notación no guarda posiciones (sección 10), así que ` ```euml ` en Markdown o la CLI con un archivo de texto necesitan un motor de layout. Opciones: dagre (MIT, ligero, pensado para grafos dirigidos) o ELK (mejor con zonas anidadas y puertos, pero pesa más de 1 MB y su licencia es EPL 2.0). Además falta el parser de la notación, que espera a validar la sintaxis.
+3. **Los paquetes se publican como TypeScript sin compilar.** Funciona dentro del monorepo; para npm hace falta compilar a JavaScript con sus tipos (tsdown o tsup), mapas de `exports` y marcar qué no tiene efectos secundarios.
+4. **Los estilos se escapan a la página.** **Resuelto (sección 16).** El `<style>` dentro de un SVG en línea aplica a todo el documento. Hoy las clases van bajo `.euml`, pero los nombres de animaciones (`mbob`, `mflow`) y las variables (`--ink`, `--paper`) son globales y pueden chocar con las del sitio que use la librería. Hay que prefijarlas (`--euml-ink`, `euml-bob`) con valores por defecto, e inyectar los estilos una sola vez.
+5. **El ancho de los nodos se calcula con la tipografía IBM Plex.** Si quien usa la librería no carga Plex, los textos no cuadran con las cajas y las rutas. La librería debe incluir las fuentes (su licencia OFL lo permite) o medir el texto en el navegador; en la CLI se mantiene la tabla de anchos.
+6. **Los íconos y el catálogo están cerrados.** Un estereotipo desconocido se dibuja como servicio. Una librería va a recibir pedidos de símbolos propios (AWS, Stripe, la empresa). Hay que decidir si el perfil es cerrado o si se pueden registrar símbolos; si se abre, el SVG de terceros debe limpiarse antes de insertarlo para evitar inyección de código.
+7. **El movimiento depende de JavaScript.** Los paquetes se mueven redibujando con React en cada cuadro. Para una librería es mejor animarlos con SVG nativo (`animateMotion` o `offset-path`); así funcionan sin JavaScript y hasta en un SVG exportado. Eso habilita "exportar SVG animado", que hoy no es posible.
+8. **Zod pesa en `@euml/core`.** Quien solo dibuja no necesita validar. Conviene separar la validación en su propia entrada (`@euml/core/validate`) o usar la versión mínima de Zod.
+9. **Versiones del formato.** Los documentos dicen `euml: "0.3"`. Al publicar, cada cambio del esquema necesita una migración y una regla clara: la versión mayor de la librería sigue a la del formato.
+
+### Decisiones pendientes
+
+- **Licencias.** Decidido para `@euml/icons`: MIT (sección 17). Propuesta para el resto: librerías MIT, especificación CC BY 4.0, editor y cuentas cerrados (núcleo abierto). Con MIT, cualquiera puede construir su propio editor encima; es lo normal en este modelo (Mermaid, Excalidraw) y es lo que hace que la notación se adopte.
+- **Perfil cerrado o extensible** (punto 6).
+- **Motor de layout** (punto 2).
+
+### Orden sugerido
+
+1. ~~Separar `@euml/svg` del render de React y prefijar estilos y variables (puntos 1 y 4).~~ Hecho (sección 16).
+2. Compilación y publicación con versiones automáticas (changesets y GitHub Actions con procedencia de npm).
+3. Publicar `core`, `svg`, `react` y `element` en 0.x, con una página "Usar eUML en tu código" en el sitio.
+4. Parser y layout; después `markdown` y la CLI.
+
+## 16. Dibujo en capas (24 oct 2026)
+
+El dibujo dejó de depender de React. Ahora va en tres capas:
+
+```
+documento ──▶ escena ──▶ árbol SVG ──▶ texto (stringify)   exportar, CLI, Markdown, SSR
+             geometry     paint         DOM   (toDom)       <euml-diagram>, JS sin framework
+                                        React (toReact)     sitio y editor
+```
+
+- **`@euml/svg`** (sin dependencias de framework): `geometry` calcula la escena (cajas, rutas, puertos, uniones, leyenda); `paint(doc, opciones)` devuelve un árbol de nodos `{ tag, attrs, children }`; `stringify` y `toDom` lo convierten. `exportSvg(doc)` da el archivo listo, en tema claro y con su leyenda.
+- **`@euml/react`**: `toReact` traduce el árbol; `<Diagram>` conserva la misma API de antes. Los eventos van por delegación: un solo listener en el `<svg>` lee `data-node`, `data-edge`, `data-zone` y `data-resize`, así `paint` no sabe nada de interacción.
+- **Íconos como datos.** `pnpm symbols` convierte el sprite del kit en árboles; ya no se inserta HTML crudo en ningún destino (cerrado el riesgo de inyección si después se permiten símbolos propios). Los textos y atributos siempre se escapan.
+- **Estilos aislados.** Variables `--euml-*` con valores por defecto de especificidad cero (`:where`), tema claro u oscuro según el sistema o fijo con `data-theme`, y animaciones `euml-*`. El sitio y el editor mapean sus tokens a `--euml-*` en `tokens.css`, así su botón de tema también cambia los diagramas.
+- **Rendimiento.** Un nodo sin cambios devuelve el mismo subárbol (los elementos son inmutables con Immer) y React lo reutiliza sin compararlo.
+- **El editor ya no carga `react-dom/server`** para exportar: se fueron 202 kB.
+
+Cómo se comprobó que nada cambió: antes del cambio se exportaron los 8 patrones y los 2 ejemplos; después, mismo árbol de elementos y 0 pixeles distintos con la misma pila de fuentes. La única diferencia a propósito es la pila de fuentes de respaldo de la exportación, que ahora es la del sitio. Quedan como pruebas: instantáneas del SVG de los 10 diagramas en `@euml/svg`, y en `@euml/react` que React y `stringify` dan exactamente el mismo SVG (también con selección, resaltado y modo editor).
+
+Pendiente de la sección 15: el movimiento con `<animateMotion>` (cambia cómo se ve la animación, va aparte), la etiqueta `<euml-diagram>`, compilar los paquetes para npm, el parser y el layout.
+
+## 17. Íconos de interfaz (25 oct 2026)
+
+Los íconos de la interfaz del editor y del sitio son propios y viven en `@euml/icons`. Antes eran trazos a mano, varios casi iguales a Lucide y sin su aviso de licencia; se redibujaron todos desde cero.
+
+**Estilo:** redondeado y pulido, en la línea de Lucide y SF Symbols. Se probó primero un juego de rectas a 90 y 45 grados con anillos y punteado de plano (propuesta 01) y se descartó por verse genérico. Reglas de la propuesta 02, la que se usa:
+
+1. Todo redondeado: puntas y uniones redondas, esquinas de radio 2.5 a 4.
+2. Curvas continuas en los cambios de dirección.
+3. El estado activo se marca solo con el fondo del botón; el ícono no cambia. Se probó volverlo sólido al activarse, al estilo de Apple, y al usuario no le gustó. La opción `filled` sigue en el paquete pero el editor no la usa.
+4. Peso óptico parejo entre círculos, cuadros y triángulos.
+5. Lo propio de eUML solo donde suma: anillo de origen en conectar y paquetes, punteado en zona y duplicar, tipos de línea en la leyenda.
+
+Retícula de 24 y trazo de 1.75. La comparación con los anteriores está en `showcase/iconos-ui.html`.
+
+**Cómo se ajusta un ícono:** cada uno es un archivo en `packages/icons/svg/<nombre>.svg`. Se edita ese archivo y se corre `pnpm icons`, que regenera los datos y los componentes. Clases con significado dentro del SVG: `solid` se rellena con `filled`, `cut` se recorta del relleno y `dot` siempre va lleno. Un ícono nuevo es un archivo nuevo con las mismas reglas. Mientras el paquete esté en 0.x los dibujos pueden cambiar sin aviso; desde 1.0, cambiar un dibujo es una versión menor y renombrar o quitar un ícono es mayor.
+
+**Uso:** `iconSvg('connect', { size: 18 })` da el texto SVG (Astro, HTML); `import { Connect, Icon } from '@euml/icons/react'` da componentes al estilo de Lucide, con `size`, `strokeWidth`, `color` y `filled`.
+
+**Licencia:** MIT, para que se adopten y el nombre circule, como pasó con Lucide. El valor de eUML está en el editor, el perfil y la IA, no en los íconos. El nombre eUML y el logo no entran en la licencia: son marca. Conviene registrar la marca antes del lanzamiento.
+
+## 18. Compatibilidad con UML y biblioteca por diagrama (25 oct 2026)
+
+**Meta:** que cualquier diagrama UML se pueda hacer en eUML como lo pide el estándar, y que el perfil lo extienda con símbolos, perspectivas y niveles de abstracción sin romper esa compatibilidad. El inventario completo, con cada símbolo dibujado en el estilo de eUML, está en `showcase/uml-catalogo.html`.
+
+**Tres capas:** UML estándar (metaclases de la OMG), perfil eUML (estereotipos sobre esas metaclases, hoy 30) y perfiles extendidos (los que registre el usuario). Un elemento estereotipado se puede mostrar de cuatro formas, como permite UML: ícono, caja con decoración, caja con etiqueta o sin marca. Cambiar de forma no toca el modelo.
+
+**Estilo de los símbolos UML:** cajas de radio 3 con renglones de 11, 4.5 de margen por compartimento y 6 a los lados; encabezado centrado con estereotipo gris y nombre en negritas, miembros a la izquierda, todo en Plex Sans; sombra de contacto. Sin relleno: clase, interfaz, enumeración, objeto, componente, paquete, caso de uso, estado, límite del sistema y el frente de los nodos. Con relleno gris suave: robustez, línea de vida, acción, decisión, nodo de objeto y los estados internos. Los nodos 3D llevan la cara de arriba y el lateral sombreados, con 6 de profundidad. Inicio, fin y la barra de fork van en gris con contorno, no en negro, y las líneas del fork son punteadas. El rombo de decisión es un cuadrado girado. El caso de uso crece con su texto: renglones de 20 caracteres como máximo y el óvalo calculado para que el texto quepa en su rectángulo interior.
+
+**Ruta:** fase 1 relaciones y clases, fase 2 las cuatro presentaciones con componentes, puertos y nodos estándar, fase 3 robustez y casos de uso, fase 4 secuencia, fase 5 actividad y estados, fase 6 perfiles propios.
+
+**Biblioteca del editor:** el lienzo no se limita por tipo de diagrama (a diferencia de StarUML); los tipos solo filtran la biblioteca. Cada elemento del catálogo declara su origen (`uml`, `euml`, `ai`, `ext`), su tipo (seis grupos amplios: personas y clientes, servicios e infraestructura, datos, agentes e IA, UML y zonas) y los diagramas donde se usa. El panel tiene buscador (nombre, estereotipo, metaclase y descripción) y, a su lado, dos botones con ícono que abren listas cortas: tipo de diagrama y origen. Lo elegido aparece como chip para quitarlo; se recuerda en el navegador. Los diagramas sin elementos aparecen como "pronto". Panel de 300 px (igual que la isla del título), cuatro columnas, grupos fijos y barra de desplazamiento propia que flota sobre el contenido. El editor no usa controles nativos del navegador: selector, interruptor, menú y barra están en `apps/editor/src/ui.tsx`.
+
+**Fase 1 hecha (25 oct 2026):** clase, interfaz, enumeración, tipo de dato y objeto son elementos `uml` con forma de caja (`shape: 'classifier'` en el catálogo) y compartimentos editables (`attributes`, `operations`, `literals`, uno por renglón, más `abstract`). Siete relaciones UML como tipos de conector: asociación (`-assoc-`), asociación dirigida (`-->`), agregación (`--o`), composición (`--*`), generalización (`--|>`), realización (`..|>`) y dependencia (`-dep->`); la decoración siempre va en el extremo de destino. Las de asociación admiten `fromEnd` y `toEnd` para multiplicidad o rol. En el lienzo las cajas reciben los conectores en el borde mismo; en el editor se mezclan con los íconos del perfil sin restricción. La notación escribe los miembros entre llaves y los extremos entre comillas: `linea "1..*" --* "1" pedido`. La página de especificación del sitio sigue documentando solo el perfil eUML.
+
+**Fase 2 hecha (25 oct 2026):** la vista tiene `presentation` (`icon`, `decoration`, `label`, `none`) y cada nodo puede cambiarla con su propia `presentation`; sin valor es ícono, así que los diagramas que ya existían se ven igual. Fuera del ícono, cada símbolo toma la forma de su metaclase: Component con el glifo de componente, Artifact con la hoja, Node como caja 3D (cara de arriba y lateral sombreados, 10 de profundidad), Package como carpeta e Interface con «interface» aunque vaya sin marca. Decoración pone el ícono del perfil en pequeño arriba a la derecha y escribe el estereotipo; etiqueta escribe el estereotipo con el glifo de la metaclase; sin marca deja solo el nombre. El actor siempre es el monito de UML fuera del ícono, y sin marca pierde «actor». Nuevo conector `assembly` (`-()-`): bola y enchufe a medio camino del tramo más largo y un puerto en cada extremo; la etiqueta nombra la interfaz. En el editor se elige en el panel del diagrama y, por símbolo, en sus propiedades. Un diagrama acomodado para íconos queda más apretado con cajas, porque son más anchas.
+
+**Íconos para los elementos UML (25 oct 2026):** a pedido del usuario, los elementos del estándar también tienen ícono eUML (`packages/svg/src/icons.uml.ts`, retícula de 64 y rellenos del kit) y se ven como ícono en la presentación de ícono, con su palabra clave debajo («class», «interface»). La caja con compartimentos aparece en decoración, etiqueta y sin marca. Un diagrama de clases que se quiera ver como tabla se pone en "Sin marca".
+
+**Fase 3 hecha (25 oct 2026):** boundary, control y entity (extienden Class; fuera del ícono, caja con su estereotipo), caso de uso (UseCase; fuera del ícono, óvalo que crece con el texto en renglones de 20), nota (Comment; siempre con la esquina doblada y el texto en renglones de 28, en todas las presentaciones) y la zona `subject` para el límite del sistema (borde en tinta). Conectores nuevos: `include` (`-include->`) y `extend` (`-extend->`), punteados con flecha abierta, que escriben «include» o «extend» si no llevan etiqueta, y `anchor` (`..`), punteado gris sin flecha para unir una nota. Nuevos grupos en la biblioteca: "Análisis y casos de uso" y "Anotaciones".
+
+**Fase 5 hecha (25 oct 2026):** acción (caja de radio 12, alto mínimo 40), nodo de objeto y estado (radio 10, con el compartimento "actividades internas") como cajas UML con ícono propio en la presentación de ícono. Inicio, fin, fin de flujo, decisión (cuadrado girado), fork o join e historial son nodos de control (`shape: 'pseudo'`): su forma UML se dibuja igual en todas las presentaciones, en gris con contorno y sin nombre; los conectores entran al fork siempre por arriba o por abajo. Zonas nuevas: `partition` (carril con encabezado), `composite` (estado compuesto, radio 14) y `fragment`. Conectores nuevos: `flow` (flujo de control) y `transition`, ambos con punta abierta y la guarda o el evento en la etiqueta.
+
+**Fase 4 hecha (25 oct 2026):** la vista tiene `kind` (`free` o `sequence`). En una secuencia los participantes van en una fila (se ignora su y), cada uno con su línea de vida punteada, y los conectores son mensajes de arriba hacia abajo según `order` (sin valor, en el orden en que se crearon), uno cada 46. Una llamada (`sync`, `tool`, `delegate`, `navigation`, `create`) activa a quien la recibe hasta su `reply` de vuelta; sin respuesta, un tramo corto. El mensaje a sí mismo hace un lazo. `destroy` en el elemento termina su línea con una X después de su último mensaje. Los fragmentos alt, opt, loop y par son la zona `fragment` (título en la pestaña y guarda al lado). Conectores nuevos para mensajes: `async`, `reply` (punteada) y `create` («create»); los del perfil eUML también sirven como mensajes. En el editor: tipo de lienzo en el panel del diagrama, "Antes" y "Después" para mover un mensaje y "Termina con una X" en el participante.
+
+## 19. Estado y próximos pasos (25 oct 2026, cierre de sesión)
+
+Nada de lo de esta sesión tiene commit todavía; el último commit es 1e458c2. El monorepo, `@euml/icons`, las fases UML y los paneles nuevos están solo en el árbol de trabajo. `pnpm check` (7 tareas) y `pnpm test` pasan.
+
+**Cómo correrlo:** `pnpm dev` levanta el sitio en 4321 y el editor en 5173. `pnpm icons` regenera los íconos de interfaz desde `packages/icons/svg/`; `pnpm symbols` copia los símbolos del kit a `packages/svg`.
+
+**Hecho en esta sesión**
+- Logo 113 en uso (sección 11) y favicons.
+- `@euml/icons`: 47 íconos de interfaz propios, redondeados, MIT (sección 17).
+- Compatibilidad UML, fases 1 a 5 (sección 18): clases y relaciones, cuatro presentaciones, robustez y casos de uso, secuencia, actividad y estados. Los elementos UML tienen ícono eUML y su forma UML fuera del ícono.
+- Biblioteca: buscador, botón de tipo de diagrama, botón de origen, chips de filtros activos, seis grupos, cuatro columnas, 300 px.
+- Paneles sin controles nativos: `apps/editor/src/ui.tsx` (Select, Menu, MenuItem, Switch, PresentationPicker, Section, ScrollArea).
+
+**Páginas de referencia (artefactos privados)**
+- Catálogo UML de eUML (inventario, estado y estilo de cada símbolo): https://claude.ai/artifact/W3Zwuiw15UkjpUqJ73LVbo, fuente `showcase/uml-catalogo.html`.
+- Íconos de interfaz: https://claude.ai/artifact/W8Wxf6EuM9NkkSsjL5VeBK, fuente `showcase/iconos-ui.html`.
+- Logo: https://claude.ai/artifact/9o4LqXuiDPxYz6y6aNwrLX, fuente `showcase/logo.html`.
+
+**Pendiente**
+1. Hacer commit de todo (el usuario no lo ha pedido aún).
+2. Fase 6: perfiles propios (estereotipos con metaclase base, ícono y reglas; limpiar el SVG de terceros antes de insertarlo). Activa el origen "Extendidos" de la biblioteca.
+3. Sueltos de UML: restricción y clase de asociación; enlaces entre objetos; anidar un entorno de ejecución dentro de un nodo; en secuencia, que el fragmento se ajuste a sus mensajes y que el participante creado baje a la altura de su «create».
+4. Acomodo automático (sección 15): un diagrama hecho con íconos queda apretado al pasarlo a cajas UML.
+5. Notación: parser de la notación textual (hoy solo se genera) y documentar en el sitio la parte UML (la página de especificación solo cubre el perfil eUML).
+6. Backlog previo: `<animateMotion>`, `<euml-diagram>`, compilar y publicar los paquetes bajo `@euml` (el usuario corre `npm publish` con su OTP), decisión de licencia del resto (propuesta: librerías MIT, especificación CC BY 4.0, editor cerrado), registrar la marca eUML.
+7. Revisar en el navegador real lo que solo se vio en capturas: guiones en etiquetas largas de la biblioteca ("Almacenamiento") y el favicon.
+
+**Forma de trabajo acordada:** cuando el usuario pide ajustar un elemento, se cambia solo ese elemento, nunca una regla compartida que mueva a los demás. Antes de entregar algo visual se revisa con una captura (Chrome headless con GPU, ver CLAUDE.md global del usuario).
