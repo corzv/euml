@@ -10,22 +10,34 @@ a { color: inherit; }
 code, .mono { font-family: var(--mono); }
 h1, h2, h3, h4 { text-wrap: balance; }
 .wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-svg.euml { display: block; width: 100%; height: auto; }
+/* Sin especificidad: cualquier regla de una página o componente puede darle otro tamaño al diagrama. */
+:where(svg.euml) { display: block; width: 100%; height: auto; }
 .ic { stroke: var(--ink); fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
 
 /* Encabezado */
 .top { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--line); }
+/* Al bajar, la barra se vuelve vidrio acrílico: un poco opaca, con desenfoque y un grano muy fino. */
+.top { transition: background-color .3s ease, border-color .3s ease, box-shadow .3s ease; }
+.top::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .3s ease;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.top.glass { background: color-mix(in srgb, var(--paper) 74%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  border-bottom-color: color-mix(in srgb, var(--line) 80%, transparent); box-shadow: 0 1px 0 color-mix(in srgb, var(--sheet) 40%, transparent) inset, 0 8px 28px -12px rgba(0, 0, 0, .18); }
+.top.glass::before { opacity: .07; }
 .top .wrap { display: flex; align-items: center; gap: 20px; padding-block: 10px; }
 .top.full .wrap { max-width: none; padding-inline: 24px; }
 .brand { display: flex; align-items: center; gap: 9px; text-decoration: none; font: 700 19px/1 var(--cond); letter-spacing: .01em; }
 .brand .wm > span { color: var(--ink-3); }
-.top nav { display: flex; gap: 18px; margin-left: auto; font-size: 13.5px; align-items: center; }
-.top nav a { text-decoration: none; color: var(--ink-2); }
-.top nav a:hover, .top nav a[aria-current="page"] { color: var(--ink); }
-.top nav a[aria-current="page"] { font-weight: 600; }
+.top nav { display: flex; gap: 22px; margin-left: auto; font-size: 13.5px; align-items: center; }
+.top nav a:not(.btn) { position: relative; text-decoration: none; color: var(--ink-2); transition: color .15s; }
+.top nav a:not(.btn):hover, .top nav a[aria-current="page"] { color: var(--ink); }
+/* Como en el nombre del pie: el enlace se subraya con una cota de plano, una línea con remates en las puntas. */
+.top nav a:not(.btn)::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 7px; border: solid var(--ink); border-width: 0 1px; background: linear-gradient(var(--ink), var(--ink)) center / 100% 1px no-repeat; opacity: 0; transform: scaleX(.5); transition: opacity .15s, transform .25s cubic-bezier(.3, .7, .3, 1); }
+.top nav a:not(.btn):hover::after, .top nav a[aria-current="page"]::after { opacity: 1; transform: none; }
+.top .nsep { width: 1px; height: 20px; background: var(--line); }
+.top nav a.nbtn { padding: 6px 12px; font-size: 13px; box-shadow: 0 2px 0 var(--f3); color: var(--paper); }
 .tbtn { border: 1.5px solid var(--ink); background: var(--sheet); color: var(--ink); border-radius: 4px; font: 500 12.5px var(--mono); padding: 5px 10px; cursor: pointer; }
 .tbtn:hover { background: var(--f1); }
-@media (max-width: 760px) { .top nav a:not(.keep) { display: none; } }
+@media (max-width: 760px) { .top nav a:not(.keep), .top .nsep { display: none; } }
 
 /* Botones */
 .btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font: 600 14px var(--sans); padding: 10px 16px; border: 2px solid var(--ink); border-radius: 4px; background: var(--ink); color: var(--paper); box-shadow: 0 3px 0 var(--f3); cursor: pointer; }
@@ -80,9 +92,5 @@ h3 { font: 600 15px/1.3 var(--sans); margin: 0; }
 .hlc .q { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--paper) 35%, transparent); text-underline-offset: 3px; }
 
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--sheet); padding: 9px 16px; border-radius: 8px; font-size: 13px; z-index: 40; max-width: calc(100vw - 32px); }
-
-footer.foot { border-top: 1px solid var(--line); padding-block: 28px 40px; font: 400 12px var(--mono); color: var(--ink-3); }
-footer.foot .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-footer.foot a { color: var(--ink-2); text-decoration: none; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

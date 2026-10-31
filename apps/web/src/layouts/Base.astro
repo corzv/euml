@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
+import Footer from '../components/Footer.astro';
 import { DIAGRAM_CSS } from '@euml/svg';
 import { editorUrl } from '../editor-link';
 
@@ -41,18 +42,23 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
         <nav aria-label="Principal">
           <a href="/especificacion" aria-current={current('/especificacion')}>Especificación</a>
           <a href="/patrones" aria-current={current('/patrones')}>Patrones</a>
-          <a class="keep" href={editorUrl()}>Editor</a>
+          <a href="/#herramienta">Herramientas</a>
+          <a href="/#planes">Planes</a>
+          <span class="nsep" aria-hidden="true"></span>
           <button class="tbtn" type="button" data-theme-toggle aria-label="Cambiar tema">tema</button>
+          <a class="btn nbtn keep" href={editorUrl()}>Abrir el editor</a>
         </nav>
       </div>
     </header>
     <slot />
-    <footer class="foot">
-      <div class="wrap">
-        <span>eUML 0.3, perfil de UML para sistemas por capas e IA</span>
-        <span><a href="/especificacion">Especificación</a>&nbsp;&nbsp;<a href="/patrones">Patrones</a>&nbsp;&nbsp;<a href={editorUrl()}>Editor</a></span>
-      </div>
-    </footer>
+    <Footer />
+    <script>
+      // Barra de vidrio: después del primer scroll se vuelve acrílica.
+      const bar = document.querySelector('header.top');
+      const glass = () => bar?.classList.toggle('glass', scrollY > 8);
+      addEventListener('scroll', glass, { passive: true });
+      glass();
+    </script>
     <script>
       // Tema: sigue al sistema hasta que la persona elige uno; la elección se recuerda en este navegador.
       document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
