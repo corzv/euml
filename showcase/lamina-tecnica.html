@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lámina técnica eUML</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
+<style>
+:root{--paper:#f4f4f2;--sheet:#ffffff;--ink:#262624;--ink-2:#5e5e5a;--ink-3:#8c8c87;--line:#d4d4cf;--sans:"IBM Plex Sans",system-ui,sans-serif;--cond:"IBM Plex Sans Condensed",sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#151514;--sheet:#1d1d1c;--ink:#ecebe6;--ink-2:#a8a7a1;--ink-3:#76756f;--line:#393936;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#151514;--sheet:#1d1d1c;--ink:#ecebe6;--ink-2:#a8a7a1;--ink-3:#76756f;--line:#393936;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.55 var(--sans)}
+main{max-width:1240px;margin:0 auto;padding:36px 16px 60px;display:grid;gap:14px}
+h1{font:700 clamp(30px,5vw,44px)/1 var(--cond);margin:0}
+.lead{color:var(--ink-2);max-width:82ch;margin:8px 0 0}
+.kicker{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.ctrl{display:flex;gap:8px;margin-top:12px}
+.tbtn{border:1.5px solid var(--ink);background:var(--sheet);color:var(--ink);border-radius:4px;font:500 12.5px var(--mono);padding:5px 10px;cursor:pointer}
+.plate{border:1.4px solid var(--ink);outline:1px solid var(--ink);outline-offset:5px;margin:6px;background:var(--paper)}
+svg#t{display:block;width:100%;height:auto}
+.k{color:var(--ink-3)}
+.m{color:var(--ink)}
+.h{color:var(--ink-2)}
+.ax{stroke:var(--ink-3);stroke-width:.8;stroke-dasharray:14 3 2 3;fill:none}
+.gd{stroke:var(--ink-3);stroke-width:.8;stroke-dasharray:3 4;fill:none}
+.ld{stroke:var(--ink-2);stroke-width:.8;fill:none}
+.dim{stroke:var(--ink-2);stroke-width:.8;fill:none}
+.dt{font:400 11px var(--mono);fill:var(--ink-2)}
+.vt{font:500 11.5px var(--mono);fill:var(--ink);letter-spacing:.06em;text-transform:uppercase}
+.lb{font:400 11px var(--mono);fill:var(--ink-2)}
+.lbb{font:600 12px var(--sans);fill:var(--ink)}
+.note{font:400 11.5px var(--mono);fill:var(--ink-2)}
+.noteh{font:600 12.5px var(--sans);fill:var(--ink)}
+.cj{fill:var(--sheet);stroke:var(--ink);stroke-width:1.3}
+.cjl{stroke:var(--ink);stroke-width:1}
+.cjs{font:400 9.5px var(--mono);fill:var(--ink-3);letter-spacing:.06em;text-transform:uppercase}
+.cjv{font:500 12.5px var(--mono);fill:var(--ink)}
+.cjb{font:700 19px var(--cond);fill:var(--ink)}
+.call{font:600 11px var(--mono);fill:var(--paper);text-anchor:middle}
+.callc{fill:var(--ink)}
+.paper{fill:var(--paper)}
+.cut{font:600 13px var(--mono);fill:var(--ink)}
+.draw path{stroke-dasharray:var(--l);stroke-dashoffset:var(--l);animation:ink var(--t,.5s) cubic-bezier(.4,0,.3,1) var(--d,0s) forwards}
+.fade{opacity:0;animation:fadein .6s ease var(--d,0s) forwards}
+@keyframes ink{to{stroke-dashoffset:0}}
+@keyframes fadein{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.draw path{animation:none;stroke-dashoffset:0}.fade{animation:none;opacity:1}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="kicker">eUML, prueba de estilo</span>
+    <h1>Lámina técnica: «ai:agent»</h1>
+    <p class="lead">El agente como plano de ingeniería. La construcción sale de su propia forma: el eje vertical y los niveles de cada pieza, con las aristas de su caja envolvente que se pasan de largo. Vista principal, despiece, corte A-A con las piezas internas, vista de frente, lupa del visor, notas y cajetín. Se dibuja solo.</p>
+    <div class="ctrl"><button class="tbtn" id="theme" type="button">tema</button><button class="tbtn" id="replay" type="button">volver a dibujar</button></div>
+  </header>
+  <div class="plate"><svg id="t" viewBox="0 0 1240 860" aria-label="Lámina técnica del agente"></svg></div>
+</main>
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, a, p) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) n.setAttribute(k, v); p?.appendChild(n); return n; };
+const svg = document.getElementById('t');
+const C = Math.cos(Math.PI / 6), S = .5, R2 = Math.SQRT2;
+
+function build() {
+  svg.replaceChildren();
+  const rc = rough.svg(svg);
+  let seed = 11, order = 0;
+  const opt = (o = {}) => ({ seed: seed++, roughness: 1, bowing: .7, stroke: 'currentColor', strokeWidth: 1.2, ...o });
+  const add = (g, node, t = .4, gap = .035) => { g.appendChild(node); node.querySelectorAll('path').forEach((p) => { const l = Math.ceil(p.getTotalLength()) + 2; p.style.setProperty('--l', l); p.style.setProperty('--d', `${(order++) * gap}s`); p.style.setProperty('--t', `${t}s`); }); return node; };
+  const G = (cls) => el('g', { class: `${cls} draw` }, svg);
+  const piece = () => { const g = el('g', {}, svg); return { O: el('g', {}, g), H: el('g', { class: 'h draw' }, g), M: el('g', { class: 'm draw' }, g) }; };
+  const occ = (g, pts) => el('polygon', { class: 'paper', points: pts.map((p) => p.join(',')).join(' ') }, g);
+  const line = (g, x1, y1, x2, y2, o) => add(g, rc.line(x1, y1, x2, y2, opt(o)));
+  const poly = (g, pts, o) => add(g, rc.polygon(pts, opt(o)));
+  const path = (g, d, o) => add(g, rc.path(d, opt(o)));
+  const rect = (g, x, y, w, h, o) => add(g, rc.rectangle(x, y, w, h, opt(o)));
+  const circ = (g, x, y, dm, o) => add(g, rc.circle(x, y, dm, opt(o)));
+  const ell = (g, x, y, w, h, o) => add(g, rc.ellipse(x, y, w, h, opt(o)));
+  const hatch = (o) => ({ fill: 'currentColor', fillStyle: 'hachure', hachureGap: 4, fillWeight: .7, stroke: 'none', ...o });
+  const solid = { fill: 'currentColor', fillStyle: 'solid' };
+  const txt = (cls, x, y, t, d, anchor) => { const n = el('text', { class: `${cls} fade`, x, y, style: `--d:${d}s`, ...(anchor ? { 'text-anchor': anchor } : {}) }, svg); n.textContent = t; return n; };
+  const rr = (x, y, w, d, r, seg = 5) => { const p = [], c = (cx, cy, a0) => { for (let i = 0; i <= seg; i++) { const a = a0 + Math.PI / 2 * i / seg; p.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } }; c(x + w - r, y + r, -Math.PI / 2); c(x + w - r, y + d - r, 0); c(x + r, y + d - r, Math.PI / 2); c(x + r, y + r, Math.PI); return p; };
+
+  // Dibujo isométrico del agente con una proyección dada; dz separa las piezas para el despiece.
+  function agent(O, sc, dz = 0, arms = true) {
+    const P = (x, y, z = 0) => [O[0] + (x - y) * C * sc, O[1] + ((x + y) * S - z) * sc];
+    const cyl = (cx, cy, z, r, h) => {
+      const { O: Oc, H, M } = piece(), [bx, by] = P(cx, cy, z), rx = r * C * R2 * sc, ry = r * S * R2 * sc, ty = by - h * sc;
+      el('path', { class: 'paper', d: `M${bx - rx} ${ty}V${by}A${rx} ${ry} 0 0 0 ${bx + rx} ${by}V${ty}A${rx} ${ry} 0 0 0 ${bx - rx} ${ty}Z` }, Oc);
+      path(H, `M${bx + rx * .25} ${by + ry * .97}A${rx} ${ry} 0 0 0 ${bx + rx} ${by}V${ty}A${rx} ${ry} 0 0 1 ${bx + rx * .25} ${ty + ry * .97}Z`, hatch({ hachureAngle: 75 }));
+      path(M, `M${bx - rx} ${ty}V${by}A${rx} ${ry} 0 0 0 ${bx + rx} ${by}V${ty}`);
+      ell(M, bx, ty, rx * 2, ry * 2, { strokeWidth: 1.3 });
+    };
+    const rbox = (x, y, z, w, d, h, r) => {
+      const { O: Oc, H, M } = piece(), top = rr(x, y, w, d, r).map(([a, b]) => P(a, b, z + h)), base = rr(x, y, w, d, r).map(([a, b]) => P(a, b, z));
+      occ(Oc, base); occ(Oc, top);
+      [[P(x, y + d - r, z), P(x + w, y + d - r, z), P(x + w, y + d - r, z + h), P(x, y + d - r, z + h)], [P(x + w - r, y, z), P(x + w - r, y + d, z), P(x + w - r, y + d, z + h), P(x + w - r, y, z + h)]].forEach((q) => occ(Oc, q));
+      poly(H, [P(x + w, y + r, z), P(x + w, y + d - r, z), P(x + w, y + d - r, z + h), P(x + w, y + r, z + h)], hatch({ hachureAngle: 60 }));
+      path(M, `M${P(x, y + d - r, z + h)}L${P(x, y + d - r, z)}Q${P(x, y + d, z)} ${P(x + r, y + d, z)}L${P(x + w - r, y + d, z)}Q${P(x + w, y + d, z)} ${P(x + w, y + d - r, z)}L${P(x + w, y + r, z)}L${P(x + w, y + r, z + h)}`);
+      line(M, ...P(x + w - r * .3, y + d - r * .3, z), ...P(x + w - r * .3, y + d - r * .3, z + h), { strokeWidth: .7 });
+      poly(M, top, { strokeWidth: 1.4 });
+      poly(M, rr(x + 3, y + 3, w - 6, d - 6, r - 2).map(([a, b]) => P(a, b, z + h)), { strokeWidth: .6, roughness: .5 });
+      return { M, H, face: (u, v) => P(x + u, y + d, z + h - v) };
+    };
+    const lv = [0, 1, 2, 3, 4, 5].map((i) => i * dz);
+    cyl(0, 0, 0, 26, 7);
+    cyl(0, 0, 7 + lv[1], 7, 6);
+    const torso = rbox(-20, -15, 13 + lv[2], 40, 30, 32, 8);
+    poly(torso.M, rr(4, 6, 24, 12, 3).map(([u, v]) => torso.face(u, v)), { fill: 'currentColor', fillStyle: 'cross-hatch', hachureGap: 2.4, fillWeight: .6 });
+    [0, 1, 2].forEach((i) => line(torso.M, ...torso.face(9 + i * 5, 26), ...torso.face(9 + i * 5, 22 - i * 2), { strokeWidth: 1.5 }));
+    [[5, 27], [35, 27]].forEach(([u, v]) => circ(torso.M, ...torso.face(u, v), 5, { strokeWidth: .8 }));
+    if (arms) {
+      const { M } = piece(), [sx, sy] = P(21, 2, 38 + lv[2]), k = sc / 2.3;
+      path(M, `M${sx} ${sy - 6}c${20 * k} -4 ${28 * k} -20 ${24 * k} -48`);
+      path(M, `M${sx} ${sy + 6}c${30 * k} -4 ${40 * k} -24 ${36 * k} -52`);
+      circ(M, sx, sy, 20 * k); circ(M, sx + 31 * k, sy - 54 * k, 16 * k);
+      path(M, `M${sx + 24 * k} ${sy - 60 * k}l-5 -14M${sx + 38 * k} ${sy - 60 * k}l5 -14`, { strokeWidth: 1.5 });
+    }
+    cyl(0, 0, 45 + lv[3], 6, 5);
+    const head = rbox(-19, -16, 50 + lv[4], 38, 32, 26, 10);
+    poly(head.M, rr(5, 5, 28, 15, 6).map(([u, v]) => head.face(u, v)), { ...solid, strokeWidth: 1.2 });
+    [[13, 12.5], [25, 12.5]].forEach(([u, v]) => { const [x, y] = head.face(u, v); el('ellipse', { class: 'paper fade', cx: x, cy: y, rx: 2.4 * sc, ry: 2.9 * sc, style: '--d:2.6s' }, svg); });
+    path(head.M, `M${head.face(15, 22)}Q${head.face(19, 24.5)} ${head.face(23, 22)}`, { strokeWidth: 1 });
+    const [ex, ey] = P(19, 4, 64 + lv[4]);
+    ell(head.M, ex + 4 * sc, ey + 2 * sc, 9 * sc, 11 * sc); ell(head.M, ex + 4 * sc, ey + 2 * sc, 4 * sc, 5 * sc, { strokeWidth: .8 });
+    const { M } = piece(), [ax, ay] = P(0, 0, 76 + lv[5]);
+    line(M, ax - 1.6, ay, ax - 1.6, ay - 12 * sc); line(M, ax + 1.6, ay, ax + 1.6, ay - 12 * sc);
+    circ(M, ax, ay - 15 * sc, 7.5 * sc, { strokeWidth: 1.4 });
+    return P;
+  }
+
+  // ---------- Vista principal ----------
+  const O1 = [250, 650], s1 = 2.3;
+  const P1 = (x, y, z = 0) => [O1[0] + (x - y) * C * s1, O1[1] + ((x + y) * S - z) * s1];
+  // Construcción derivada del objeto: caja envolvente en cada nivel de pieza, con aristas que se pasan de largo, y su eje.
+  const K = G('k'), ko = { strokeWidth: .55, roughness: .4 };
+  const ov = (p, q, t) => [p[0] + (p[0] - q[0]) * t, p[1] + (p[1] - q[1]) * t];
+  [0, 13, 45, 50, 76].forEach((z) => {
+    const a = P1(-34, -30, z), b = P1(34, -30, z), c = P1(34, 30, z), d = P1(-34, 30, z);
+    [[a, b], [b, c], [c, d], [d, a]].forEach(([p, q]) => line(K, ...ov(p, q, .18), ...ov(q, p, .18), ko));
+    const [lx, ly] = P1(34, -30, z); txt('lb', lx + 30, ly + 4, `z ${z}`, 3.6);
+  });
+  [P1(-34, 30), P1(34, 30), P1(34, -30)].forEach(([x, y]) => line(K, x, y + 20, x, y - 76 * s1 - 30, ko));
+  el('path', { class: 'ax fade', d: `M${O1[0]} ${O1[1] + 40}V${O1[1] - 100 * s1}`, style: '--d:.3s' }, svg);
+  { const { H } = piece(), [x, y] = P1(10, 10); add(H, rc.ellipse(x, y, 30 * C * R2 * 2 * s1, 30 * S * R2 * 2 * s1 * .8, opt(hatch({ hachureAngle: 20, hachureGap: 7 })))); }
+  agent(O1, s1);
+  txt('vt', O1[0], O1[1] + 96, 'vista principal', 3, 'middle');
+
+  // ---------- Despiece ----------
+  const O2 = [620, 760], s2 = 1.4, dz = 16;
+  const Q = (x, y, z = 0) => [O2[0] + (x - y) * C * s2, O2[1] + ((x + y) * S - z) * s2];
+  [[-20, 15], [20, 15], [20, -15]].forEach(([x, y]) => { const [a, b] = Q(x, y, 7), [, c] = Q(x, y, 90 + 5 * dz); el('path', { class: 'gd fade', d: `M${a} ${b}V${c}`, style: '--d:1.2s' }, svg); });
+  agent(O2, s2, dz, false);
+  const parts = [['pedestal', 3], ['eje', 10 + dz], ['torso', 29 + 2 * dz], ['cuello', 48 + 3 * dz], ['cabeza', 63 + 4 * dz], ['antena', 84 + 5 * dz]];
+  parts.forEach(([n, z], k) => { const [x, y] = Q(34, -20, z); el('path', { class: 'ld fade', d: `M${x - 30} ${y + 6}L${x + 24} ${y + 6}`, style: `--d:${3.4 + k * .08}s` }, svg); txt('lbb', x + 30, y + 10, `${k + 1}  ${n}`, 3.4 + k * .08); });
+  txt('vt', O2[0], O2[1] + 70, 'despiece', 3, 'middle');
+
+  // ---------- Corte A-A: el torso por dentro ----------
+  const CX = 740, CY = 110, CW = 330, CH = 270, wall = 14;
+  const CM = G('m'), CHh = G('h');
+  rect(CM, CX, CY, CW, CH, { strokeWidth: 1.5 });
+  rect(CM, CX + wall, CY + wall, CW - 2 * wall, CH - 2 * wall);
+  [[CX, CY, CW, wall], [CX, CY + CH - wall, CW, wall], [CX, CY + wall, wall, CH - 2 * wall], [CX + CW - wall, CY + wall, wall, CH - 2 * wall]].forEach(([x, y, w, h]) => add(CHh, rc.rectangle(x, y, w, h, opt(hatch({ hachureAngle: 45, hachureGap: 3.4 })))));
+  const bx = CX + 34, by = CY + 40;
+  rect(CM, bx, by, 150, 96);
+  rect(CM, bx + 14, by + 14, 46, 34, { ...solid });
+  [0, 1, 2, 3, 4].forEach((i) => { line(CM, bx + 18 + i * 9, by + 14, bx + 18 + i * 9, by + 7, { strokeWidth: .9 }); line(CM, bx + 18 + i * 9, by + 48, bx + 18 + i * 9, by + 55, { strokeWidth: .9 }); });
+  rect(CM, bx + 78, by + 16, 24, 18); rect(CM, bx + 110, by + 16, 24, 18); rect(CM, bx + 78, by + 52, 56, 26, { fill: 'currentColor', fillStyle: 'cross-hatch', hachureGap: 3, fillWeight: .5 });
+  path(CM, `M${bx + 60} ${by + 70}H${bx + 72}V${by + 62}M${bx + 60} ${by + 80}H${bx + 76}`, { strokeWidth: .8 });
+  const gx = CX + CW - 82, gy = CY + 92, teeth = 12, ro = 38, ri = 30;
+  const gp = []; for (let i = 0; i < teeth * 2; i++) { const a = i * Math.PI / teeth, r = i % 2 ? ri : ro; gp.push([gx + r * Math.cos(a - .12), gy + r * Math.sin(a - .12)], [gx + r * Math.cos(a + .12), gy + r * Math.sin(a + .12)]); }
+  poly(CM, gp, { strokeWidth: 1.2 }); circ(CM, gx, gy, 30); circ(CM, gx, gy, 9, solid);
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4; line(CM, gx + 9 * Math.cos(a), gy + 9 * Math.sin(a), gx + 15 * Math.cos(a), gy + 15 * Math.sin(a), { strokeWidth: .9 }); }
+  const tx = CX + 34, ty = CY + 168;
+  rect(CM, tx, ty, 150, 56); rect(CM, tx + 150, ty + 18, 8, 20, solid);
+  [0, 1, 2, 3].forEach((i) => rect(CHh, tx + 10 + i * 34, ty + 10, 26, 36, hatch({ hachureAngle: 90, hachureGap: 3 })));
+  path(CM, `M${bx + 120} ${by}C${bx + 120} ${CY - 20} ${CX + CW / 2 + 40} ${CY - 6} ${CX + CW / 2} ${CY - 40}`, { strokeWidth: 1.4 });
+  path(CM, `M${bx + 126} ${by}C${bx + 126} ${CY - 16} ${CX + CW / 2 + 46} ${CY - 2} ${CX + CW / 2 + 6} ${CY - 40}`, { strokeWidth: .8 });
+  rect(CM, CX + CW / 2 - 24, CY - 40, 54, 16, { strokeWidth: .9 });
+  [['placa lógica', bx + 75, by + 96, CX - 30, by + 126], ['engrane del brazo', gx, gy + ro, CX + CW + 14, gy + 70], ['batería', tx + 75, ty + 56, CX - 30, ty + 76], ['bus a la cabeza', CX + CW / 2 + 30, CY - 32, CX + CW + 14, CY - 34]].forEach(([t, x1, y1, x2, y2], k) => {
+    el('path', { class: 'ld fade', d: `M${x1} ${y1}L${x2} ${y2}`, style: `--d:${3.5 + k * .1}s` }, svg);
+    el('circle', { class: 'callc fade', cx: x1, cy: y1, r: 2.2, style: `--d:${3.5 + k * .1}s` }, svg);
+    txt('lb', x2 + (x2 < CX ? -6 : 6), y2 + 4, t, 3.5 + k * .1, x2 < CX ? 'end' : 'start');
+  });
+  txt('vt', CX + CW / 2, CY + CH + 26, 'corte A-A', 3, 'middle');
+
+  // ---------- Vista de frente con la línea de corte ----------
+  const FX = 1000, FY = 700, f = 1.7, FM = G('m'), FH = G('h');
+  rect(FM, FX - 26 * f, FY - 7 * f, 52 * f, 7 * f); rect(FM, FX - 7 * f, FY - 13 * f, 14 * f, 6 * f);
+  rect(FM, FX - 20 * f, FY - 45 * f, 40 * f, 32 * f);
+  rect(FH, FX + 20 * f - 10, FY - 45 * f, 10, 32 * f, hatch({ hachureAngle: 45 }));
+  rect(FM, FX - 12 * f, FY - 39 * f, 24 * f, 12 * f, { fill: 'currentColor', fillStyle: 'cross-hatch', hachureGap: 2.6, fillWeight: .5 });
+  rect(FM, FX - 6 * f, FY - 50 * f, 12 * f, 5 * f); rect(FM, FX - 19 * f, FY - 76 * f, 38 * f, 26 * f);
+  rect(FM, FX - 14 * f, FY - 71 * f, 28 * f, 15 * f, solid);
+  [-6, 6].forEach((dx) => el('circle', { class: 'paper fade', cx: FX + dx * f, cy: FY - 63.5 * f, r: 2.6 * f, style: '--d:2.8s' }, svg));
+  line(FM, FX - 1.5, FY - 76 * f, FX - 1.5, FY - 88 * f); line(FM, FX + 1.5, FY - 76 * f, FX + 1.5, FY - 88 * f); circ(FM, FX, FY - 91 * f, 7 * f);
+  el('path', { class: 'ax fade', d: `M${FX} ${FY + 18}V${FY - 100 * f}`, style: '--d:1.4s' }, svg);
+  const ay2 = FY - 29 * f;
+  el('path', { class: 'ax fade', d: `M${FX - 46 * f} ${ay2}H${FX + 46 * f}`, style: '--d:3.2s;stroke:var(--ink);stroke-width:1.2' }, svg);
+  [FX - 46 * f, FX + 46 * f].forEach((x, k) => { el('path', { class: 'callc fade', d: `M${x} ${ay2}v-14l${k ? -8 : 8} 7z`, style: '--d:3.2s' }, svg); txt('cut', x + (k ? -12 : 4), ay2 - 18, 'A', 3.2); });
+  el('path', { class: 'dim fade', d: `M${FX - 26 * f} ${FY + 18}H${FX + 26 * f}M${FX - 26 * f} ${FY + 12}V${FY + 24}M${FX + 26 * f} ${FY + 12}V${FY + 24}`, style: '--d:3.6s' }, svg);
+  txt('dt', FX, FY + 14, '52', 3.6, 'middle');
+  el('path', { class: 'dim fade', d: `M${FX + 54 * f} ${FY}V${FY - 94 * f}M${FX + 54 * f - 5} ${FY}H${FX + 54 * f + 5}M${FX + 54 * f - 5} ${FY - 94 * f}H${FX + 54 * f + 5}`, style: '--d:3.6s' }, svg);
+  txt('dt', FX + 54 * f + 8, FY - 47 * f, '94', 3.6);
+  txt('vt', FX, FY + 48, 'vista frente', 3, 'middle');
+
+  // ---------- Lupa del visor ----------
+  const LX = 470, LY = 250, R = 78, LM = G('m');
+  const [hx, hy] = P1(0, 16, 63);
+  circ(K, hx - 6, hy, 64, { strokeWidth: .7 });
+  el('path', { class: 'ld fade', d: `M${hx + 22} ${hy - 22}L${LX - 58} ${LY + 52}`, style: '--d:3.3s' }, svg);
+  circ(LM, LX, LY, R * 2, { strokeWidth: 1.5 });
+  add(LM, rc.rectangle(LX - 56, LY - 28, 112, 56, opt({ ...solid })));
+  [-24, 24].forEach((dx) => el('ellipse', { class: 'paper fade', cx: LX + dx, cy: LY, rx: 11, ry: 13, style: '--d:3s' }, svg));
+  path(LM, `M${LX - 14} ${LY + 44}q14 9 28 0`, { strokeWidth: 1.3 });
+  txt('lb', LX, LY + R + 20, 'detalle B: visor', 3.3, 'middle');
+  txt('lb', LX, LY + R + 35, 'dos sensores, una expresión', 3.3, 'middle');
+
+  // ---------- Llamadas y notas ----------
+  const [c1x, c1y] = P1(0, 0, 96), [c2x, c2y] = P1(-20, 15, 30), [c3x, c3y] = P1(24, 2, 72), [c4x, c4y] = P1(-10, 26, 0);
+  [[1, c1x - 18, c1y], [2, c2x - 20, c2y], [3, c3x + 40, c3y - 30], [4, c4x - 22, c4y + 8]].forEach(([n, x, y], k) => { const g = el('g', { class: 'fade', style: `--d:${3.8 + k * .15}s` }, svg); el('circle', { class: 'callc', cx: x, cy: y, r: 10 }, g); el('text', { class: 'call', x, y: y + 4 }, g).textContent = n; });
+  const notes = ['Antena: escucha la tarea y el contexto.', 'Pantalla: el estado del loop.', 'Brazo: invoca tools, propias o de MCP.', 'Pedestal: el proceso donde corre.'];
+  txt('noteh', 40, 60, 'Notas generales', 3.9);
+  notes.forEach((t, k) => txt('note', 40, 84 + k * 19, `${k + 1}. ${t}`, 3.9));
+
+  // ---------- Cajetín ----------
+  const X0 = 900, Y0 = 754, W = 320, cj = el('g', { class: 'fade', style: '--d:3.2s' }, svg);
+  el('rect', { class: 'cj', x: X0, y: Y0, width: W, height: 92 }, cj);
+  el('path', { class: 'cjl', d: `M${X0} ${Y0 + 46}H${X0 + W}M${X0 + 110} ${Y0 + 46}V${Y0 + 92}M${X0 + 220} ${Y0 + 46}V${Y0 + 92}` }, cj);
+  el('text', { class: 'cjs', x: X0 + 12, y: Y0 + 16 }, cj).textContent = 'eUML, símbolo «ai:agent»';
+  el('text', { class: 'cjb', x: X0 + 12, y: Y0 + 37 }, cj).textContent = 'Agente';
+  [['lámina', 'S-01', 12], ['extiende', 'Component', 122], ['escala', '1:1', 232]].forEach(([a, b, dx]) => { el('text', { class: 'cjs', x: X0 + dx, y: Y0 + 62 }, cj).textContent = a; el('text', { class: 'cjv', x: X0 + dx, y: Y0 + 82 }, cj).textContent = b; });
+}
+document.fonts.ready.then(build);
+document.getElementById('replay').addEventListener('click', build);
+document.getElementById('theme').addEventListener('click', () => { const r = document.documentElement, d = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = d ? 'light' : 'dark'; });
+</script>
+</body>
+</html>
