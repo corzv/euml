@@ -1,4 +1,4 @@
-// La documentación de cada patrón como Markdown plano: /patrones/p-01.md, para dárselo a un asistente de IA.
+// La documentación de cada patrón como Markdown plano: /patterns/p-01.md, para dárselo a un asistente de IA.
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { PATTERNS } from '@euml/patterns';
 import { allPatterns, toMarkdown } from '../../lib/patterns';

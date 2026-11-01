@@ -1,0 +1,135 @@
+---
+// Precios: los planes como clases UML (la misma lámina de la landing), la comparación completa y preguntas frecuentes.
+// Decisiones en doc/decisiones.md, sección 23. La tabla y las preguntas van en el HTML para que los buscadores las lean.
+import Base from '../layouts/Base.astro';
+import { editorUrl } from '../editor-link';
+import { breadcrumbs, faqPage } from '../lib/seo';
+import '../landing/landing.css';
+
+const editor = editorUrl();
+const PLANS = ['Gratis', 'Pro Personal', 'Team'] as const;
+// Cada fila: qué incluye y su valor en cada plan. "No" en lugar de vacío para que se lea igual en texto plano.
+const ROWS: { group: string; rows: [string, string, string, string][] }[] = [
+  {
+    group: 'Precio',
+    rows: [['Costo', '$0', '$8 USD al mes', '$12 USD por usuario al mes'], ['Personas', '1', '1', 'Desde 2']],
+  },
+  {
+    group: 'Notación y editor',
+    rows: [
+      ['Especificación, patrones y librerías', 'Sí', 'Sí', 'Sí'],
+      ['Editor completo en el navegador', 'Sí', 'Sí', 'Sí'],
+      ['Descripciones en cada pieza', 'Sí', 'Sí', 'Sí'],
+    ],
+  },
+  {
+    group: 'Guardar y exportar',
+    rows: [
+      ['Guardar el archivo .euml en tu equipo', 'Sí', 'Sí', 'Sí'],
+      ['Diagramas en la nube', '3', 'Ilimitados', 'Ilimitados'],
+      ['Exportar', 'Solo .euml', '.euml, PNG, SVG y PDF', '.euml, PNG, SVG y PDF'],
+      ['Documentación generada', 'No', 'Markdown, HTML y PDF', 'Markdown, HTML y PDF'],
+    ],
+  },
+  {
+    group: 'IA',
+    rows: [['MCP para Claude', 'Con tus diagramas en la nube', 'Sin límite', 'Sin límite']],
+  },
+  {
+    group: 'Equipo',
+    rows: [
+      ['Compartir diagramas', 'No', 'No', 'Sí'],
+      ['Edición en tiempo real', 'No', 'No', 'Sí'],
+      ['Comentarios en el diagrama', 'No', 'No', 'Sí'],
+      ['Documentación publicada y viva', 'No', 'No', 'Sí'],
+    ],
+  },
+];
+const FAQ: [string, string][] = [
+  ['¿Necesito una cuenta para usar el editor?', 'No. El editor se usa completo sin cuenta; la cuenta sirve para guardar diagramas en la nube.'],
+  ['¿Qué pasa con mis diagramas en el plan gratis?', 'Los guardas como archivo .euml en tu equipo y los vuelves a abrir cuando quieras. Además tienes 3 diagramas en la nube.'],
+  ['¿Hay plan anual?', 'No. Pagas mes a mes y cancelas cuando quieras.'],
+  ['¿Por qué Team pide al menos 2 personas?', 'Porque lo que agrega es trabajar juntos: compartir, editar en tiempo real, comentar y publicar la documentación.'],
+  ['¿Las librerías tienen costo?', 'No. @euml/react, @euml/svg y @euml/icons son MIT y se usan en cualquier plan. El nombre y el logo de eUML no están incluidos en esa licencia.'],
+  ['¿Puedo cambiar de plan?', 'Sí. Cada plan hereda todo lo del anterior, así que subir no cambia nada de lo que ya tienes.'],
+];
+---
+
+<Base jsonLd={[faqPage(FAQ), breadcrumbs([["Precios", "/pricing"]])]} title="Precios | eUML" description="Planes de eUML: gratis, Pro Personal a $8 USD al mes y Team a $12 USD por usuario al mes. Compara qué incluye cada uno.">
+  <main class="lp">
+    <section class="sec pr-top">
+      <div class="wrap">
+        <div class="inner">
+          <div class="sec-head">
+            <h1>Un plano para ti o para tu equipo</h1>
+            <p>Cada plan es una clase: sus atributos son lo que incluye y sus operaciones lo que puedes hacer. Cada uno hereda todo lo del anterior. Pagas mes a mes y cancelas cuando quieras.<span class="draft-i">Borrador: los planes se activan cuando abran las cuentas.</span></p>
+          </div>
+          <div class="plans3"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="wrap">
+        <div class="inner">
+          <div class="sec-head"><h2>Compara los planes</h2><p>Todo lo que incluye cada uno. Los precios están en dólares estadounidenses.</p></div>
+          <div class="cmp-wrap">
+            <table class="cmp-t">
+              <thead><tr><th scope="col"><span class="sr">Incluye</span></th>{PLANS.map((p, i) => <th scope="col" class={i === 1 ? 'rec' : undefined}><small>«plan»</small>{p}</th>)}</tr></thead>
+              {ROWS.map((g) => (
+                <tbody>
+                  <tr class="grp"><th scope="rowgroup" colspan="4">{g.group}</th></tr>
+                  {g.rows.map(([name, ...v]) => (
+                    <tr><th scope="row">{name}</th>{v.map((x, i) => <td class:list={[{ no: x === 'No', rec: i === 1 }]}>{x}</td>)}</tr>
+                  ))}
+                </tbody>
+              ))}
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="wrap">
+        <div class="inner">
+          <div class="sec-head"><h2>Preguntas frecuentes</h2><p>Lo que más se pregunta antes de elegir un plan.</p></div>
+          <div class="faq">
+            {FAQ.map(([q, a]) => (
+              <details><summary>{q}</summary><p>{a}</p></details>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script is:inline define:vars={{ editor }}>
+    window.EUML = { editor };
+  </script>
+  <script is:inline src="/landing/landing.js" defer></script>
+</Base>
+
+<style>
+  .pr-top { border-top: 0; }
+  .cmp-wrap { overflow-x: auto; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--sheet); }
+  .cmp-t { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14.5px; table-layout: fixed; }
+  /* Las tres columnas de planes miden lo mismo; la primera lleva el nombre de cada fila. */
+  .cmp-t thead th:first-child { width: 31%; }
+  .cmp-t thead th { position: sticky; top: 0; background: var(--sheet); text-align: left; font: 700 20px/1.1 var(--cond); padding: 16px 18px 14px; border-bottom: 1.5px solid var(--ink); vertical-align: bottom; }
+  .cmp-t thead th small { display: block; font: 400 11px var(--mono); color: var(--ink-3); margin-bottom: 2px; }
+  .cmp-t thead th.rec { background: var(--ink); color: var(--paper); }
+  .cmp-t thead th.rec small { color: var(--ink-3); }
+  .cmp-t .grp th { text-align: left; font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); padding: 18px 18px 6px; background: var(--paper); border-top: 1px solid var(--line); }
+  .cmp-t tbody th[scope='row'] { text-align: left; font-weight: 500; color: var(--ink); padding: 10px 18px; width: 34%; }
+  .cmp-t td { padding: 10px 18px; color: var(--ink-2); }
+  .cmp-t td.rec { background: color-mix(in srgb, var(--f1) 60%, transparent); color: var(--ink); }
+  .cmp-t td.no { color: var(--ink-3); }
+  .cmp-t tbody tr + tr th, .cmp-t tbody tr + tr td { border-top: 1px solid var(--f1); }
+  .faq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
+  .faq details { border-top: 1px solid var(--line); padding: 14px 0; }
+  .faq summary { cursor: pointer; font: 600 16px/1.4 var(--sans); list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  .faq summary::after { content: '+'; font: 400 18px/1 var(--mono); color: var(--ink-3); }
+  .faq details[open] summary::after { content: '-'; }
+  .faq p { margin: 10px 0 0; color: var(--ink-2); line-height: 1.6; max-width: 56ch; }
+  @media (max-width: 900px) { .faq { grid-template-columns: minmax(0, 1fr); } }
+</style>

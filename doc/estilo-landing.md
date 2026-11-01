@@ -86,7 +86,7 @@ La referencia es refactoring.guru: una escena isométrica grande y los textos co
 - El dibujo puede salirse del marco (`overflow: visible`); no se recorta nada (la nube cortada fue un error).
 - Debajo de 1000 px los textos pasan a una columna, el título primero y la escena después.
 
-### 4.2 Lámina a tres columnas (patrón destacado)
+### 4.2 Lámina a tres columnas (patrón destacado, portada del hub /patterns)
 
 Propósito a la izquierda (rótulo, título, descripción, botones), escena isométrica al centro (330 px, retrato 320 x 560) y a la derecha los pasos numerados más un recuadro con la notación eUML del archivo. Debajo, tarjetas de escena para cambiar de patrón; avanzan solas con una barra de progreso cada 8 s hasta que la persona elige una. Lo que viene se lista en una sola línea "Por venir".
 
@@ -98,7 +98,11 @@ Mitad y mitad con alto fijo (580 px) para que nada cambie de tamaño mientras se
 
 Cada plan es una clase: «plan», nombre, precio, atributos (`+ nombre: valor`, lo heredado en gris cursiva con `^`) y la operación como botón (`+ suscribirse()`). Arriba, una escena isométrica que cuenta a quién sirve. El recomendado lleva el encabezado en tinta y sombra plana `6px 6px 0`. Las flechas de generalización "hereda de" van por encima de las tarjetas (cruzan la sombra, no se cortan). Las notas son notas UML con esquina doblada.
 
-### 4.5 Cierre
+### 4.5 Producto (demo y funciones)
+
+El diagrama de la demo a todo el ancho dentro de un marco de editor: cabecera con el nombre del archivo, rótulos de la barra y el botón "Abrir la demo en el editor"; lienzo con la cuadrícula de 24 px; pie con las cifras que salen del modelo. Todo el diagrama es un enlace a la demo (`?demo=acme`) y al pasar el puntero aparece "Abrir en el editor". Debajo, las funciones en tres columnas con número (`.kn`), rótulo en mono, título, una línea y una prueba en mono punteada (comando, formatos o ruta).
+
+### 4.6 Cierre
 
 Dos columnas: mensaje a la izquierda (rótulo, título, párrafo, botones, comando npm con copiar) y a la derecha la hoja en blanco como plataforma isométrica con huecos punteados por llenar, una pieza puesta y otra bajando.
 

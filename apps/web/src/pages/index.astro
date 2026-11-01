@@ -4,8 +4,13 @@
 import Base from '../layouts/Base.astro';
 import { CONNECTORS, SYMBOLS, ZONE_FACETS, ZONE_KINDS } from '@euml/core';
 import { editorUrl } from '../editor-link';
+import { editorApp, website } from '../lib/seo';
 import '../landing/landing.css';
 import raw from '../landing/body.html?raw';
+import { EXAMPLES, patternById } from '@euml/patterns';
+import { paint, stringify, iconSvg as symIconNode } from '@euml/svg';
+import { iconSvg as uiIcon } from '@euml/icons';
+import logoRaw from '../components/logo-bot.svg?raw';
 
 const facts = [
   [SYMBOLS.filter((s) => s.origin !== 'uml' || s.stereotype === 'actor' || s.stereotype === 'package').length, 'símbolos'],
@@ -14,10 +19,47 @@ const facts = [
   [ZONE_KINDS.filter((k) => ZONE_FACETS[k].origin !== 'uml').length, 'zonas'],
 ];
 const editor = editorUrl();
-const body = raw.replaceAll('__EDITOR__', editor);
+// Sección Producto: el Asistente Acme renderizado con el motor, el mismo diagrama que abre la demo del editor.
+const demo = EXAMPLES.soporte;
+// La leyenda va bajo la zona "Servicios externos", alineada a su borde derecho (190 es el ancho del recuadro Key).
+const legendSpot = (d: typeof demo) => { const z = d.views.main!.zones.externos!; return { x: z.x + z.w - 190, y: z.y + z.h + 24 }; };
+// El logo de la barra del sitio, en chico, para la esquina del editor.
+const logoSvg = logoRaw.replace(/<!--[\s\S]*?-->\s*/, '').replace(/<title>[\s\S]*?<\/title>/, '').replace(/ width="[\d.]+" height="[\d.]+"/, ' width="22" height="22"').replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true"');
+// Sección Producto: el Asistente Acme abierto en una recreación del editor real (barra, biblioteca, propiedades y zoom),
+// con los mismos íconos de interfaz (@euml/icons) y de la notación (@euml/svg). El diagrama lo dibuja el motor.
+const ui = (name: Parameters<typeof uiIcon>[0]) => uiIcon(name, { class: 'ui' });
+const sym = (id: string) => stringify(symIconNode(id));
+const libItems: [string, string][] = [['agent', 'Agente'], ['llm', 'Modelo (LLM)'], ['tool', 'Tool'], ['mcp', 'Servidor MCP'], ['memory', 'Memoria'], ['vector', 'Índice vectorial'], ['guard', 'Guardrail'], ['rag', 'RAG']];
+const agent = demo.model.elements['agente']!;
+const demoFigure = `<figure class="prod-win ed-mock">
+  <a class="pw-dg" href="${editor}/?demo=acme" aria-label="Abrir el Asistente Acme en el editor">${stringify(paint(demo, { legend: true, title: demo.title, legendAt: legendSpot(demo) }))}</a>
+  <div class="em-top" aria-hidden="true">
+    <div class="em-pill em-file">${ui('menu')}<span class="em-logo">${logoSvg}<b><span>e</span>UML</b></span><span class="em-t">${demo.title}</span></div>
+    <div class="em-pill em-tools"><span>${ui('lock')}</span><i></i><span>${ui('hand')}</span><span class="on">${ui('select')}</span><span>${ui('connect')}</span><span>${ui('zone')}</span><i></i><span class="on">${ui('library')}</span><span>${ui('motion')}</span></div>
+    <div class="em-act"><span class="em-btn">${ui('download')}Exportar</span><span class="em-btn dk">Compartir</span></div>
+  </div>
+  <aside class="em-lib" aria-hidden="true"><header><b>Biblioteca</b>${ui('close')}</header><span class="em-search">${ui('search')}Buscar elementos</span>
+    <small>Agentes e IA <em>12</em></small><div class="em-grid">${libItems.map(([id, n]) => `<span>${sym(id)}<em>${n}</em></span>`).join('')}</div>
+    <p class="em-foot">Arrastra al lienzo o haz clic para agregar al centro.</p></aside>
+  <aside class="em-props" aria-hidden="true"><div class="em-tabs"><span class="on">Propiedades</span><span>Elementos</span></div>
+    <div class="em-card">${sym('agent')}<div><b>${agent.name}</b><small>«${agent.stereotype}»</small></div></div>
+    <label>Nombre</label><span class="em-in">${agent.name}</span>
+    <label>Notas</label><span class="em-in">${(agent.notes ?? []).join(', ')}</span>
+    <label>Presentación</label><div class="em-pres"><span class="on">${sym('agent')}</span><span><i></i></span><span><i></i></span><span><i></i></span></div></aside>
+  <a class="em-toast" href="${editor}/?demo=acme"><span>Esta es una demo del editor.</span><b>Ábrela y edítala</b></a>
+  <div class="em-zoom" aria-hidden="true"><span>${ui('minus')}<b>64%</b>${ui('plus')}</span><span>${ui('undo')}${ui('redo')}</span></div>
+</figure>`;
+
+const body = raw
+  .replaceAll('__EDITOR__', editor)
+  // Cifras del hero, en el HTML para buscadores; salen de @euml/core.
+  .replace('__FACTS__', facts.map(([n, t]) => `<li><b data-n="${n}">${n}</b>${t}</li>`).join(''))
+  .replace('__DEMO_FIGURE__', demoFigure)
+  // Figura del ejemplo de research: un patrón chico exportado en claro, como iría en un paper.
+  .replace('__PAPER_DG__', stringify(paint(patternById('p-01')!.doc, { theme: 'light', title: 'Figura: agente con tools' })));
 ---
 
-<Base title="eUML, UML para sistemas por capas y arquitecturas de IA">
+<Base title="eUML, UML para sistemas por capas y arquitecturas de IA" wordmark="scroll" jsonLd={[website(), editorApp(editor)]}>
   <main class="lp">
     <Fragment set:html={body} />
   </main>

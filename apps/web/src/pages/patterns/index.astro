@@ -3,16 +3,23 @@ import Base from '../../layouts/Base.astro';
 import Ui from '../../components/Ui.astro';
 import { Diagram } from '@euml/react';
 import { allPatterns, categoryLabel } from '../../lib/patterns';
+import { editorUrl } from '../../editor-link';
+import '../../landing/landing.css';
+import laminaRaw from '../../landing/patterns-lamina.html?raw';
 
 const all = await allPatterns();
 const categories = [...new Set(all.map((p) => p.category))];
+const editor = editorUrl();
+// Portada del hub: la lámina animada que antes vivía en la landing.
+const lamina = laminaRaw.replace(/<!--[\s\S]*?-->\s*/, '').replaceAll('__EDITOR__', editor);
+import { breadcrumbs } from '../../lib/seo';
 ---
 
-<Base title="Patrones de IA | eUML" description="Galería de patrones de arquitectura de IA dibujados con eUML, con su documentación y su notación.">
+<Base jsonLd={[breadcrumbs([['Patrones', '/patterns']])]} title="Patrones de IA | eUML" description="Galería de patrones de arquitectura de IA dibujados con eUML, con su documentación y su notación.">
   <main class="wrap cat">
-    <div class="sh">
-      <span class="clause">P</span>
-      <h2>Patrones de IA</h2>
+    <section class="pat-hero"><Fragment set:html={lamina} /></section>
+    <div class="all-h">
+      <h2>Todos los patrones</h2>
       <p>Arquitecturas que se repiten, cada una con su diagrama, cuándo usarla y su notación lista para un asistente de IA.</p>
     </div>
     <div class="cat-tools">
@@ -31,7 +38,7 @@ const categories = [...new Set(all.map((p) => p.category))];
     </div>
     <div class="cgrid" id="grid">
       {all.map((p) => (
-        <a class="ce" href={`/patrones/${p.id}`} data-cat={p.category} data-q={`${p.title} ${p.text.summary} ${p.category}`.toLowerCase()}>
+        <a class="ce" href={`/patterns/${p.id}`} data-cat={p.category} data-q={`${p.title} ${p.text.summary} ${p.category}`.toLowerCase()}>
           <div class="th"><Diagram doc={p.doc} hideLabels embedStyles={false} /></div>
           <div class="meta"><span>{p.id}</span><span>{categoryLabel(p.category)}</span></div>
           <b>{p.title}</b>
@@ -41,16 +48,25 @@ const categories = [...new Set(all.map((p) => p.category))];
     </div>
     <p class="cempty" id="empty" hidden>Ningún patrón coincide con la búsqueda.</p>
   </main>
+  <script is:inline define:vars={{ editor }}>
+    window.EUML = { editor };
+  </script>
+  <script is:inline src="/landing/landing.js" defer></script>
 </Base>
 
 <style>
   .cat { padding-block: 48px 72px; }
+  /* Portada: la lámina de patrones; el catálogo completo va debajo, separado por la línea fina de las secciones. */
+  .pat-hero { padding-bottom: 56px; margin-bottom: 48px; border-bottom: 1px solid var(--line); }
+  .all-h { margin-bottom: 22px; }
+  .all-h h2 { font: 700 clamp(26px, 3vw, 34px)/1.1 var(--cond); margin: 0 0 6px; }
+  .all-h p { margin: 0; color: var(--ink-2); max-width: 60ch; }
   .cat-tools { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 0 0 34px; }
   .cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 40px 30px; }
   .ce { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink); min-width: 0; }
   .ce .th { height: 190px; display: flex; align-items: center; justify-content: center; border-bottom: 1.5px solid var(--ink); padding: 12px 8px 16px; margin-bottom: 10px; border-radius: 8px 8px 0 0; transition: background .15s; }
   .ce:hover .th { background: var(--f1); }
-  .ce .th :global(svg) { width: 100%; height: 100%; min-height: 0; }
+  .ce .th > :global(svg) { width: 100%; height: 100%; min-height: 0; }
   .ce .meta { display: flex; gap: 14px; font: 400 11px var(--mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; }
   .ce b { font: 700 22px/1.15 var(--cond); }
   .ce:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }

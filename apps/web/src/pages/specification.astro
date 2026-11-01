@@ -9,6 +9,7 @@ import {
 } from '@euml/core';
 import { patternById } from '@euml/patterns';
 import { highlightNotation, notation } from '../lib/patterns';
+import { connectorHref, symbolHref } from '../lib/spec';
 
 // Esta página documenta el perfil eUML; las cajas y relaciones del estándar UML van en su propia sección más adelante.
 const classic = SYMBOLS.filter((s) => s.origin === 'euml' || s.stereotype === 'actor' || s.stereotype === 'package');
@@ -57,9 +58,10 @@ const allItems = parseDocument({
 });
 
 const sample = patternById('p-01')!;
+import { breadcrumbs } from '../lib/seo';
 ---
 
-<Base title="Especificación | eUML" description="La notación eUML completa: símbolos clásicos y de IA, zonas, conectores, leyenda, notación textual y movimiento.">
+<Base jsonLd={[breadcrumbs([['Especificación', '/specification']])]} title="Especificación | eUML" description="La notación eUML completa: símbolos clásicos y de IA, zonas, conectores, leyenda, notación textual y movimiento.">
   <main>
     <section class="s intro">
       <div class="wrap">
@@ -139,13 +141,13 @@ const sample = patternById('p-01')!;
           <header class="sh"><span class="clause">{clause}</span><h2>{title}</h2><p>{text}</p></header>
           <div class="grid">
             {(list as typeof SYMBOLS).map((s) => (
-              <article class="card">
+              <a class="card" href={symbolHref(s)}>
                 <div class="gl"><Icon id={s.icon} className="glyph" /></div>
                 <h3>{s.name}</h3>
                 <p class="st">«{s.stereotype}»</p>
                 <p class="ds">{s.description}</p>
                 <p class="mt"><span>extiende {s.extends}</span></p>
-              </article>
+              </a>
             ))}
           </div>
         </div>
@@ -175,13 +177,13 @@ const sample = patternById('p-01')!;
             <h3>{group}</h3>
             <div class="clist">
               {PROFILE.filter((c) => c.ai === isAi).map((c) => (
-                <div class="crow">
+                <a class="crow" href={connectorHref(c)}>
                   <svg class="euml" viewBox="0 0 150 44" aria-hidden="true">
                     <EdgePath type={c.type} points={[[6, 26], [144, 26]]} />
                     <text class="lt" x={75} y={18}>{c.sample.toLowerCase()}</text>
                   </svg>
                   <div><h3>{c.name}</h3><p>{c.description}</p><code>{c.op}</code></div>
-                </div>
+                </a>
               ))}
             </div>
           </div>
@@ -295,4 +297,7 @@ const sample = patternById('p-01')!;
   :global(.prow3 span) { font-size: 12.5px; color: var(--ink-2); }
   @media (max-width: 900px) { .found, .anat, .keywrap { grid-template-columns: 1fr; } }
   @media (max-width: 420px) { .clist { grid-template-columns: 1fr; } .crow { grid-template-columns: 110px minmax(0, 1fr); } .crow svg { width: 110px; } }
+  /* Tarjetas y filas enlazan a la ficha de cada símbolo y conector. */
+  a.card, a.crow { color: inherit; text-decoration: none; }
+  a.card:hover h3, a.crow:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
 </style>

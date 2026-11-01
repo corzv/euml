@@ -4,15 +4,27 @@ import Logo from '../components/Logo.astro';
 import Footer from '../components/Footer.astro';
 import { DIAGRAM_CSS } from '@euml/svg';
 import { editorUrl } from '../editor-link';
+import type { JsonLd } from '../lib/seo';
+import { ogImageFor } from '../lib/og';
 
 interface Props {
   title: string;
   description?: string;
   /** Encabezado a todo el ancho (páginas de documentación en tres columnas). */
   full?: boolean;
+  /** 'scroll': el nombre de la barra aparece cuando el título del hero sale de pantalla (landing). */
+  wordmark?: 'always' | 'scroll';
+  /** Datos estructurados (schema.org) de la página. */
+  jsonLd?: JsonLd[];
+  /** Versión Markdown de la página, para asistentes de IA. */
+  markdown?: string;
 }
-const { title, description = 'Notación visual que extiende UML para sistemas por capas y arquitecturas de IA.', full = false } = Astro.props;
+const { title, description = 'Notación visual que extiende UML para sistemas por capas y arquitecturas de IA.', full = false, wordmark = 'always', jsonLd = [], markdown } = Astro.props;
+// URL canónica sin barra final (salvo la portada) y siempre con el dominio público.
 const path = Astro.url.pathname;
+const canonical = new URL(path === '/' ? '/' : path.replace(/\/$/, ''), Astro.site ?? 'https://euml.dev').href;
+// Imagen para compartir de la página (public/og, generada con scripts/og.mjs).
+const ogImage = new URL(ogImageFor(path), Astro.site ?? 'https://euml.dev').href;
 const current = (prefix: string) => (path === prefix || path.startsWith(prefix + '/') ? 'page' : undefined);
 ---
 
@@ -23,9 +35,20 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="icon" href="/favicon.svg?v=113" type="image/svg+xml" sizes="any" />
+    <link rel="icon" href="/favicon.svg?v=161" type="image/svg+xml" sizes="any" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="eUML" />
+    <meta property="og:locale" content="es_MX" />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
+    {jsonLd.map((d) => <script type="application/ld+json" is:inline set:html={JSON.stringify(d)} />)}
     <!-- Estilos del diagrama una sola vez para toda la página (leyendas y muestras fuera de un <Diagram>). -->
     <style is:inline set:html={DIAGRAM_CSS}></style>
     <script is:inline>
@@ -36,14 +59,14 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
     </script>
   </head>
   <body>
-    <header class:list={['top', { full }]}>
+    <header class:list={['top', { full }]} data-wm={wordmark}>
       <div class="wrap">
         <a class="brand" href="/" aria-label="eUML, inicio"><Logo /><span class="wm"><span>e</span>UML</span></a>
         <nav aria-label="Principal">
-          <a href="/especificacion" aria-current={current('/especificacion')}>Especificación</a>
-          <a href="/patrones" aria-current={current('/patrones')}>Patrones</a>
-          <a href="/#herramienta">Herramientas</a>
-          <a href="/#planes">Planes</a>
+          <a href="/specification" aria-current={current('/specification')}>Especificación</a>
+          <a href="/patterns" aria-current={current('/patterns')}>Patrones</a>
+          <a href="/tools" aria-current={current('/tools')}>Herramientas</a>
+          <a href="/pricing" aria-current={current('/pricing')}>Precios</a>
           <span class="nsep" aria-hidden="true"></span>
           <button class="tbtn" type="button" data-theme-toggle aria-label="Cambiar tema">tema</button>
           <a class="btn nbtn keep" href={editorUrl()}>Abrir el editor</a>
@@ -54,8 +77,14 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
     <Footer />
     <script>
       // Barra de vidrio: después del primer scroll se vuelve acrílica.
-      const bar = document.querySelector('header.top');
-      const glass = () => bar?.classList.toggle('glass', scrollY > 8);
+      const bar = document.querySelector<HTMLElement>('header.top');
+      // En la landing el nombre ya está en grande en el hero: la barra lo muestra solo cuando ese título sale de pantalla.
+      const glass = () => {
+        bar?.classList.toggle('glass', scrollY > 8);
+        if (bar?.dataset.wm !== 'scroll') return;
+        const t = document.querySelector('.hero .title');
+        bar.classList.toggle('named', !!t && t.getBoundingClientRect().bottom < bar.offsetHeight);
+      };
       addEventListener('scroll', glass, { passive: true });
       glass();
     </script>

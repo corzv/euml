@@ -7,9 +7,9 @@ import { Canvas, zoomAt } from './Canvas';
 import { Ic, type IconName } from './icons';
 import { Library, ZoneGlyph } from './Library';
 import { Properties } from './Properties';
-import { example, loadInitial, save, SITE_URL } from './load';
+import { example, isDemo, loadInitial, save, SITE_URL } from './load';
 import { useEditor, type Tool } from './store';
-import logo from '../../../brand/euml-icono.svg';
+import logo from '../../../brand/euml-icono-animado.svg';
 import { applyTheme, readTheme, THEMES, type ThemeChoice } from './theme';
 
 type Pop = 'menu' | 'conn' | 'zone' | 'motion' | 'help' | 'export' | null;
@@ -82,7 +82,8 @@ export function App() {
     history.replaceState(null, '', location.pathname);
   }, [ready]);
 
-  useEffect(() => { if (ready && s.origin !== 'example') save(s.doc); }, [s.doc, s.origin, ready]);
+  // En la demo de la landing no se guarda: el diagrama propio de este navegador queda intacto.
+  useEffect(() => { if (ready && s.origin !== 'example' && !isDemo) save(s.doc); }, [s.doc, s.origin, ready]);
   useEffect(() => { document.title = `${s.doc.title || 'Sin título'} | Editor eUML`; }, [s.doc.title]);
   useEffect(() => applyTheme(theme), [theme]);
 

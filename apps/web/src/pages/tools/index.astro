@@ -1,0 +1,56 @@
+---
+// Hub de herramientas: /tools. Todo lo que hace el proyecto, con una página por herramienta.
+import Base from '../../layouts/Base.astro';
+import ToolVisual from '../../components/ToolVisual.astro';
+import { TOOLS, toolHref } from '../../lib/tools';
+
+const groups = [
+  ['Para dibujar', TOOLS.filter((t) => ['editor', 'export', 'docs'].includes(t.slug))],
+  ['Para tu código', TOOLS.filter((t) => ['react', 'svg', 'icons', 'cli'].includes(t.slug))],
+  ['Con IA', TOOLS.filter((t) => t.slug === 'mcp')],
+] as const;
+import { breadcrumbs } from '../../lib/seo';
+---
+
+<Base jsonLd={[breadcrumbs([['Herramientas', '/tools']])]} title="Herramientas | eUML" description="Las herramientas de eUML: editor online, exportación, documentación generada, componentes de React, motor SVG, íconos, CLI y servidor MCP para Claude.">
+  <main class="wrap th">
+    <header class="th-h">
+      <h1>Herramientas</h1>
+      <p>Todo lo que puedes hacer con un diagrama eUML: dibujarlo en el navegador, exportarlo, documentarlo, ponerlo en tu sitio o pedirle a Claude que lo mantenga al día.</p>
+    </header>
+    {groups.map(([name, list]) => (
+      <section>
+        <h2>{name}</h2>
+        <div class="grid">
+          {list.map((t) => (
+            <a class="card" href={toolHref(t)}>
+              <div class="art"><ToolVisual kind={t.visual} small /></div>
+              <div class="tx">
+                <small>{t.kind}<em class:list={[t.status]}>{t.status}</em></small>
+                <b>{t.name}</b>
+                <p>{t.tagline}</p>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+  </main>
+</Base>
+
+<style>
+  .th { padding-block: 48px 80px; display: grid; gap: 44px; }
+  .th-h h1 { font: 700 clamp(38px, 5vw, 58px)/1.02 var(--cond); margin: 0 0 12px; letter-spacing: -.01em; }
+  .th-h p { font-size: 18px; line-height: 1.6; color: var(--ink-2); max-width: 62ch; margin: 0; }
+  h2 { font: 700 24px var(--cond); margin: 0 0 16px; padding-top: 26px; border-top: 1px solid var(--line); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+  .card { display: flex; flex-direction: column; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--sheet); overflow: hidden; color: var(--ink); text-decoration: none; box-shadow: 4px 4px 0 var(--f2); transition: transform .15s, box-shadow .15s; }
+  .card:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--f2); }
+  .art { height: 190px; border-bottom: 1px solid var(--line); }
+  .tx { padding: 14px 18px 18px; display: grid; gap: 4px; }
+  .tx small { display: flex; gap: 10px; align-items: center; font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .tx em { font-style: normal; border: 1px solid currentColor; border-radius: 3px; padding: 0 5px; text-transform: none; letter-spacing: 0; }
+  .tx em.disponible { color: var(--ink); }
+  .tx b { font: 700 22px/1.15 var(--cond); }
+  .tx p { margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.5; }
+</style>

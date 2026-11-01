@@ -10,25 +10,11 @@ const el = (tag, attrs, parent) => {
 let motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S = null;
 
-const NODES = ['clientes', 'web', 'api', 'guardrail', 'agente', 'memoria', 'indice', 'claude', 'mcp', 'stripe', 'postgres', 'embeddings', 'ayuda'];
-const EDGE_ORDER = ['c1', 'c2', 'c3', 'c4', 'c6', 'c5', 'c10', 'c7', 'c9', 'c8', 'c12', 'c11'];
 
-function screenHtml() {
-  return `<section class="hero"><div class="stage"><div class="dg"></div>
-      <div class="msg">
-        <div class="eyebrow fd" style="--d:.1s"><span>Extended Unified Modeling Language</span><span class="pill">borrador 0.3</span></div>
-        <svg class="title" aria-label="eUML"></svg>
-        <p class="say1 fd" style="--d:1.5s">Dibuja tus sistemas con IA como realmente se construyen.</p>
-        <p class="say2 fd" style="--d:1.65s">Un perfil de UML con símbolos para agentes, modelos, tools y RAG, junto a los de siempre. Lo que ves alrededor está dibujado con eUML.</p>
-        <ul class="facts fd" style="--d:1.72s">${EUML.facts.map(([n, t]) => `<li><b data-n="${n}">${n}</b>${t}</li>`).join('')}</ul>
-        <div class="cta fd" style="--d:1.8s"><a class="btn" href="${EUML.editor}">Abrir el editor</a><a class="btn ghost" href="/patrones">Ver patrones</a><div class="npm"><span>$</span>pnpm add @euml/react<button type="button">copiar</button></div></div>
-      </div>
-    </div></section>`;
-}
 
 function title(svg) {
   const word = el('text', { class: 'word' }, svg);
-  word.innerHTML = 'e<tspan class="u">UML</tspan>';
+  word.innerHTML = '<tspan class="e">e</tspan>UML';
   const over = el('g', {}, svg);
   return () => {
     const fs = parseFloat(getComputedStyle(word).fontSize), W = svg.clientWidth;
@@ -40,15 +26,15 @@ function title(svg) {
     const left = b[0].x + fs * 0.03, right = b[3].x + b[3].width - fs * 0.02;
     const top = base - 0.698 * fs, y = top - 20, mid = (left + right) / 2;
     over.replaceChildren();
-    const draw = (d, delay) => el('path', { class: 'dim dr', d, pathLength: 1, style: `--d:${delay}s` }, over);
-    draw(`M${mid} ${y}H${left}`, 1.6); draw(`M${mid} ${y}H${right}`, 1.6);
-    draw(`M${left} ${y - 6}V${y + 6}`, 2.1); draw(`M${right} ${y - 6}V${y + 6}`, 2.1);
-    el('path', { class: 'dim ext fo', d: `M${left} ${y + 8}V${top - 4}M${right} ${y + 8}V${top - 4}`, style: '--d:2.2s' }, over);
-    const t = el('text', { class: 'dimt fo', x: mid, y: y - 7, 'text-anchor': 'middle', style: '--d:1.7s' }, over);
+    const draw = (d) => el('path', { class: 'dim', d }, over);
+    draw(`M${left} ${y}H${right}`);
+    draw(`M${left} ${y - 6}V${y + 6}`); draw(`M${right} ${y - 6}V${y + 6}`);
+    el('path', { class: 'dim ext', d: `M${left} ${y + 8}V${top - 4}M${right} ${y + 8}V${top - 4}` }, over);
+    const t = el('text', { class: 'dimt', x: mid, y: y - 7, 'text-anchor': 'middle' }, over);
     t.textContent = `${Math.round(right - left)} px`;
     const x = right + 16;
-    draw(`M${x} ${base}V${top}`, 1.9); draw(`M${x - 6} ${top}H${x + 6}`, 2.4);
-    el('text', { class: 'dimt fo', x: x + 10, y: top + 14, style: '--d:2.4s' }, over).textContent = 'cap 0.70';
+    draw(`M${x} ${base}V${top}`); draw(`M${x - 6} ${top}H${x + 6}`);
+    el('text', { class: 'dimt', x: x + 10, y: top + 14 }, over).textContent = 'cap 0.70';
     // Como en el footer: guías ajustadas a la cuadrícula y la letra bajo el puntero seleccionada con su ancho.
     const cur = el('g', { class: 'tcur' }, over);
     const vx = el('line', { class: 'guide', y1: -24, y2: H + 8 }, cur), hy = el('line', { class: 'guide', x1: -24, x2: x + 90 }, cur);
@@ -72,35 +58,16 @@ function title(svg) {
       cur.classList.add('on');
     };
     svg.onpointerleave = () => cur.classList.remove('on');
-    return { t, total: Math.round(right - left) };
   };
 }
 
-// El sistema se arma siguiendo la petición: cada nodo cae y sus conectores se dibujan detrás de él.
 function diagram(host) {
   host.innerHTML = document.getElementById('diagram').innerHTML;
   const svg = host.querySelector('svg.euml');
   host.replaceWith(svg);
   svg.setAttribute('viewBox', '0 0 1440 848');
-  NODES.forEach((id, k) => {
-    const n = svg.querySelector(`[data-node="${id}"]`);
-    n.querySelector('svg.ic')?.classList.add('pop');
-    n.querySelectorAll('text, ellipse').forEach((t) => t.classList.add('fo'));
-    n.querySelectorAll('.pop, .fo').forEach((t) => t.style.setProperty('--d', `${.5 + k * .16}s`));
-  });
-  EDGE_ORDER.forEach((id, k) => {
-    const g = svg.querySelector(`[data-edge="${id}"]`), t = .75 + k * .2;
-    g.querySelectorAll('.e').forEach((p) => {
-      if (p.matches('.e-stream,.e-event,.e-external')) { p.classList.add('fo'); p.style.setProperty('--d', `${t}s`); }
-      else { p.classList.add('dr'); p.setAttribute('pathLength', 1); p.style.setProperty('--d', `${t}s`); }
-    });
-    g.querySelectorAll('.hd,.hdo').forEach((h) => { h.classList.add('fo'); h.style.setProperty('--d', `${t + .45}s`); });
-    const l = svg.querySelector(`[data-label="${id}"]`);
-    if (l) { l.classList.add('fo'); l.style.setProperty('--d', `${t + .35}s`); }
-  });
-  svg.querySelectorAll('[data-edge-loop] path').forEach((p) => { p.classList.add('fo'); p.style.setProperty('--d', '1.6s'); });
   // Una sola zona, punteada como la del diagrama original, que agrupa Stripe y Postgres con el mismo margen a cada lado.
-  const zone = el('g', { 'data-zone': 'pagos', class: 'fo', style: '--d:1.4s' });
+  const zone = el('g', { 'data-zone': 'pagos' });
   el('rect', { class: 'z z-loop', x: 1272, y: 232, width: 136, height: 410, rx: 14 }, zone);
   el('text', { class: 'zt', x: 1286, y: 252 }, zone).textContent = 'pagos';
   // Las etiquetas de cobra y SQL pasan al lado izquierdo de su tramo vertical para no pisar el borde de la zona.
@@ -156,14 +123,8 @@ function place(e, u) {
   const d = u * e.len, p = e.path.getPointAtLength(d), q = e.path.getPointAtLength(Math.min(e.len, d + 1)), o = e.path.getPointAtLength(Math.max(0, d - 1));
   e.node.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(Math.atan2(q.y - o.y, q.x - o.x) * 180 / Math.PI).toFixed(1)})`);
 }
-function countUp(node, total, delay, fmt) {
-  const t0 = performance.now() + delay;
-  const step = (now) => { const u = Math.min(1, Math.max(0, (now - t0) / 900)); node.textContent = fmt(Math.round(total * (1 - (1 - u) ** 3))); if (u < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}
-
+// El hero llega en el HTML (index.astro); aquí se le agregan el diagrama, las cotas del título y el botón de copiar.
 function build(screen) {
-  screen.innerHTML = screenHtml();
   const hero = screen.querySelector('.hero');
   const relayout = title(screen.querySelector('.title'));
   const dg = diagram(hero.querySelector('.dg'));
@@ -172,17 +133,8 @@ function build(screen) {
     try { await navigator.clipboard.writeText('pnpm add @euml/react'); copy.textContent = 'copiado'; } catch { copy.textContent = 'no se pudo'; }
     setTimeout(() => (copy.textContent = 'copiar'), 1600);
   });
-  S = { screen, dg, relayout, dim: relayout(), started: Infinity, k: -1 };
-  
-}
-
-function play(instant) {
-  const { screen, dim } = S;
-  screen.classList.toggle('instant', instant);
-  screen.classList.remove('play'); screen.getBoundingClientRect(); screen.classList.add('play');
-  if (instant) dim.t.textContent = `${dim.total} px`; else countUp(dim.t, dim.total, 1700, (n) => `${n} px`);
-  screen.querySelectorAll('.facts b').forEach((b, k) => { const n = +b.dataset.n; if (instant) b.textContent = n; else countUp(b, n, 1750 + k * 90, String); });
-  S.started = performance.now() + (instant ? 0 : 3600);
+  relayout();
+  S = { screen, dg, relayout, started: performance.now() + 400 };
 }
 
 // Todo el sistema en movimiento a la vez: cada conector con su paquete, sin atenuar nada.
@@ -314,11 +266,14 @@ const PAT = [
 ];
 function patrones3() {
   const art = PAT.map((p) => KIT.sk(KIT[p.s]()));
+  // Recorte común a las cuatro escenas: quita el aire de arriba sin cortar ninguna.
+  const VB = '0 24 320 540';
   const box = document.querySelector('.pcards'), fig = document.querySelector('.pt-fig'), $p = (q) => document.querySelector(`.pt ${q}`);
-  const next = PATTERNS.filter(([c]) => c && !PAT.some((p) => p.c === c));
-  box.innerHTML = PAT.map((p, k) => `<button class="pc" type="button" data-k="${k}"><svg viewBox="0 150 320 270" aria-hidden="true">${art[k]}</svg><span class="tx"><small>${p.c}</small><b>${p.t}</b><span class="bar"><i></i></span></span></button>`).join('')
+  // Lo que todavía no existe: los patrones clásicos. P-05 a P-08 ya están publicados (sin escena ilustrada), así que no van aquí.
+  const next = PATTERNS.filter(([, , , st]) => st === 'next');
+  box.innerHTML = PAT.map((p, k) => `<button class="pc" type="button" data-k="${k}"><svg viewBox="0 40 320 380" aria-hidden="true">${art[k]}</svg><span class="tx"><small>${p.c}</small><b>${p.t}</b><span class="pd">${p.d}</span><span class="bar"><i></i></span></span></button>`).join('')
     ;
-  document.querySelector('.pnext').innerHTML = `<span class="pnk">Por venir</span>${next.map(([c, t]) => `<span><small>${c}</small>${t}</span>`).join('')}<span><small>clásicos</small>Cola de trabajos, API gateway, CQRS</span>`;
+  document.querySelector('.pnext').innerHTML = `<span class="pnk">Por venir</span>${next.map(([, t]) => `<span><small>clásico</small>${t}</span>`).join('')}`;
   const cards = [...box.querySelectorAll('.pc[data-k]')];
   let cur = -1, timer;
   const show = (k, manual) => {
@@ -326,10 +281,10 @@ function patrones3() {
     cur = k; const p = PAT[k];
     cards.forEach((c, i) => c.classList.toggle('on', i === k));
     const fill = () => {
-      fig.innerHTML = `<svg viewBox="0 0 320 560" role="img" aria-label="${p.t}">${art[k]}</svg>`;
+      fig.innerHTML = `<svg viewBox="${VB}" role="img" aria-label="${p.t}">${art[k]}</svg>`;
       $p('.pt-k').textContent = `${p.c} / ${p.k}`; $p('h3').textContent = p.t; $p('.pt-l p').textContent = p.d;
       $p('.pt-steps').innerHTML = p.st.map((s, i) => `<li><i class="kn">${i + 1}</i><span>${s}</span></li>`).join('');
-      $p('.pt-file').textContent = `patrones/${p.f}`; document.querySelector('.pt-open')?.setAttribute('href', `${EUML.editor}/?patron=${p.c.toLowerCase()}`); $p('.pt-nb pre').textContent = p.n;
+      $p('.pt-file').textContent = `patrones/${p.f}`; document.querySelector('.pt-open')?.setAttribute('href', `${EUML.editor}/?pattern=${p.c.toLowerCase()}`); $p('.pt-nb pre').textContent = p.n;
       fig.classList.remove('out');
     };
     if (fig.firstChild && !reducedMotion()) { fig.classList.add('out'); setTimeout(fill, 300); } else fill();
@@ -436,9 +391,10 @@ function herramienta2() {
 
 // 05 Planes: tres clases. Arriba de cada una su escena: un plano propio, un equipo alrededor del plano, la empresa con su servidor.
 const PLANS3 = [
-  { n: 'Gratis', tag: '', price: '$0', per: 'para siempre', own: ['+ editor: completo', '+ exportar: SVG, PNG', '+ patrones: todos', '+ proyectos: 3'], inh: [], op: ['+ empezar()', 'btn ghost'] },
-  { n: 'Pro', tag: '{recomendado}', price: 'por definir', per: 'al mes', own: ['+ proyectos: ilimitados', '+ colaboración: en vivo', '+ exportar: SVG animado'], inh: ['^ todo lo de Gratis'], op: ['+ suscribirse()', 'btn'], rec: true },
-  { n: 'Enterprise', tag: '', price: 'a la medida', per: 'anual', own: ['+ perfiles: propios', '+ MCP: privado', '+ SSO y soporte'], inh: ['^ todo lo de Pro'], op: ['+ hablarConVentas()', 'btn ghost'] },
+  // Planes definidos el 31 oct 2026 (doc/decisiones.md, sección 23). Sin opción anual.
+  { n: 'Gratis', tag: '', price: '$0', per: 'para siempre', own: ['+ editor: completo', '+ descripciones: en cada pieza', '+ guardar: .euml en tu equipo', '+ nube: 3 diagramas', '+ exportar: solo .euml', '+ MCP: con tus diagramas en la nube'], inh: [], op: ['+ empezar()', 'btn ghost'] },
+  { n: 'Pro Personal', tag: '{recomendado}', price: '$8', per: 'USD al mes', own: ['+ nube: ilimitada', '+ exportar: PNG, SVG, PDF', '+ documentación: MD, HTML, PDF', '+ MCP: sin límite'], inh: ['^ todo lo de Gratis'], op: ['+ suscribirse()', 'btn'], rec: true },
+  { n: 'Team', tag: '', price: '$12', per: 'USD por usuario al mes', own: ['+ usuarios: desde 2', '+ compartir: diagramas', '+ edición: en tiempo real', '+ comentarios: en el diagrama', '+ documentación: publicada y viva'], inh: ['^ todo lo de Pro Personal'], op: ['+ crearEquipo()', 'btn ghost'] },
 ];
 function planScene(k) {
   const { Iso, sh, g, person, rprism, tube, sk } = KIT;
@@ -459,7 +415,7 @@ function planScene(k) {
     s += rprism(I, 0, 0, 0, 160, 124, 8, 14, 'w', 'l', 'm');
     s += wire(-40, -38, 64, 3) + wire(-53, -25, 3, 58) + wire(-40, 27, 64, 3) + wire(38, -25, 3, 58);
     s += tile(-66, -50, head) + tile(24, -50, chip) + tile(-66, 14, dot) + tile(24, 14, dot);
-    s += who(-36, 82, { armF: [100, 30], armB: [-20, 10] }, false) + who(104, 30, { armF: [140, 20], armB: [-10, 10] }, true);
+    s += who(104, 30, { armF: [140, 20], armB: [-10, 10] }, true);
   } else {
     s += rprism(I, 0, 0, 0, 172, 136, 8, 14, 'w', 'l', 'm');
     s += I.shadow(-82, -64, 30, 26, 3) + I.box(-82, -64, 8, 30, 26, 40, 'w', 'l', 'm');
@@ -480,7 +436,7 @@ function planes3() {
       <div class="pl-p"><b>${p.price}</b><span>${p.per}</span></div>
       <ul class="pl-a">${p.inh.map((a) => `<li class="inh">${a}</li>`).join('')}${p.own.map((a) => `<li>${a.replace(/^(\+ [^:]+:)/, '<b>$1</b>')}</li>`).join('')}</ul>
       <div class="pl-o"><code>operaciones</code><a class="${p.op[1]}" href="${k === 0 ? EUML.editor : '#'}">${p.op[0]}</a></div></article>`).join('')
-    + '<div class="plnote">Hablemos: perfiles propios, servidor MCP privado y SSO para tu equipo.</div><svg class="plinks" aria-hidden="true"></svg>';
+    + '<div class="plnote">Todos los planes usan el mismo formato: un archivo .euml guardado en tu equipo se abre en cualquiera de ellos.</div><svg class="plinks" aria-hidden="true"></svg>';
   const links = box.querySelector('.plinks');
   const draw = () => {
     links.replaceChildren();
@@ -1079,7 +1035,13 @@ function catalogo3() {
       `<span class="c">// ${s.name}  «${s.st}»</span>`, ...lines.map((l) => `<span class="c">// ${l}</span>`), `<span class="c">// extiende ${s.ext} de UML 2.5</span>`, '',
       `<span class="k">${s.st}</span> ${id}`, ...(EXAMPLE[s.kind]?.(id) ?? []).map((l) => l.replace(/("[^"]*")/g, '<span class="s">$1</span>')),
     ].join('\n');
-    grid.querySelector('.it.on')?.scrollIntoView({ block: 'nearest' });
+    // Solo se desplaza la cuadrícula; scrollIntoView movía la página entera hasta el catálogo al cargar.
+    const on = grid.querySelector('.it.on');
+    if (on) {
+      const top = on.offsetTop - grid.offsetTop, bottom = top + on.offsetHeight;
+      if (top < grid.scrollTop) grid.scrollTop = top;
+      else if (bottom > grid.scrollTop + grid.clientHeight) grid.scrollTop = bottom - grid.clientHeight;
+    }
   }
   tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { group = b.dataset.g; idx = 0; render(); } });
   grid.addEventListener('click', (e) => { const c = e.target.closest('.it'); if (c) select(+c.dataset.i); });
@@ -1163,16 +1125,18 @@ function herramienta3() {
 // 04 Herramienta: Claude lee el repo y el diagrama se arma por partes, como en el editor.
 const SCRIPT3 = [
   ['u', 'actualiza el diagrama de arquitectura con lo que hay hoy en el repo'],
-  ['a', 'Reviso arquitectura.euml contra el repositorio.'],
   ['tool', 'euml.comparar', '(arquitectura.euml)', 'faltan 7 piezas: pagos, memoria y RAG', [], []],
-  ['tool', 'euml.inferir', '(mcp/pagos)', 'un servidor MCP que cobra en Stripe y guarda en Postgres', ['mcp', 'stripe', 'postgres'], ['c7', 'c8', 'c9'], true],
-  ['tool', 'euml.inferir', '(memory/)', 'memoria de hilos y perfil del cliente', ['memoria'], ['c6']],
-  ['tool', 'euml.inferir', '(rag/)', 'un pipeline de RAG con el centro de ayuda', ['indice', 'embeddings', 'ayuda'], ['c10', 'c11', 'c12']],
-  ['a', 'Listo: arquitectura.euml pasó de 6 a 13 nodos. Ábrelo en el editor para revisarlo.'],
+  // Una sola llamada que infiere las tres carpetas; cada resultado aparece en su línea y se dibuja en el diagrama.
+  ['tool', 'euml.inferir', '(mcp/pagos, memory/, rag/)', [
+    ['MCP que cobra en Stripe y guarda en Postgres', ['mcp', 'stripe', 'postgres'], ['c7', 'c8', 'c9'], true],
+    ['memoria de hilos y perfil del cliente', ['memoria'], ['c6']],
+    ['pipeline de RAG con el centro de ayuda', ['indice', 'embeddings', 'ayuda'], ['c10', 'c11', 'c12']],
+  ]],
+  ['a', 'Listo: de 6 a 13 nodos. Ábrelo en el editor para revisarlo.'],
 ];
 const BASE3 = { nodes: ['clientes', 'web', 'api', 'guardrail', 'agente', 'claude'], edges: ['c1', 'c2', 'c3', 'c4', 'c5'] };
 function herramienta4() {
-  const dg = document.querySelector('.dev-dg'), log = document.querySelector('.cc-log'), flow = document.querySelector('#herramienta .flow'), dev = document.querySelector('.dev2');
+  const dg = document.querySelector('.dev-dg'), log = document.querySelector('.cc-log'), flow = document.querySelector('#tools .flow'), dev = document.querySelector('.dev2');
   const typed = document.querySelector('.cc-typed'), st = document.querySelector('.dev-st'), ph = document.querySelector('.cc-ph');
   dg.innerHTML = document.getElementById('repo-dg').innerHTML;
   const svg = dg.querySelector('svg');
@@ -1257,8 +1221,10 @@ function herramienta4() {
         else {
           const [, name, args, res, nodes, edges, z] = s;
           const row = line('a tool on', `<span><b>${name}</b>${args}</span>`); busy = true;
-          await wait(300); line('r', res);
-          if (nodes.length) await reveal(nodes, edges, z); else await wait(450); busy = false; row.classList.remove('on'); await wait(150);
+          // Un resultado o varios: cada uno se escribe y luego se dibuja lo que agrega.
+          const parts = Array.isArray(res) ? res : [[res, nodes, edges, z]];
+          for (const [txt, ns, es, zz] of parts) { await wait(300); line('r', txt); if (ns.length) await reveal(ns, es, zz); else await wait(450); }
+          busy = false; row.classList.remove('on'); await wait(150);
         }
       }
       st.textContent = 'v2, 13 nodos';
@@ -1559,20 +1525,88 @@ function rule() {
     if (major && x - ox >= 0 && !(x + 30 > tag.l && x < tag.r)) { const t = el('text', { class: 'num', x: x + 3, y: 24 }, r); t.textContent = Math.round(x - ox); }
   }
 }
-addEventListener('resize', rule);
+// Producto: un ejemplo visual pequeño para cada función, hecho con piezas reales (íconos del catálogo, muestras de la leyenda y diagramas del motor).
+function producto() {
+  const box = document.querySelector('.prod-feats'); if (!box) return;
+  // En el lienzo de la demo, agente-soporte aparece seleccionado como en el editor: recuadro punteado con sus manijas.
+  const dgEl = document.querySelector('.ed-mock .pw-dg > svg'), nd = dgEl?.querySelector('[data-node="agente"]');
+  if (nd) {
+    const b = nd.getBBox(), m = nd.transform.baseVal.consolidate()?.matrix, x = b.x + (m ? m.e : 0) - 8, y = b.y + (m ? m.f : 0) - 8, w = b.width + 16, h = b.height + 16;
+    const g = el('g', { class: 'ed-sel' }, dgEl);
+    el('rect', { class: 'fr', x, y, width: w, height: h, rx: 4 }, g);
+    [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].forEach(([px, py]) => el('rect', { class: 'hn', x: px - 4, y: py - 4, width: 8, height: 8, rx: 1.5 }, g));
+  }
+  const ic = (st) => svgIcon(CATALOG.find((c) => c.st === st)?.icon ?? '');
+  const dg = document.querySelector('.pw-dg > svg');
+  // Muestra de un conector tomada de la leyenda real del diagrama (misma línea y punta que dibuja el motor).
+  const sample = (k) => { const row = dg.querySelectorAll('[data-legend] > g')[k]; return row ? `<svg class="euml smp" viewBox="0 4 48 16">${[...row.children].filter((c) => c.tagName !== 'text').map((c) => c.outerHTML).join('')}</svg>` : ''; };
+  const paper = document.getElementById('paper-dg')?.innerHTML ?? '';
+  const art = {
+    editor: `<div class="ed"><div class="ed-lib">${['ai:agent', 'ai:llm', 'ai:tool', 'datastore', 'client:web', 'ai:mcp'].map((st) => `<span>${ic(st)}</span>`).join('')}</div>
+      <div class="ed-cv"><span class="nd a">${ic('client:web')}<b>chat</b></span><svg class="ln" viewBox="0 0 60 10"><path d="M0 5H52" /><path d="M60 5l-9 -4.5v9z" /></svg><span class="nd b sel">${ic('ai:agent')}<b>agente</b><i></i><i></i><i></i><i></i></span></div></div>`,
+    // Cada archivo deja ver lo que lleva dentro: el modelo en JSON, la imagen en pixeles, los trazos vectoriales con sus nodos y la página.
+    exportar: `<div class="fl">
+      <span class="f todos"><i></i><span class="fc json">{<br>&nbsp;"euml": "0.3",<br>&nbsp;"model": {<br>&nbsp;&nbsp;"agente": …<br>}</span><b>.euml</b><em>12 KB</em></span>
+      <span class="f"><i></i><span class="fc px">${ic('ai:agent')}</span><b>.png</b><em>2x</em></span>
+      <span class="f"><i></i><span class="fc vec">${ic('ai:agent')}<u></u><u></u><u></u><u></u></span><b>.svg</b><em>vector</em></span>
+      <span class="f"><i></i><span class="fc pg"><s></s><s></s><span class="fig"></span><s></s><s class="h"></s></span><b>.pdf</b><em>A4</em></span></div>`,
+    // Documentación como un sitio de docs: índice lateral, ruta, la pieza con su estereotipo y la tabla de sus conectores (datos reales del diagrama).
+    docs: `<div class="dz"><nav><small>Arquitectura</small><span>Vercel</span><span class="on">Runtime de agentes</span><span class="sub cur">agente-soporte</span><span class="sub">router</span><span class="sub">guardrails</span><span>Supabase</span></nav>
+      <article><small class="bc">runtime / agente-soporte</small><h5>${ic('ai:agent')}agente-soporte<code>«ai:agent»</code></h5><p>Decide y actúa en un loop ReAct con modelo, tools y memoria.</p>
+      <table><thead><tr><th>conector</th><th>con</th><th>etiqueta</th></tr></thead><tbody><tr><td>delegate</td><td>router</td><td>delega</td></tr><tr><td>tool</td><td>reembolsar</td><td>tool_use</td></tr><tr><td>data</td><td>memoria</td><td>lee y escribe</td></tr></tbody></table></article></div>`,
+    // Los símbolos como componentes: cada ícono con el id que se le pasa a <Icon />.
+    componentes: `<div class="cmp"><code class="use">&lt;<b>Icon</b> id="agent" /&gt;</code><div class="icg">${[['ai:agent', 'agent'], ['ai:llm', 'llm'], ['ai:tool', 'tool'], ['ai:mcp', 'mcp'], ['ai:memory', 'memory'], ['ai:vector-store', 'vector'], ['datastore', 'db'], ['client:web', 'web'], ['queue', 'queue'], ['external', 'cloud']].map(([st, id], k) => `<span class="${k ? '' : 'on'}">${ic(st)}<code>${id}</code></span>`).join('')}</div></div>`,
+    // Diagrama de perfil UML: el estereotipo con su ícono extiende a la metaclase (línea con punta rellena).
+    spec: `<div class="spc2"><div class="cl st"><header><small>«stereotype»</small><b>ai:agent</b><span class="si">${ic('ai:agent')}</span></header><ul><li>+ icono: agent</li><li>+ categoría: IA</li></ul></div>
+      <svg class="ext" viewBox="0 0 70 20" aria-hidden="true"><path d="M2 10H56" /><path class="hd" d="M68 10L55 4V16Z" /></svg>
+      <div class="cl mt"><header><small>«metaclass»</small><b>Component</b></header><ul><li>UML 2.5</li></ul></div></div>`,
+    // Fragmento legible de un artículo: encabezado, resumen y dos columnas justificadas con la figura exportada; la página sigue más allá del cuadro.
+    research: `<div class="ppr3" lang="es"><b class="tt">Diagramas de sistemas agénticos con eUML</b><span class="au">A. Autor<sup>1</sup>, B. Autora<sup>2</sup></span><span class="af"><sup>1</sup>Universidad Ejemplo, <sup>2</sup>Laboratorio de IA</span>
+      <p class="abs"><b>Resumen.</b> Presentamos un perfil de UML 2.5 para documentar sistemas con agentes, modelos y herramientas. La notación distingue llamadas, streams y recuperación, y se imprime en blanco y negro sin perder lectura.</p>
+      <div class="cols"><div><h6>1. Introducción</h6><p>Las arquitecturas con IA reúnen servicios, modelos y agentes en un mismo plano. eUML los representa como estereotipos que extienden metaclases de UML, de modo que cada pieza conserva su semántica.</p></div>
+      <div><figure>${paper}<figcaption><b>Figura 1.</b> Agente con tools.</figcaption></figure><p>El agente elige la tool que hace falta en cada paso.</p></div></div></div>`,
+  };
+  const tags = { editor: '01 / dibujar', exportar: '02 / exportar', docs: '03 / documentar', componentes: '04 / usar', spec: '05 / definir', research: '06 / publicar' };
+  box.querySelectorAll('.pf-art').forEach((el) => { el.innerHTML = (art[el.dataset.art] ?? '') + `<span class="sb-tag">${tags[el.dataset.art] ?? ''}</span>`; });
+  // Flechas entre cuadros: el diagrama pasa de un paso al siguiente (se redibujan al cambiar el ancho).
+  const links = [['exporta', 0, 1], ['describe', 1, 2], ['define', 3, 4], ['se cita', 4, 5]];
+  const sb = el('svg', { class: 'sb-links', 'aria-hidden': 'true' }, box);
+  const drawLinks = () => {
+    sb.replaceChildren();
+    const R = box.getBoundingClientRect(), arts = [...box.querySelectorAll('.pf-art')].map((a) => a.getBoundingClientRect());
+    links.forEach(([t, a, b]) => {
+      const A = arts[a], B = arts[b];
+      if (!A || !B || Math.abs(A.top - B.top) > 4 || B.left - A.right < 24) return;
+      const y = A.top + A.height / 2 - R.top, x0 = A.right - R.left + 4, x1 = B.left - R.left - 4;
+      el('path', { class: 'sl', d: `M${x0} ${y}H${x1 - 7}` }, sb);
+      el('path', { class: 'sh', d: `M${x1} ${y}l-8 -4.5v9z` }, sb);
+      el('text', { class: 'st', x: (x0 + x1) / 2, y: y - 7 }, sb).textContent = t;
+    });
+  };
+  drawLinks(); addEventListener('resize', drawLinks);
+  // La figura del paper se encuadra a su dibujo, sin el margen del motor, para que arranque arriba de su columna.
+  const fig = box.querySelector('.ppr3 figure > svg');
+  if (fig) { const b = fig.getBBox(); fig.setAttribute('viewBox', `${b.x - 4} ${b.y - 4} ${b.width + 8} ${b.height + 8}`); }
+}
+
+addEventListener('resize', () => { if (document.querySelector('.rule')) rule(); });
+// Este script sirve a la landing y al hub /patterns: cada parte arranca solo si su sección está en la página.
 document.fonts.ready.then(() => {
-  rule();
-  strips();
-  escena();
-  catalogo3();
-  patrones3();
-  herramienta4();
-  planes3();
-  cierre4();
-  copiar();
-  build(document.querySelector('.screen'));
-  setMotion(motion);
-  const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { play(!motion); io.disconnect(); } }, { threshold: 0.35 });
-  io.observe(S.screen);
-  requestAnimationFrame(tick);
+  if (document.querySelector('.screen')) {
+    // El hero va primero: es lo que se ve al cargar.
+    build(document.querySelector('.screen'));
+    producto();
+    rule();
+    strips();
+    escena();
+    catalogo3();
+    herramienta4();
+    planes3();
+    cierre4();
+    copiar();
+    setMotion(motion);
+    requestAnimationFrame(tick);
+  }
+  if (document.querySelector('.pcards')) patrones3();
+  if (document.querySelector('.plans3') && !document.querySelector('.screen')) planes3();
 });

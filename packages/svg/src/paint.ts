@@ -311,6 +311,8 @@ export interface PaintOptions {
   viewBox?: { x: number; y: number; w: number; h: number };
   /** Recuadro «Key» abajo a la derecha del contenido. */
   legend?: boolean;
+  /** Coloca la leyenda en este punto (esquina superior izquierda) en lugar de debajo del contenido; útil para llenar un hueco del diagrama. */
+  legendAt?: { x: number; y: number };
   /** Ids de nodos, conectores o zonas seleccionados. */
   selected?: ReadonlySet<string>;
   /** Nodos resaltados (pasos del flujo); el resto se atenúa. */
@@ -334,7 +336,7 @@ export interface PaintOptions {
 export function paint(doc: EumlDocument, opts: PaintOptions = {}): SvgNode {
   const view = resolveView(opts.view ?? mainView(doc));
   const { selected, legend } = opts;
-  const vb = opts.viewBox ?? bounds(doc, view, { legend });
+  const vb = opts.viewBox ?? bounds(doc, view, { legend, legendAt: opts.legendAt });
   const { elements, zones } = doc.model;
   const rs = routes(doc, view);
   const lit = opts.highlight ? new Set(opts.highlight) : null;
@@ -374,7 +376,9 @@ export function paint(doc: EumlDocument, opts: PaintOptions = {}): SvgNode {
     Object.entries(view.nodes).map(([id, pos]) => elements[id]?.loop &&
       hk(`loop:${id}`, 'g', { 'data-edge-loop': id, class: lit?.has(id) ? 'on' : undefined }, h('g', { 'data-loop': 'true' }, loopArc(pos.x, pos.y, (pos.size ?? NODE_SIZE) / 2)))),
     Object.entries(view.nodes).map(([id, pos]) => elements[id] && nodeShape(id, elements[id], pos, !!selected?.has(id), !!lit?.has(id))),
-    content && legendBox(content.x + Math.max(content.w, LEGEND_WIDTH) - LEGEND_WIDTH, content.y + content.h + 24, items),
+    content && (opts.legendAt
+      ? legendBox(opts.legendAt.x, opts.legendAt.y, items)
+      : legendBox(content.x + Math.max(content.w, LEGEND_WIDTH) - LEGEND_WIDTH, content.y + content.h + 24, items)),
     opts.overlay,
   );
 }

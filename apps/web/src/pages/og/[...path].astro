@@ -1,0 +1,68 @@
+---
+// Plantilla de la imagen para compartir de cada página (1200 x 630). No se indexa; scripts/og.mjs la captura a PNG.
+import '../../styles/global.css';
+import { Diagram, EdgePath, Icon } from '@euml/react';
+import { DIAGRAM_CSS } from '@euml/svg';
+import { EXAMPLES, patternById } from '@euml/patterns';
+import ToolVisual from '../../components/ToolVisual.astro';
+import logoRaw from '../../components/logo-bot.svg?raw';
+import { OG_CARDS, type OgCard } from '../../lib/og';
+import type { ToolVisual as TV } from '../../lib/tools';
+
+export const getStaticPaths = () => OG_CARDS.map((card) => ({ params: { path: card.path === '/' ? 'index' : card.path.slice(1) }, props: { card } }));
+const { card } = Astro.props as { card: OgCard };
+const v = card.visual;
+const doc = v.kind === 'diagram' ? (v.doc === 'acme' ? EXAMPLES.soporte : patternById(v.doc)!.doc) : null;
+const logo = logoRaw.replace(/<!--[\s\S]*?-->\s*/, '').replace(/<title>[\s\S]*?<\/title>/, '').replace(/ width="[\d.]+" height="[\d.]+"/, ' width="44" height="44"');
+---
+
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>{card.title}</title>
+    <style is:inline set:html={DIAGRAM_CSS}></style>
+    <!-- La barra de desarrollo de Astro no debe salir en la captura. -->
+    <style is:inline>astro-dev-toolbar { display: none !important; }</style>
+  </head>
+  <body>
+    <main class="og">
+      <section class="tx">
+        <div class="brand"><Fragment set:html={logo} /><b><span>e</span>UML</b></div>
+        <small>{card.kicker}</small>
+        <h1>{card.title}</h1>
+        <p>{card.subtitle}</p>
+        <span class="url">euml.dev{card.path === '/' ? '' : card.path}</span>
+      </section>
+      <figure class:list={['vis', `v-${v.kind}`]}>
+        {doc && <Diagram doc={doc} embedStyles={false} />}
+        {v.kind === 'icon' && <Icon id={v.icon} className="glyph" />}
+        {v.kind === 'edge' && <svg class="euml" viewBox="0 0 300 60"><EdgePath type={v.type as never} points={[[10, 30], [290, 30]]} /></svg>}
+        {v.kind === 'tool' && <ToolVisual kind={v.visual as TV} />}
+      </figure>
+    </main>
+  </body>
+</html>
+
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: var(--paper); }
+  .og { width: 1200px; height: 630px; display: grid; grid-template-columns: 470px 1fr; gap: 40px; padding: 52px 52px 52px 60px; box-sizing: border-box; }
+  .tx { display: flex; flex-direction: column; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: auto; }
+  .brand b { font: 700 30px var(--cond); }
+  .brand b span { color: var(--ink-3); font-weight: 600; }
+  small { font: 500 16px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  h1 { font: 700 60px/1.02 var(--cond); letter-spacing: -.01em; margin: 10px 0 14px; text-wrap: balance; }
+  p { font: 400 22px/1.4 var(--sans); color: var(--ink-2); margin: 0 0 22px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .url { font: 500 17px var(--mono); color: var(--ink); }
+  .vis { margin: 0; border: 2px solid var(--ink); border-radius: 12px; box-shadow: 8px 8px 0 var(--f2); display: grid; place-items: center; padding: 26px; overflow: hidden;
+    background-color: var(--sheet); background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 16px 16px; }
+  .vis { padding: 18px; }
+  .vis > :global(svg) { width: 100%; height: auto; max-height: 100%; }
+  .v-icon, .v-edge { padding: 40px; }
+  .v-icon :global(svg.glyph) { width: 58%; height: 58%; }
+  .v-edge > :global(svg) { height: auto; }
+  .v-tool { padding: 0; }
+  .v-tool > :global(.tv) { width: 100%; height: 100%; }
+</style>

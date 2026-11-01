@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => {
     // En desarrollo los patrones se piden por el mismo origen y Vite los reenvía al dev server de la web;
     // en producción se piden directo a euml.dev, que responde con CORS (apps/web/vercel.json).
     server: {
-      proxy: { '/patrones': env.VITE_SITE_URL ?? 'http://localhost:4321' },
+      proxy: { '/patterns': env.VITE_SITE_URL ?? 'http://localhost:4321' },
     },
   };
 });

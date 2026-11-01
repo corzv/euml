@@ -205,7 +205,7 @@ svg.euml{font-family:var(--euml-sans)}
 .sec .wrap,.next .wrap{max-width:1180px;margin:0 auto;padding-inline:16px;position:relative}
 .next .wrap{margin-top:-45px}
 .sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 48px;align-items:end;margin:22px 0 30px}
-.sec-head h2{font:700 clamp(30px,4vw,42px)/1.05 var(--cond);letter-spacing:-.01em;margin:0;max-width:20ch}
+.sec-head h2,.sec-head h1{font:700 clamp(30px,4vw,42px)/1.05 var(--cond);letter-spacing:-.01em;margin:0;max-width:20ch}
 .sec-head p{color:var(--ink-2);font-size:16px;line-height:1.6;margin:0;max-width:56ch;text-wrap:pretty}
 .next .sec-head{grid-template-columns:minmax(0,1fr);max-width:600px;gap:14px}
 .next .wrap{margin-top:0;padding-top:34px}
@@ -320,7 +320,7 @@ svg.euml{font-family:var(--euml-sans)}
 .dev-h{display:flex;justify-content:space-between;font:400 12px var(--mono);color:var(--ink-2);padding:8px 14px;border-bottom:1px solid var(--line)}
 .dev-st{color:var(--ink-3)}
 .dev-dg{padding:8px 18px;min-height:0}
-.dev-dg svg{width:100%;height:100%;max-height:400px}
+.dev-dg > svg{width:100%;height:100%;max-height:400px}
 .dev-dg [data-node],.dev-dg [data-edge],.dev-dg [data-label]{transition:opacity .5s ease,translate .5s cubic-bezier(.3,.7,.3,1)}
 .dev-dg .off{opacity:0;translate:0 8px}
 .dev-fig figcaption{font:400 12px var(--mono);color:var(--ink-3);padding:6px 14px 10px}
@@ -615,7 +615,7 @@ svg.euml{font-family:var(--euml-sans)}
 .tcur{opacity:0;transition:opacity .15s;pointer-events:none}
 .tcur.on{opacity:1}
 .title .word{font:700 156px var(--cond);letter-spacing:-.03em;fill:var(--ink)}
-.title .word .u{font-weight:600;fill:var(--ink-3)}
+.title .word .e{font-weight:600;fill:var(--ink-3)}
 .dim{fill:none;stroke:var(--fc-dim);stroke-width:1}
 .dim.ext{stroke-dasharray:3 3}
 .dimt{font:400 12px var(--mono);fill:var(--fc-dim);letter-spacing:.02em}
@@ -649,17 +649,15 @@ svg.euml [data-node]:hover{opacity:1}
 svg.euml [data-node]{cursor:pointer}
 
 .anim .fd{opacity:0;translate:0 8px;transition:opacity .6s ease var(--d),translate .6s cubic-bezier(.3,.7,.3,1) var(--d)}
-.anim .title .word{stroke:var(--ink);stroke-width:1.2;fill-opacity:0;stroke-dasharray:2600;stroke-dashoffset:2600;
- transition:stroke-dashoffset 1.8s cubic-bezier(.5,0,.3,1) .2s,fill-opacity .6s ease 1.5s,stroke-opacity .5s ease 2s}
-.anim .title .word .u{stroke:var(--ink-3)}
 .anim .dr{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset var(--t,.6s) cubic-bezier(.5,0,.3,1) var(--d)}
 .anim .fo{opacity:0;transition:opacity .45s ease var(--d)}
 .anim .pop{opacity:0;scale:.9;transition:opacity .45s ease var(--d),scale .45s cubic-bezier(.3,.7,.3,1) var(--d)}
 .anim .pop{transform-box:fill-box;transform-origin:center}
 .anim.play .fo,.anim.play .pop,.anim.play .fd{opacity:1;translate:0 0;scale:1}
-.anim.play .title .word{stroke-dashoffset:0;fill-opacity:1;stroke-opacity:0}
 .anim.play .dr{stroke-dashoffset:0}
-.instant *{transition:none!important}
+.hero svg.euml{animation:hero-in .5s ease both}
+@keyframes hero-in{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.hero svg.euml{animation:none}}
 /* Sección de contexto: escena isométrica en V con los textos en sus huecos, y cinta de estándares. */
 /* Cinta de estándares: avanza sola, se detiene con el cursor y respeta el movimiento reducido. */
 .strip{margin-top:52px;border-top:1px solid var(--line);padding-top:20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center}
@@ -721,7 +719,7 @@ svg.euml [data-node]{cursor:pointer}
 @media (max-width:900px){.strip{grid-template-columns:minmax(0,1fr)}.strip .se{grid-column:1}}
 
 /* 03 Patrones: el patrón elegido como lámina (texto, escena y pasos) y las tarjetas de escena para cambiarlo. */
-.pt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px) minmax(0,1fr);gap:48px;align-items:center;margin-top:6px}
+.pt{display:grid}
 .pt-k{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
 .pt-l h3{font:700 clamp(34px,3.6vw,46px)/1.04 var(--cond);letter-spacing:-.01em;margin:8px 0 12px;text-wrap:balance}
 .pt-l p{color:var(--ink-2);font-size:16px;line-height:1.6;margin:0 0 22px;text-wrap:pretty}
@@ -734,16 +732,22 @@ svg.euml [data-node]{cursor:pointer}
 .pt-nb{border:1.5px solid var(--ink);border-radius:6px;background:var(--sheet);overflow:hidden}
 .pt-nb header{display:flex;justify-content:space-between;gap:12px;font:500 11.5px var(--mono);color:var(--ink-3);padding:8px 12px;border-bottom:1px solid var(--line)}
 .pt-nb pre{margin:0;padding:12px 14px;font:400 12.5px/1.7 var(--mono);color:var(--ink);white-space:pre-wrap}
+/* Tres columnas alineadas arriba (31 oct 2026): el usuario sentía los textos dispersos con todo centrado a media altura;
+   de tres propuestas eligió esta. La escena se recorta al alto que usan las cuatro (y de 24 a 564). */
+.pt{grid-template-columns:minmax(0,1fr) minmax(0,330px) minmax(0,1fr);gap:48px;align-items:start;margin-top:18px}
+.pt-l,.pt-r{padding-top:36px}
+@media (max-width:900px){.pt-l,.pt-r{padding-top:0}}
 .pcards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:44px}
 .pc{all:unset;box-sizing:border-box;cursor:pointer;background:var(--sheet);border:1.5px solid var(--line);border-radius:6px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s,transform .15s,box-shadow .15s}
 .pc:hover{border-color:var(--ink-3);transform:translateY(-2px)}
 .pc:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .pc.on{border-color:var(--ink);box-shadow:0 3px 0 var(--f3)}
 .pc svg{display:block;width:100%;height:auto}
-.pc .tx{padding:10px 14px 12px;border-top:1px solid var(--line)}
+.pc .tx{flex:1;display:flex;flex-direction:column;padding:12px 16px 14px;border-top:1px solid var(--line)}
 .pc small{font:600 11px var(--mono);color:var(--ink-3)}
 .pc b{display:block;font:700 17px/1.15 var(--cond);margin-top:2px}
-.pc .bar{display:block;height:2px;background:var(--line);margin-top:10px;overflow:hidden}
+.pc .pd{display:block;margin-top:6px;font-size:13.5px;line-height:1.45;color:var(--ink-2);margin-bottom:14px}
+.pc .bar{display:block;height:2px;background:var(--line);margin-top:auto;overflow:hidden}
 .pc .bar i{display:block;height:100%;width:0;background:var(--ink)}
 .pc.on .bar i{animation:fill var(--t,8s) linear forwards}
 .pcards.manual .pc.on .bar i{animation:none;width:100%}
@@ -754,13 +758,15 @@ svg.euml [data-node]{cursor:pointer}
 @media (max-width:900px){.pt{grid-template-columns:minmax(0,1fr)}.pcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* 04 Herramienta: título centrado, terminal y diagrama lado a lado unidos por un solo conector de stream, y tres columnas abajo. */
-#herramienta .dev2{gap:96px}
+#tools .dev2{gap:96px}
 /* Alto fijo: la terminal no crece con cada renglón, así el panel del diagrama no cambia de tamaño. */
-#herramienta .cc{height:580px;min-height:0}
-#herramienta .cc-log{min-height:0;overflow:hidden}
-#herramienta .dev-fig{height:580px}
-#herramienta .dev-dg{padding:4px 8px;display:grid;place-items:center}
-#herramienta .dev-dg svg{width:100%;height:auto;max-height:none;overflow:visible}
+/* Paneles casi cuadrados: la terminal junta las llamadas de inferir en una y el alto es el de su contenido final. */
+#tools .cc{height:480px;min-height:0}
+#tools .cc-log{min-height:0;overflow:hidden}
+#tools .dev-fig{height:480px}
+#tools .dev-dg{padding:4px 8px;display:grid;place-items:center}
+/* Solo el diagrama, no los íconos anidados de cada nodo. */
+#tools .dev-dg > svg{width:100%;height:auto;max-height:none;overflow:visible}
 .dev-dg [data-node].off,.dev-dg [data-edge].off,.dev-dg [data-label].off,.dev-dg [data-edge-loop].off,.dev-dg [data-zone].off{opacity:0;translate:0 0}
 .dev-dg [data-zone]{transition:opacity .6s ease}
 .dev-dg .drw{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .5s cubic-bezier(.5,0,.3,1)}
@@ -776,12 +782,12 @@ svg.euml [data-node]{cursor:pointer}
 .dev-dg .selx text{font:600 12px var(--mono);fill:var(--ink)}
 .dev-dg .selx rect.tg{fill:var(--ink)}
 .dev-dg .selx text.tgt{fill:var(--paper)}
-#herramienta .flow .fs{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-dasharray:.1 7;animation:fsd .5s linear infinite}
-#herramienta .flow .fh{fill:var(--ink)}
-#herramienta .flow .fk rect{fill:var(--ink)}
-#herramienta .flow .fo0{fill:var(--sheet);stroke:var(--ink);stroke-width:1.6}
+#tools .flow .fs{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-dasharray:.1 7;animation:fsd .5s linear infinite}
+#tools .flow .fh{fill:var(--ink)}
+#tools .flow .fk rect{fill:var(--ink)}
+#tools .flow .fo0{fill:var(--sheet);stroke:var(--ink);stroke-width:1.6}
 @keyframes fsd{to{stroke-dashoffset:-7.1}}
-@media (prefers-reduced-motion:reduce){#herramienta .flow .fs{animation:none}}
+@media (prefers-reduced-motion:reduce){#tools .flow .fs{animation:none}}
 .dev3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px;margin-top:64px;padding-top:40px;border-top:1px solid var(--line)}
 .dev3 h3{font:700 24px/1.1 var(--cond);margin:0 0 8px}
 .dev3 > div > p{color:var(--ink-2);font-size:15px;line-height:1.55;margin:0 0 16px;min-height:3.1em}
@@ -795,11 +801,11 @@ svg.euml [data-node]{cursor:pointer}
 .road .hecho i{background:var(--ink)}
 .road .curso i{background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}
 .road span{font:400 12.5px var(--mono);color:var(--ink-3)}
-@media (max-width:900px){#herramienta .dev2,.dev3{grid-template-columns:minmax(0,1fr)}#herramienta .flow{display:none}}
+@media (max-width:900px){#tools .dev2,.dev3{grid-template-columns:minmax(0,1fr)}#tools .flow{display:none}}
 
 /* 05 Planes: cada plan es una clase UML con su escena isométrica arriba; las flechas de generalización dicen qué hereda de qué. */
 .draft-i{display:block;margin-top:10px;font:400 12.5px var(--mono);color:var(--ink-3)}
-.plans3{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:76px;align-items:start;margin:8px 0 104px}
+.plans3{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:76px;align-items:start;margin:8px 0 134px}
 .plan{position:relative;z-index:1;background:var(--sheet);border:1.5px solid var(--ink);border-radius:4px;overflow:hidden}
 .plan.rec{box-shadow:6px 6px 0 var(--f2)}
 /* Las flechas de herencia van por encima de las tarjetas, así cruzan la sombra del plan recomendado sin cortarse. */
@@ -821,7 +827,7 @@ svg.euml [data-node]{cursor:pointer}
 .pl-o{display:grid;gap:10px;padding:14px 18px 18px}
 .pl-o code{font:400 11.5px var(--mono);color:var(--ink-3)}
 .pl-o .btn{justify-content:center;font-family:var(--mono);font-weight:500}
-.plnote{position:absolute;right:0;bottom:-82px;width:300px;z-index:1;background:var(--sheet);border:1.5px solid var(--ink);padding:10px 26px 10px 14px;font-size:13.5px;line-height:1.5;color:var(--ink-2);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
+.plnote{position:absolute;right:0;bottom:-112px;width:300px;z-index:1;background:var(--sheet);border:1.5px solid var(--ink);padding:10px 26px 10px 14px;font-size:13.5px;line-height:1.5;color:var(--ink-2);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
 .plnote::after{content:"";position:absolute;right:0;top:0;width:14px;height:14px;background:linear-gradient(225deg,var(--paper) 50%,var(--ink) 50%,var(--ink) calc(50% + 1.5px),var(--f1) calc(50% + 1.5px))}
 @media (max-width:900px){.plans3{grid-template-columns:minmax(0,1fr);gap:28px;margin-bottom:40px}.plans3 .plinks{display:none}.plnote{position:static;width:auto}}
 
@@ -840,4 +846,285 @@ svg.euml [data-node]{cursor:pointer}
 
 /* En el sitio la barra superior es la del layout: el hero no repite su borde. */
 .screen[data-v="12"]{border-top:0}
-#herramienta svg.flow{height:100%}
+#tools svg.flow{height:100%}
+
+/* Producto (31 oct 2026): el diagrama de la demo en un marco de editor y debajo todo lo que sale de él. */
+.prod-win{margin:6px 0 0;border:1.5px solid var(--ink);border-radius:8px;background:var(--sheet);overflow:hidden;box-shadow:6px 6px 0 var(--f2)}
+.prod-win header{display:flex;align-items:center;gap:22px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line)}
+.pw-f{font:500 12.5px var(--mono);color:var(--ink)}
+.pw-t{display:flex;gap:18px;font:400 12px var(--mono);color:var(--ink-3)}
+.pw-open{margin-left:auto;padding:7px 14px;font-size:13px}
+.pw-dg{position:relative;display:block;padding:20px 24px;color:inherit;
+  background-color:var(--paper);--gl:color-mix(in srgb,var(--line) 70%,transparent);background-image:linear-gradient(var(--gl) 1px,transparent 1px),linear-gradient(90deg,var(--gl) 1px,transparent 1px);background-size:24px 24px;background-position:-1px -1px}
+.pw-dg > svg{display:block;width:100%;height:auto}
+.pw-hint{position:absolute;right:20px;bottom:16px;font:500 12px var(--mono);background:var(--ink);color:var(--paper);border-radius:4px;padding:6px 10px;opacity:0;translate:0 6px;transition:opacity .2s,translate .2s}
+.pw-dg:hover .pw-hint,.pw-dg:focus-visible .pw-hint{opacity:1;translate:0 0}
+.prod-win figcaption{display:flex;justify-content:space-between;gap:16px;font:400 12px var(--mono);color:var(--ink-3);padding:8px 16px;border-top:1px solid var(--line)}
+.prod-feats{list-style:none;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 40px}
+.prod-feats li{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:12px;align-content:start}
+.prod-feats li > .kn{grid-row:2/span 4}
+.prod-feats li > :not(.pf-art):not(.kn){grid-column:2}
+.prod-feats li > small{font:500 11.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.prod-feats li > b{font:700 21px/1.15 var(--cond);margin:4px 0 6px}
+.prod-feats li > p{margin:0 0 10px;color:var(--ink-2);font-size:15px;line-height:1.55;text-wrap:pretty}
+.prod-feats li > code{justify-self:start;font:400 12px var(--mono);color:var(--ink-2);border:1px dashed var(--ink-3);border-radius:4px;padding:3px 8px}
+@media (max-width:900px){.prod-win header{flex-wrap:wrap}.pw-t{display:none}.pw-dg{padding:12px}.prod-feats{grid-template-columns:minmax(0,1fr)}}
+/* Ejemplo visual de cada función: un recuadro de hoja de 150 px arriba del texto. */
+.prod-feats .pf-art{grid-column:1/-1;height:150px;margin-bottom:18px;border:1.5px solid var(--ink);border-radius:6px;background:var(--sheet);overflow:hidden;display:grid;place-items:center;padding:14px;color:var(--ink)}
+.pf-art .th{background:var(--paper);border:1px solid var(--line);border-radius:3px;padding:4px;display:grid;place-items:center;overflow:hidden;min-height:0}
+.pf-art .th > svg{width:100%;height:100%;max-height:100%}
+.pf-art .ln2{height:5px;border-radius:3px;background:var(--f2);margin:0}
+.pf-art .ln2.s{width:60%}
+/* editor */
+.pf-art .ed{width:100%;height:100%;display:grid;grid-template-columns:62px 1fr;gap:10px}
+.pf-art .ed-lib{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start;border-right:1px solid var(--line);padding-right:8px}
+.pf-art .ed-lib svg{width:22px;height:22px}
+.pf-art .ed-cv{display:flex;align-items:center;justify-content:center;gap:8px;background-color:var(--paper);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:12px 12px;border-radius:3px}
+.pf-art .nd{position:relative;display:grid;justify-items:center;gap:2px;font:600 10px var(--sans)}
+.pf-art .nd svg{width:32px;height:32px}
+.pf-art .ln{width:44px;height:10px}.pf-art .ln path{fill:none;stroke:var(--ink);stroke-width:1.4}.pf-art .ln path + path{fill:var(--ink);stroke:none}
+.pf-art .nd.sel{outline:1px dashed var(--ink);outline-offset:5px}
+.pf-art .nd.sel i{position:absolute;width:5px;height:5px;background:var(--sheet);border:1px solid var(--ink)}
+.pf-art .nd.sel i:nth-of-type(1){left:-8px;top:-8px}.pf-art .nd.sel i:nth-of-type(2){right:-8px;top:-8px}.pf-art .nd.sel i:nth-of-type(3){left:-8px;bottom:-8px}.pf-art .nd.sel i:nth-of-type(4){right:-8px;bottom:-8px}
+/* exportar */
+.pf-art .fl{display:flex;gap:12px}
+.pf-art .f{position:relative;width:52px;height:66px;border:1.5px solid var(--ink);border-radius:3px;background:var(--sheet);display:grid;place-items:end center;padding-bottom:7px}
+.pf-art .f i{position:absolute;right:-1.5px;top:-1.5px;width:14px;height:14px;border-left:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);background:var(--f1);border-bottom-left-radius:2px}
+.pf-art .f b{font:500 11px var(--mono)}
+.pf-art .f.todos{background:var(--ink);color:var(--paper)}.pf-art .f.todos i{border-color:var(--paper)}
+/* documentación */
+.pf-art .doc{width:170px;height:100%;border:1px solid var(--line);border-radius:3px;padding:8px 10px;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto auto;gap:4px;background:var(--sheet);box-shadow:3px 3px 0 var(--f2)}
+.pf-art .doc b{font:700 11px var(--cond)}
+.pf-art .doc small{font:500 8px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
+.pf-art .doc p{margin:0;font:400 8.5px var(--sans);color:var(--ink-2)}.pf-art .doc em{font:400 8px var(--mono);font-style:normal;color:var(--ink-3)}
+/* componentes */
+.pf-art .cmp{width:100%;height:100%;display:grid;grid-template-columns:1.25fr 1fr;gap:10px;align-items:center}
+.pf-art .cmp pre{margin:0;font:400 10px/1.6 var(--mono);color:var(--ink);white-space:pre-wrap}
+.pf-art .cmp .k{font-weight:600}.pf-art .cmp .s{color:var(--ink-3)}
+.pf-art .cmp .th{height:100%}
+/* especificación */
+.pf-art .spc{display:grid;grid-template-columns:auto auto;gap:14px;align-items:center}
+.pf-art .spc .si svg{width:54px;height:54px}
+.pf-art .spc > div{border:1.5px solid var(--ink);border-radius:3px;padding:8px 14px;display:grid;gap:1px;min-width:150px}
+.pf-art .spc small{font:400 10px var(--mono);color:var(--ink-3)}.pf-art .spc b{font:700 17px var(--cond)}
+.pf-art .spc p{margin:0;font:400 10.5px var(--mono);color:var(--ink-2)}.pf-art .spc p:first-of-type{border-top:1px solid var(--line);padding-top:4px;margin-top:4px}.pf-art .spc em{font-style:normal;color:var(--ink)}
+/* research */
+.pf-art .ppr{width:170px;height:100%;border:1px solid var(--line);border-radius:2px;padding:8px 12px;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto;gap:4px;background:var(--sheet);box-shadow:3px 3px 0 var(--f2)}
+.pf-art .ppr .th{filter:grayscale(1)}
+.pf-art .ppr small{font:italic 400 7.5px var(--sans);color:var(--ink-2);text-align:center}
+/* Íconos del catálogo a todo su recuadro, y miniaturas de alto fijo para que la hoja no se corte. */
+.pf-art svg.euml > svg.ic{width:100%;height:100%}
+.pf-art .doc .th,.pf-art .ppr .th{height:58px}
+.pf-art .doc{grid-template-rows:auto auto auto auto auto auto;align-content:start}
+.pf-art .ppr{grid-template-rows:repeat(7,auto);align-content:start}
+/* Exportar: cada archivo deja ver su contenido. */
+.pf-art .fl{gap:14px;align-items:end}
+.pf-art .f{width:66px;height:94px;display:grid;grid-template-rows:1fr auto auto;justify-items:center;padding:16px 6px 6px;gap:2px}
+.pf-art .f b{font:600 11px var(--mono)}
+.pf-art .f em{font:400 9px var(--mono);font-style:normal;color:var(--ink-3)}
+.pf-art .f.todos em{color:var(--f3)}
+.pf-art .fc{width:100%;min-height:0;display:grid;place-items:center;overflow:hidden}
+.pf-art .fc.json{place-items:start;font:400 6.5px/1.35 var(--mono);color:var(--paper);opacity:.85;white-space:nowrap}
+.pf-art .fc.px svg{width:30px;height:30px;image-rendering:pixelated}
+.pf-art .fc.px{background-image:linear-gradient(var(--f2) 1px,transparent 1px),linear-gradient(90deg,var(--f2) 1px,transparent 1px);background-size:4px 4px}
+.pf-art .fc.vec{position:relative}
+.pf-art .fc.vec svg{width:30px;height:30px}
+.pf-art .fc.vec u{position:absolute;width:4px;height:4px;border:1px solid var(--ink);background:var(--sheet)}
+.pf-art .fc.vec u:nth-of-type(1){left:14px;top:4px}.pf-art .fc.vec u:nth-of-type(2){right:14px;top:4px}.pf-art .fc.vec u:nth-of-type(3){left:14px;bottom:4px}.pf-art .fc.vec u:nth-of-type(4){right:14px;bottom:4px}
+.pf-art .fc.pg{display:grid;gap:3px;align-content:start;place-items:stretch;padding:0 2px}
+.pf-art .fc.pg s,.pf-art .ppr s{display:block;height:3px;border-radius:2px;background:var(--f2)}
+.pf-art .fc.pg s.h,.pf-art .ppr s.h{width:55%}
+.pf-art .fc.pg .fig{height:16px;border:1px solid var(--f3);border-radius:1px}
+/* Documentación: una página con índice y una pieza descrita. */
+.pf-art .doc{width:210px;height:auto;max-height:100%;grid-template-rows:none;display:grid;gap:3px;padding:9px 12px}
+.pf-art .doc > small{font:400 7.5px var(--mono);color:var(--ink-3);text-transform:none;letter-spacing:0;margin-top:-2px}
+.pf-art .doc .toc{margin:3px 0 2px;padding:0 0 0 12px;font:400 7.5px/1.45 var(--sans);color:var(--ink-3)}
+.pf-art .doc .toc .on{color:var(--ink);font-weight:600}
+.pf-art .doc .ent{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding-top:5px}
+.pf-art .doc .ei svg{width:18px;height:18px}
+.pf-art .doc strong{font:600 9px var(--sans)}
+.pf-art .doc .ent em{display:block;font:400 7px var(--mono);font-style:normal;color:var(--ink-3)}
+.pf-art .doc p{font:400 7.5px/1.4 var(--sans)}
+.pf-art .doc .cx{font:400 7px/1.5 var(--mono);color:var(--ink-3)}
+.pf-art .doc .cx span{color:var(--ink)}
+/* Componentes: cada pieza de la librería con su componente. */
+.pf-art .cmp{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch}
+.pf-art .cmp .c{display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:center;gap:6px;border:1px dashed var(--line);border-radius:4px;padding:8px 4px 6px;background:var(--paper)}
+.pf-art .cmp .c > svg{width:36px;height:36px}
+.pf-art .cmp .smp{width:60px;height:20px;overflow:visible}
+.pf-art .cmp .lg{grid-template-rows:auto auto auto 1fr auto;gap:2px}
+.pf-art .cmp .lg .smp{width:46px;height:14px}
+.pf-art .cmp code{font:400 8px var(--mono);color:var(--ink-2);white-space:nowrap}
+/* Research: paper en dos columnas, siempre en hoja blanca, con la figura exportada. */
+.pf-art .ppr{width:230px;height:auto;max-height:100%;display:block;padding:9px 12px;background:#fff;color:#262624;box-shadow:3px 3px 0 var(--f2);--f2:#dcdcd8}
+.pf-art .ppr > b{display:block;font:700 9px var(--cond);text-align:center}
+.pf-art .ppr .au{display:block;font:400 6.5px var(--sans);color:#8c8c87;text-align:center;margin:1px 0 6px}
+.pf-art .ppr .cols{display:grid;grid-template-columns:1fr 1.25fr;gap:8px}
+.pf-art .ppr .cols > div{display:grid;gap:3px;align-content:start}
+.pf-art .ppr figure{margin:0 0 3px}
+.pf-art .ppr figure > svg{display:block;width:100%;height:auto}
+.pf-art .ppr figcaption{font:italic 400 6px var(--sans);color:#5e5e5a;text-align:center;margin-top:2px}
+/* Los renglones del índice no heredan el estilo de las funciones. */
+.pf-art .doc .toc li{display:list-item;grid-template-columns:none;column-gap:0}
+.pf-art .doc{padding:8px 12px;gap:2px}
+.pf-art .cmp code{font-size:7px}
+/* 4: íconos como componentes, sin recuadros punteados. */
+.pf-art .cmp{display:grid;grid-template-columns:none;grid-template-rows:auto 1fr;gap:10px;width:100%;height:100%;align-items:start}
+.pf-art .cmp .use{justify-self:start;font:400 10.5px var(--mono);color:var(--ink-2)}
+.pf-art .cmp .use b{color:var(--ink)}
+.pf-art .icg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 6px;align-self:center}
+.pf-art .icg span{display:grid;justify-items:center;gap:3px}
+.pf-art .icg svg{width:28px;height:28px}
+.pf-art .icg code{font:400 8px var(--mono);color:var(--ink-3)}
+.pf-art .icg .on code{color:var(--ink);font-weight:600}
+/* 6: paper formal. Serif como en una publicación, texto justificado y columnas del mismo alto. */
+.pf-art .ppr{width:250px;height:auto;max-height:none;align-self:start;display:block;padding:10px 14px 8px;background:#fff;color:#262624;font-family:Georgia,'Times New Roman',serif;box-shadow:3px 3px 0 var(--f2);--f2:#d4d4cf}
+.pf-art .ppr .tt{display:block;font:700 9.5px/1.2 Georgia,'Times New Roman',serif;text-align:center}
+.pf-art .ppr .au{display:block;font:400 6.5px Georgia,serif;text-align:center;margin-top:2px}
+.pf-art .ppr .af{display:block;font:italic 400 6px Georgia,serif;text-align:center;color:#5e5e5a;margin-bottom:5px}
+.pf-art .ppr .abs{display:grid;gap:2px;padding:0 10px 5px;margin-bottom:5px;border-bottom:.5px solid #d4d4cf}
+.pf-art .ppr .abs em{font:italic 700 6px Georgia,serif}
+.pf-art .ppr s{display:block;height:2px;border-radius:1px;background:#d4d4cf}
+.pf-art .ppr s.h{width:62%}
+.pf-art .ppr .cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}
+.pf-art .ppr .cols > div{display:grid;gap:2.5px;align-content:start}
+.pf-art .ppr h6{margin:2px 0 1px;font:700 6.5px Georgia,serif}
+.pf-art .ppr figure{margin:0 0 3px;border-bottom:.5px solid #d4d4cf;padding-bottom:3px}
+.pf-art .ppr figure > svg{display:block;width:100%;height:auto}
+.pf-art .ppr figcaption{font:400 5.5px Georgia,serif;color:#262624;text-align:center;margin-top:2px}
+.prod-feats li:has([data-art="research"]) .pf-art{place-items:start center;padding-top:12px}
+/* La figura del paper siempre en claro, como impresa, también con la página en oscuro. */
+.pf-art .ppr svg.euml{--euml-paper:#f4f4f2;--euml-sheet:#ffffff;--euml-ink:#262624;--euml-ink-2:#5e5e5a;--euml-ink-3:#8c8c87;--euml-f1:#efefec;--euml-f2:#dcdcd8;--euml-f3:#bdbdb7;--euml-zone:#ebebe8;--euml-line:#d4d4cf;--euml-shadow:rgba(38,38,36,.11);--euml-soft:rgba(38,38,36,.07);--euml-grid:#e3e3df}
+/* Producto como editor (31 oct 2026): el lienzo con el diagrama y encima la interfaz real del editor, en paneles flotantes. */
+.ed-mock{position:relative;height:640px;box-shadow:6px 6px 0 var(--f2)}
+.ed-mock .pw-dg{position:absolute;inset:0;display:grid;place-items:center;padding:78px 268px 58px 228px}
+.ed-mock .pw-dg > svg{width:100%;height:100%;max-height:100%}
+.ed-mock .ui{width:17px;height:17px;flex:none}
+.ed-mock .em-top{position:absolute;left:14px;right:14px;top:14px;display:flex;align-items:center;gap:12px;pointer-events:none}
+.em-pill{display:flex;align-items:center;gap:6px;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:6px 10px;box-shadow:0 2px 8px -4px rgba(0,0,0,.18)}
+.em-file{gap:10px}
+.em-logo{display:flex;align-items:center;gap:6px}
+.em-logo b{font:700 15px var(--cond)}.em-logo b span{color:var(--ink-3);font-weight:600}
+.em-t{font:600 12.5px var(--sans);max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.em-tools{margin:0 auto;gap:2px;padding:5px 8px}
+.em-tools > span{display:grid;place-items:center;width:32px;height:30px;border-radius:7px;color:var(--ink-2)}
+.em-tools .on{background:var(--ink);color:var(--paper)}
+.em-tools i{width:1px;height:20px;background:var(--line);margin:0 4px}
+.em-act{display:flex;gap:8px}
+.em-btn{display:flex;align-items:center;gap:6px;font:600 12.5px var(--sans);border:1px solid var(--line);background:var(--sheet);border-radius:9px;padding:8px 12px}
+.em-btn.dk{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.em-lib,.em-props{position:absolute;top:66px;background:var(--sheet);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 18px -8px rgba(0,0,0,.22);padding:12px;display:grid;gap:8px;align-content:start;pointer-events:none}
+.em-lib{left:14px;width:200px}
+.em-lib header{display:flex;justify-content:space-between;align-items:center;font:600 13px var(--sans)}
+.em-search{display:flex;align-items:center;gap:6px;font:400 11.5px var(--sans);color:var(--ink-3);background:var(--paper);border-radius:8px;padding:7px 8px}
+.em-search .ui{width:14px;height:14px}
+.em-lib small{display:flex;justify-content:space-between;font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-top:2px}
+.em-lib small em{font-style:normal}
+.em-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 4px}
+.em-grid span{display:grid;justify-items:center;gap:3px;text-align:center}
+.em-grid svg{width:26px;height:26px}
+.em-grid em{font:400 9.5px/1.2 var(--sans);font-style:normal;color:var(--ink-2)}
+.em-foot{margin:auto 0 0;font:400 10px var(--sans);color:var(--ink-3);border-top:1px solid var(--line);padding-top:8px}
+.em-props{right:14px;width:240px}
+.em-tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--paper);border-radius:8px;padding:3px;font:500 11.5px var(--sans);text-align:center;color:var(--ink-2)}
+.em-tabs span{padding:5px 0;border-radius:6px}.em-tabs .on{background:var(--sheet);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.em-card{display:flex;align-items:center;gap:10px;background:var(--paper);border-radius:8px;padding:9px 10px}
+.em-card svg{width:30px;height:30px}
+.em-card b{display:block;font:600 13px var(--sans)}.em-card small{font:400 10.5px var(--mono);color:var(--ink-3)}
+.em-props label{font:500 10.5px var(--sans);color:var(--ink-2);margin-bottom:-4px}
+.em-in{font:400 12px var(--sans);border:1px solid var(--line);border-radius:7px;padding:7px 9px}
+.em-pres{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.em-pres span{display:grid;place-items:center;height:34px;border:1px solid var(--line);border-radius:7px}
+.em-pres .on{border:1.5px solid var(--ink)}
+.em-pres svg{width:20px;height:20px}
+.em-pres i{width:22px;height:13px;border:1.2px solid var(--ink-3);border-radius:2px}
+.em-zoom{position:absolute;left:14px;bottom:14px;display:flex;gap:8px;pointer-events:none}
+.em-zoom span{display:flex;align-items:center;gap:10px;background:var(--sheet);border:1px solid var(--line);border-radius:9px;padding:6px 10px;font:500 11.5px var(--sans)}
+.em-zoom .ui{width:15px;height:15px}
+/* Recuadro de selección del editor sobre el nodo elegido (lo coloca producto() en landing.js). */
+.ed-mock .pw-dg .ed-sel rect.fr{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 3}
+.ed-mock .pw-dg .ed-sel rect.hn{fill:var(--sheet);stroke:var(--ink);stroke-width:1.2}
+/* Acceso a la demo como el aviso del editor real: abajo al centro, oscuro. */
+.em-toast{position:absolute;left:50%;bottom:16px;translate:-50% 0;display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--paper);border-radius:10px;padding:8px 8px 8px 16px;font:400 13px var(--sans);text-decoration:none;box-shadow:0 6px 18px -8px rgba(0,0,0,.4);white-space:nowrap}
+.em-toast b{font-weight:600;background:var(--paper);color:var(--ink);border-radius:7px;padding:6px 12px;transition:background .15s}
+.em-toast:hover b{background:var(--f1)}
+@media (max-width:1000px){.em-lib,.em-props,.em-tools,.em-act{display:none}.ed-mock{height:auto}.ed-mock .pw-dg{position:relative;padding:64px 12px 52px}}
+/* Íconos de la notación dentro de la interfaz: el dibujo llena su recuadro (no aplica a los nodos del diagrama). */
+.em-lib svg.euml > svg.ic,.em-props svg.euml > svg.ic{width:100%;height:100%}
+/* El aviso de la demo sube y baja sin parar, lento, y su botón late al mismo ritmo para invitar al clic. */
+@keyframes em-hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes em-ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--paper) 55%,transparent)}70%,100%{box-shadow:0 0 0 8px transparent}}
+.em-toast{animation:em-hop 2.8s ease-in-out infinite}
+.em-toast b{animation:em-ring 2.8s ease-out infinite}
+@media (prefers-reduced-motion:reduce){.em-toast,.em-toast b{animation:none}}
+/* Storyboard (31 oct 2026): cuadros más altos con rótulo de lámina y conectores entre ellos, como en contexto. */
+.prod-feats{position:relative;column-gap:56px}
+.prod-feats .pf-art{position:relative;height:184px}
+.pf-art .sb-tag{position:absolute;left:10px;top:8px;font:500 9.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);background:var(--sheet);padding:0 4px}
+.sb-links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.sb-links .sl{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-dasharray:6 4}
+.sb-links .sh{fill:var(--ink)}
+.sb-links .st{font:400 10.5px var(--mono);fill:var(--ink-3);text-anchor:middle}
+/* 3: documentación de código. */
+.pf-art .dz{width:100%;height:100%;margin-top:14px;display:grid;grid-template-columns:96px 1fr;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--sheet)}
+.pf-art .dz nav{display:grid;align-content:start;gap:3px;padding:8px;background:var(--paper);border-right:1px solid var(--line);font:400 9px var(--sans);color:var(--ink-2)}
+.pf-art .dz nav small{font:500 8px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin-bottom:2px}
+.pf-art .dz nav .on{color:var(--ink);font-weight:600}
+.pf-art .dz nav .sub{padding-left:8px;border-left:1px solid var(--line);margin-left:2px;font-size:8.5px}
+.pf-art .dz nav .cur{border-left-color:var(--ink);color:var(--ink)}
+.pf-art .dz article{padding:8px 10px;display:grid;gap:4px;align-content:start;min-width:0}
+.pf-art .dz .bc{font:400 8px var(--mono);color:var(--ink-3)}
+.pf-art .dz h5{display:flex;align-items:center;gap:5px;margin:0;font:700 12px var(--cond)}
+.pf-art .dz h5 svg{width:16px;height:16px}
+.pf-art .dz h5 code{font:400 8px var(--mono);color:var(--ink-3);border:1px solid var(--line);border-radius:3px;padding:1px 4px}
+.pf-art .dz p{margin:0;font:400 8.5px/1.4 var(--sans);color:var(--ink-2)}
+.pf-art .dz table{border-collapse:collapse;font:400 8px var(--mono);width:100%}
+.pf-art .dz th{text-align:left;font-weight:500;color:var(--ink-3);border-bottom:1px solid var(--line);padding:2px 4px}
+.pf-art .dz td{padding:2px 4px;border-bottom:1px solid var(--f1);color:var(--ink)}
+.pf-art .dz td:first-child{color:var(--ink-2)}
+/* 5: diagrama de perfil UML, con las cajas de clase del estilo eUML. */
+.pf-art .spc2{display:flex;align-items:center;gap:6px;margin-top:10px}
+.pf-art .spc2 .cl{border:1.5px solid var(--ink);border-radius:3px;background:var(--sheet);min-width:118px;box-shadow:3px 3px 0 var(--f2)}
+.pf-art .spc2 header{position:relative;display:grid;justify-items:center;padding:7px 12px 6px;border-bottom:1.5px solid var(--ink)}
+.pf-art .spc2 header small{font:400 9px var(--mono);color:var(--ink-3)}
+.pf-art .spc2 header b{font:700 14px var(--cond)}
+.pf-art .spc2 .si{position:absolute;right:4px;top:4px}
+.pf-art .spc2 .si svg{width:18px;height:18px}
+.pf-art .spc2 ul{list-style:none;margin:0;padding:6px 10px;font:400 9.5px/1.6 var(--mono);color:var(--ink-2)}
+.pf-art .spc2 .mt ul{text-align:center;color:var(--ink-3)}
+.pf-art .spc2 .ext{width:62px;height:18px;flex:none}
+.pf-art .spc2 .ext path{fill:none;stroke:var(--ink);stroke-width:1.5}
+.pf-art .spc2 .ext .hd{fill:var(--ink)}
+.prod-feats li:has([data-art="research"]) .pf-art{place-items:center;padding:10px}
+@media (max-width:900px){.sb-links{display:none}}
+/* El contenido de cada cuadro empieza bajo su rótulo; las listas internas no heredan el estilo de las funciones. */
+.prod-feats .pf-art{padding-top:30px}
+.pf-art li{display:list-item;grid-template-columns:none;column-gap:0}
+.pf-art .dz{margin-top:0}
+.pf-art .spc2{margin-top:0}
+.prod-feats li:has([data-art="research"]) .pf-art{place-items:start center;padding-top:30px}
+/* 6: fragmento legible de un artículo, en hoja blanca y con serifa; se desvanece abajo porque la página continúa. */
+.prod-feats li:has([data-art="research"]) .pf-art{place-items:start center;padding:30px 14px 0}
+.pf-art .ppr3{width:100%;max-width:330px;height:100%;background:#fff;color:#262624;font-family:Georgia,'Times New Roman',serif;padding:10px 16px 0;box-shadow:0 0 0 1px #d4d4cf;overflow:hidden;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.pf-art .ppr3 .tt{display:block;font:700 10.5px/1.2 Georgia,serif;text-align:center}
+.pf-art .ppr3 .au{display:block;font:400 7.5px Georgia,serif;text-align:center;margin-top:2px}
+.pf-art .ppr3 .af{display:block;font:italic 400 6.5px Georgia,serif;text-align:center;color:#5e5e5a;margin:1px 0 5px}
+.pf-art .ppr3 sup{font-size:4.5px}
+.pf-art .ppr3 p{margin:0;font:400 6.6px/1.35 Georgia,serif;text-align:justify;hyphens:auto;color:#262624}
+.pf-art .ppr3 .abs{padding:0 14px 5px;margin-bottom:5px;border-bottom:.5px solid #bdbdb7}
+.pf-art .ppr3 .abs b{font-style:italic}
+.pf-art .ppr3 .cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pf-art .ppr3 h6{margin:0 0 2px;font:700 7.2px Georgia,serif}
+.pf-art .ppr3 figure{margin:0 0 3px}
+.pf-art .ppr3 figure > svg{display:block;width:100%;height:auto}
+.pf-art .ppr3 figcaption{font:400 6px Georgia,serif;margin-top:2px}
+.pf-art .ppr3 svg.euml{--euml-paper:#f4f4f2;--euml-sheet:#ffffff;--euml-ink:#262624;--euml-ink-2:#5e5e5a;--euml-ink-3:#8c8c87;--euml-f1:#efefec;--euml-f2:#dcdcd8;--euml-f3:#bdbdb7;--euml-zone:#ebebe8;--euml-line:#d4d4cf;--euml-shadow:rgba(38,38,36,.11);--euml-soft:rgba(38,38,36,.07);--euml-grid:#e3e3df}
+.pf-art .ppr3 .cols p{text-align:left}
+/* Cuadrícula a la escala del editor real: 20 unidades por el zoom del diagrama (unos 0.53), es decir 11 px. */
+.ed-mock .pw-dg{background-size:11px 11px}
+/* 6: en claro el cuadro va en gris papel para que la hoja blanca se distinga; el rótulo sin fondo propio. */
+.prod-feats li:has([data-art="research"]) .pf-art{background:var(--paper)}
+.prod-feats li:has([data-art="research"]) .sb-tag{background:none}
+/* Texto solo para lectores de pantalla y buscadores. */
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.sec-head .more{color:var(--ink);font-weight:500;text-underline-offset:3px;white-space:nowrap}

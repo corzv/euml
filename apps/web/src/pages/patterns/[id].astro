@@ -31,9 +31,10 @@ const SECTIONS = [
   ['d-prob', 'Problema'], ['d-sol', 'Solución'], ['d-when', 'Cuándo usarlo'], ['d-comp', 'Componentes'],
   ['d-flow', 'Flujo'], ['d-src', 'Notación eUML'], ['d-rel', 'Relacionados'],
 ];
+import { breadcrumbs, techArticle } from '../../lib/seo';
 ---
 
-<Base title={`${p.title} | Patrones eUML`} description={t.summary} full>
+<Base title={`${p.title} | Patrones eUML`} description={t.summary} full markdown={`/patterns/${p.id}.md`} jsonLd={[techArticle(p.title, t.summary, `/patterns/${p.id}`), breadcrumbs([['Patrones', '/patterns'], [p.title, `/patterns/${p.id}`]])]}>
   <div class="doc2">
     <nav class="doc-nav" aria-label="Patrones">
       <div>
@@ -41,13 +42,13 @@ const SECTIONS = [
           <Ui name="search" />
           <input id="nav-q" type="search" placeholder="Buscar patrón" aria-label="Buscar patrón" />
         </label>
-        <a class="dn back" href="/patrones"><Ui name="chevron-left" />Todos los patrones</a>
+        <a class="dn back" href="/patterns"><Ui name="chevron-left" />Todos los patrones</a>
         {categories.map((c) => (
           <div class="ngroup">
             <h6>{categoryLabel(c)}</h6>
             {all.filter((x) => x.category === c).map((x) => (
               <>
-                <a class="dn" href={`/patrones/${x.id}`} aria-current={x.id === p.id ? 'page' : undefined} data-q={`${x.title} ${x.category} ${x.text.summary}`.toLowerCase()}>{x.title}</a>
+                <a class="dn" href={`/patterns/${x.id}`} aria-current={x.id === p.id ? 'page' : undefined} data-q={`${x.title} ${x.category} ${x.text.summary}`.toLowerCase()}>{x.title}</a>
                 {x.id === p.id && (
                   <div class="ntoc">{SECTIONS.map(([id, label]) => <a class="tl2" href={`#${id}`}>{label}</a>)}</div>
                 )}
@@ -61,8 +62,8 @@ const SECTIONS = [
 
     <main class="doc-main">
       <div class="crumbs">
-        <a href="/patrones">Patrones</a><Ui name="chevron-right" />
-        <a href={`/patrones?cat=${encodeURIComponent(p.category)}`}>{categoryLabel(p.category)}</a><Ui name="chevron-right" />
+        <a href="/patterns">Patrones</a><Ui name="chevron-right" />
+        <a href={`/patterns?cat=${encodeURIComponent(p.category)}`}>{categoryLabel(p.category)}</a><Ui name="chevron-right" />
         <span>{p.id.toUpperCase()}</span>
       </div>
       <h1>{p.title}</h1>
@@ -89,7 +90,7 @@ const SECTIONS = [
         <div class="amenu" id="amenu" hidden>
           <button class="mi" type="button" data-copy="md"><Ui name="markdown" />Copiar como Markdown<small>La página completa, lista para pegar en Claude, ChatGPT o Cursor.</small></button>
           <button class="mi" type="button" data-copy="src"><Ui name="code" />Copiar notación eUML<small>Solo la fuente del diagrama.</small></button>
-          <a class="mi" href={`/patrones/${p.id}.md`}><Ui name="eye" />Abrir el Markdown<small>Un link directo para dárselo a un asistente.</small></a>
+          <a class="mi" href={`/patterns/${p.id}.md`}><Ui name="eye" />Abrir el Markdown<small>Un link directo para dárselo a un asistente.</small></a>
         </div>
       </div>
 
@@ -145,7 +146,7 @@ const SECTIONS = [
             <h2 id="d-rel">Relacionados</h2>
             <div class="rel">
               {related.map((r) => (
-                <a class="relb" href={`/patrones/${r.id}`}>
+                <a class="relb" href={`/patterns/${r.id}`}>
                   <span class="th"><Diagram doc={r.doc} hideLabels hideStereotypes embedStyles={false} /></span>
                   <span><small>{r.id.toUpperCase()} {categoryLabel(r.category)}</small><b>{r.title}</b></span>
                 </a>
@@ -156,8 +157,8 @@ const SECTIONS = [
       </article>
 
       <nav class="pager" aria-label="Paginación">
-        <a class="pg" href={`/patrones/${prev.id}`} data-prev><small><Ui name="chevron-left" />Anterior</small><b>{prev.title}</b></a>
-        <a class="pg next" href={`/patrones/${next.id}`} data-next><small>Siguiente<Ui name="chevron-right" /></small><b>{next.title}</b></a>
+        <a class="pg" href={`/patterns/${prev.id}`} data-prev><small><Ui name="chevron-left" />Anterior</small><b>{prev.title}</b></a>
+        <a class="pg next" href={`/patterns/${next.id}`} data-next><small>Siguiente<Ui name="chevron-right" /></small><b>{next.title}</b></a>
       </nav>
     </main>
 

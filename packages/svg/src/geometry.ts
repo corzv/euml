@@ -403,14 +403,19 @@ export function contentBounds(doc: EumlDocument, view: View) {
   return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
 }
 
-/** Límites de todo lo dibujado, con margen; si hay leyenda, va abajo a la derecha. */
-export function bounds(doc: EumlDocument, view: View, opts: { legend?: boolean; pad?: number } = {}) {
+/** Límites de todo lo dibujado, con margen; si hay leyenda, va abajo a la derecha o en `legendAt` (esquina superior izquierda). */
+export function bounds(doc: EumlDocument, view: View, opts: { legend?: boolean; legendAt?: { x: number; y: number }; pad?: number } = {}) {
   const pad = opts.pad ?? 32;
   const c = contentBounds(doc, view);
   if (!c.w && !c.h) return { x: 0, y: 0, w: 400, h: 300 };
   let { w, h } = c;
   if (opts.legend) {
     const n = legendItems(doc, view).length;
+    if (n && opts.legendAt) {
+      const { x, y } = opts.legendAt, x0 = Math.min(c.x, x), y0 = Math.min(c.y, y);
+      const x1 = Math.max(c.x + c.w, x + LEGEND_WIDTH), y1 = Math.max(c.y + c.h, y + legendHeight(n));
+      return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + pad * 2, h: y1 - y0 + pad * 2 };
+    }
     if (n) { h += 24 + legendHeight(n); w = Math.max(w, LEGEND_WIDTH); }
   }
   return { x: c.x - pad, y: c.y - pad, w: w + pad * 2, h: h + pad * 2 };
