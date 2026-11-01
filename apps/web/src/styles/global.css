@@ -27,8 +27,6 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .top.full .wrap { max-width: none; padding-inline: 24px; }
 .brand { display: flex; align-items: center; gap: 9px; text-decoration: none; font: 700 19px/1 var(--cond); letter-spacing: .01em; }
 .brand .wm > span { color: var(--ink-3); }
-.top[data-wm="scroll"] .wm { opacity: 0; translate: -6px 0; transition: opacity .25s ease, translate .25s ease; }
-.top[data-wm="scroll"].named .wm { opacity: 1; translate: 0 0; }
 .top nav { display: flex; gap: 22px; margin-left: auto; font-size: 13.5px; align-items: center; }
 .top nav a:not(.btn) { position: relative; text-decoration: none; color: var(--ink-2); transition: color .15s; }
 .top nav a:not(.btn):hover, .top nav a[aria-current="page"] { color: var(--ink); }

@@ -9,11 +9,9 @@ export const UML_ICONS: Record<string, readonly SvgNode[]> = {
     h('path', { d: 'M10 23H54M10 38H54' }),
     h('path', { d: 'M23 17H41M17 30.5H37M17 45.5H33' }),
   ],
+  // Interfaz: solo la bola (la notación de interfaz ofrecida de UML), sin la caja.
   'uml-interface': [
-    h('path', { d: 'M32 22V31' }),
-    h('circle', { class: 'a', cx: 32, cy: 15, r: 7 }),
-    h('rect', { class: 'w', x: 11, y: 31, width: 42, height: 22, rx: 3 }),
-    h('path', { d: 'M11 40H53M18 46.5H38' }),
+    h('circle', { class: 'a', cx: 32, cy: 32, r: 17 }),
   ],
   'uml-enumeration': [
     h('rect', { class: 'a', x: 12, y: 9, width: 40, height: 46, rx: 3 }),

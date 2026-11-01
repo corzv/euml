@@ -10,7 +10,7 @@ import raw from '../landing/body.html?raw';
 import { EXAMPLES, patternById } from '@euml/patterns';
 import { paint, stringify, iconSvg as symIconNode } from '@euml/svg';
 import { iconSvg as uiIcon } from '@euml/icons';
-import logoRaw from '../components/logo-bot.svg?raw';
+import logoRaw from '../components/logo-grid.svg?raw';
 
 const facts = [
   [SYMBOLS.filter((s) => s.origin !== 'uml' || s.stereotype === 'actor' || s.stereotype === 'package').length, 'símbolos'],
@@ -59,7 +59,7 @@ const body = raw
   .replace('__PAPER_DG__', stringify(paint(patternById('p-01')!.doc, { theme: 'light', title: 'Figura: agente con tools' })));
 ---
 
-<Base title="eUML, UML para sistemas por capas y arquitecturas de IA" wordmark="scroll" jsonLd={[website(), editorApp(editor)]}>
+<Base title="eUML, UML para sistemas por capas y arquitecturas de IA" jsonLd={[website(), editorApp(editor)]}>
   <main class="lp">
     <Fragment set:html={body} />
   </main>

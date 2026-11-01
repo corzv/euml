@@ -12,14 +12,12 @@ interface Props {
   description?: string;
   /** Encabezado a todo el ancho (páginas de documentación en tres columnas). */
   full?: boolean;
-  /** 'scroll': el nombre de la barra aparece cuando el título del hero sale de pantalla (landing). */
-  wordmark?: 'always' | 'scroll';
   /** Datos estructurados (schema.org) de la página. */
   jsonLd?: JsonLd[];
   /** Versión Markdown de la página, para asistentes de IA. */
   markdown?: string;
 }
-const { title, description = 'Notación visual que extiende UML para sistemas por capas y arquitecturas de IA.', full = false, wordmark = 'always', jsonLd = [], markdown } = Astro.props;
+const { title, description = 'Notación visual que extiende UML para sistemas por capas y arquitecturas de IA.', full = false, jsonLd = [], markdown } = Astro.props;
 // URL canónica sin barra final (salvo la portada) y siempre con el dominio público.
 const path = Astro.url.pathname;
 const canonical = new URL(path === '/' ? '/' : path.replace(/\/$/, ''), Astro.site ?? 'https://euml.dev').href;
@@ -35,7 +33,7 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="icon" href="/favicon.svg?v=161" type="image/svg+xml" sizes="any" />
+    <link rel="icon" href="/favicon.svg?v=166" type="image/svg+xml" sizes="any" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -59,7 +57,7 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
     </script>
   </head>
   <body>
-    <header class:list={['top', { full }]} data-wm={wordmark}>
+    <header class:list={['top', { full }]}>
       <div class="wrap">
         <a class="brand" href="/" aria-label="eUML, inicio"><Logo /><span class="wm"><span>e</span>UML</span></a>
         <nav aria-label="Principal">
@@ -78,13 +76,7 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
     <script>
       // Barra de vidrio: después del primer scroll se vuelve acrílica.
       const bar = document.querySelector<HTMLElement>('header.top');
-      // En la landing el nombre ya está en grande en el hero: la barra lo muestra solo cuando ese título sale de pantalla.
-      const glass = () => {
-        bar?.classList.toggle('glass', scrollY > 8);
-        if (bar?.dataset.wm !== 'scroll') return;
-        const t = document.querySelector('.hero .title');
-        bar.classList.toggle('named', !!t && t.getBoundingClientRect().bottom < bar.offsetHeight);
-      };
+      const glass = () => bar?.classList.toggle('glass', scrollY > 8);
       addEventListener('scroll', glass, { passive: true });
       glass();
     </script>

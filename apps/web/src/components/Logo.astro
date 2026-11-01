@@ -1,7 +1,7 @@
 ---
-// Ícono de la marca dentro de la página: el nodo que piensa (ficha 159 de showcase/logo-iso.html), versión de barra.
-// Trae sus propios estilos (clase lgb) con colores para tema claro y oscuro, parpadeo y antena que se balancea.
-import raw from './logo-bot.svg?raw';
+// Ícono de la marca dentro de la página. En prueba: la retícula (ficha 166 de showcase/logo-fichas.html); el nodo que piensa (ficha 159) sigue en logo-bot.svg.
+// Toma los colores del tema del sitio (--ink y --sheet).
+import raw from './logo-grid.svg?raw';
 
 interface Props {
   size?: number;
@@ -12,7 +12,7 @@ const svg = raw
   .replace(/<title>[\s\S]*?<\/title>/, '')
   .replace(/ width="[\d.]+" height="[\d.]+"/, ` width="${size}" height="${size}"`)
   .replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true"')
-  .replace('class="lgb"', 'class="logo lgb"');
+  .replace('class="lgg"', 'class="logo lgg"');
 ---
 
 <Fragment set:html={svg} />

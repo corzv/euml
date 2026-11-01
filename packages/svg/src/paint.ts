@@ -1,6 +1,6 @@
 // Pintar: convierte un documento eUML en un árbol SVG (datos puros). Es el único lugar donde
 // se decide cómo se ve un diagrama; texto, DOM y React solo traducen este árbol.
-import { connectorOf, mainView, symbolOf, ZONES, type ConnectorType, type Element, type EumlDocument, type View, type Zone } from '@euml/core';
+import { connectorOf, layerOrder, mainView, symbolOf, ZONES, type ConnectorType, type Element, type EumlDocument, type View, type Zone } from '@euml/core';
 import { ICONS } from './icons.generated';
 import { UML_ICONS } from './icons.uml';
 import { DIAGRAM_CSS } from './styles';
@@ -202,7 +202,12 @@ function boxBody(el: Element, b: NonNullable<ReturnType<typeof boxLayout>>): Chi
     b.glyph && boxGlyph(b.glyph, el, -x0 - 24, y0 + 8),
     b.dividers.map((y) => h('path', { class: 'cdiv', d: `M${x0} ${y0 + y}H${-x0}` })),
     b.head.map((r) => h('text', { class: r.cls === 'cnm' ? nameCls : r.cls, y: y0 + r.y }, r.text)),
-    b.rows.map((r) => h('text', { class: r.cls, x: x0 + 10, y: y0 + r.y }, r.text)),
+    // La visibilidad (+ - # ~) va en su propio tramo para poder cambiarla con un clic en el lienzo.
+    b.rows.map((r) => {
+      const vis = r.ref && r.text && '+-#~'.includes(r.text[0]!) ? r.text[0]! : null;
+      return h('text', { class: r.cls, x: x0 + 10, y: y0 + r.y, 'data-member': r.ref },
+        vis ? [h('tspan', { class: 'cvis', 'data-vis': r.ref }, vis), r.text.slice(1)] : r.text);
+    }),
   );
 }
 
@@ -333,12 +338,52 @@ export interface PaintOptions {
   overlay?: readonly Child[];
 }
 
+/**
+ * Interfaz dibujada como bola (presentación de ícono): quien la realiza llega con una línea simple, sin punta, hasta la bola;
+ * quien la usa (dependencia o asociación) termina en un enchufe que la rodea. Es la notación de bola y enchufe de UML.
+ * Devuelve null si el conector no llega a una interfaz con forma de bola.
+ */
+const PROVIDES: readonly ConnectorType[] = ['realization', 'generalization'];
+const REQUIRES: readonly ConnectorType[] = ['dependency', 'navigation', 'association'];
+function lollipopEdge(r: Route, doc: EumlDocument, view: View, sockets: Child[]): Child[] | null {
+  const type = r.connector.type;
+  const provides = PROVIDES.includes(type), requires = REQUIRES.includes(type);
+  if (!provides && !requires) return null;
+  const el = doc.model.elements[r.connector.to], pos = view.nodes[r.connector.to];
+  if (!el || !pos || el.stereotype !== 'interface' || boxLayout(el, pos.presentation)) return null;
+  const R = ((pos.size ?? NODE_SIZE) * 17) / 64, S = R + 5;
+  const pts = r.points.map((p) => [...p] as Point);
+  const n = pts.length, a = pts[n - 2]!, b = pts[n - 1]!;
+  // El último tramo se alinea con el centro de la bola y termina en su borde (o en el enchufe), entre por donde entre.
+  // Si llega por abajo cruza el nombre, que lleva un halo del color del fondo para que la línea pase por detrás.
+  // En trazo automático el tramo es horizontal o vertical y se alinea con el centro; en trazo directo apunta al centro.
+  const stop = requires ? S : R;
+  if (a[1] === b[1]) { a[1] = pos.y; b[1] = pos.y; } else if (a[0] === b[0]) { a[0] = pos.x; b[0] = pos.x; }
+  const len = Math.hypot(pos.x - a[0], pos.y - a[1]) || 1;
+  const ux = (pos.x - a[0]) / len, uy = (pos.y - a[1]) / len;
+  b[0] = +(pos.x - ux * stop).toFixed(2); b[1] = +(pos.y - uy * stop).toFixed(2);
+  const line = h('path', { class: 'e', d: pathD(pts) });
+  if (!requires) return [line];
+  // Enchufe: media vuelta alrededor de la bola, abierta hacia ella y curvada hacia donde llega la línea.
+  // Arco de 140 grados (no media vuelta completa) para que varios enchufes alrededor de la misma bola se distingan.
+  const t = Math.atan2(-uy, -ux), k = (70 * Math.PI) / 180;
+  const at = (ang: number) => `${+(pos.x + S * Math.cos(ang)).toFixed(2)} ${+(pos.y + S * Math.sin(ang)).toFixed(2)}`;
+  const socket = h('path', { class: 'e', d: `M${at(t + k)}A${+S.toFixed(2)} ${+S.toFixed(2)} 0 0 0 ${at(t - k)}` });
+  // El enchufe se dibuja por encima de los nodos (la sombra del ícono lo taparía si llega por abajo); la línea, por debajo.
+  sockets.push(hk(`k:${r.id}`, 'g', { 'data-socket': r.id }, socket));
+  return [line];
+}
+
 export function paint(doc: EumlDocument, opts: PaintOptions = {}): SvgNode {
   const view = resolveView(opts.view ?? mainView(doc));
   const { selected, legend } = opts;
   const vb = opts.viewBox ?? bounds(doc, view, { legend, legendAt: opts.legendAt });
   const { elements, zones } = doc.model;
-  const rs = routes(doc, view);
+  // Capas: el orden manual de la vista (si hay) dentro de cada grupo; las zonas siempre atrás y los nodos al frente.
+  const edgeRank = new Map(layerOrder(Object.keys(doc.model.connectors), view.order?.edges).map((id, i) => [id, i]));
+  const rs = routes(doc, view).sort((a, b) => (edgeRank.get(a.id) ?? 0) - (edgeRank.get(b.id) ?? 0));
+  const sockets: Child[] = [];
+  const nodeOrder = layerOrder(Object.keys(view.nodes), view.order?.nodes).map((id) => [id, view.nodes[id]!] as const);
   const lit = opts.highlight ? new Set(opts.highlight) : null;
   const items = legend ? legendItems(doc, view) : [];
   const content = legend && items.length ? contentBounds(doc, view) : null;
@@ -357,11 +402,11 @@ export function paint(doc: EumlDocument, opts: PaintOptions = {}): SvgNode {
     'data-theme': opts.theme,
   },
     opts.embedStyles !== false && hk('style', 'style', null, DIAGRAM_CSS),
-    Object.entries(view.zones).map(([id, r]) => zones[id] && zoneShape(id, zones[id], r, !!selected?.has(id))),
+    layerOrder(Object.keys(view.zones), view.order?.zones).map((id) => zones[id] && zoneShape(id, zones[id], view.zones[id]!, !!selected?.has(id))),
     view.kind === 'sequence' && sequenceDecor(doc, view),
     rs.map((r) => selected?.has(r.id) && hk(`s:${r.id}`, 'path', { class: 'esel', d: pathD(r.points) })),
     rs.map((r) => hk(`e:${r.id}`, 'g', { 'data-edge': r.id, 'data-type': r.connector.type, class: edgeOn(r) ? 'on' : undefined },
-      edgePath(r.connector.type, r.points),
+      lollipopEdge(r, doc, view, sockets) ?? edgePath(r.connector.type, r.points),
       r.junction && h('circle', { class: 'hd', cx: r.junction[0], cy: r.junction[1], r: 3.4 }),
       opts.interactive && h('path', { class: 'hit', d: pathD(r.points) }),
     )),
@@ -373,9 +418,10 @@ export function paint(doc: EumlDocument, opts: PaintOptions = {}): SvgNode {
       r.connector.fromEnd && endLabel(r.connector.fromEnd, r.points[0]!, r.points[1]!),
       r.connector.toEnd && endLabel(r.connector.toEnd, r.points[r.points.length - 1]!, r.points[r.points.length - 2]!),
     )),
-    Object.entries(view.nodes).map(([id, pos]) => elements[id]?.loop &&
+    nodeOrder.map(([id, pos]) => elements[id]?.loop &&
       hk(`loop:${id}`, 'g', { 'data-edge-loop': id, class: lit?.has(id) ? 'on' : undefined }, h('g', { 'data-loop': 'true' }, loopArc(pos.x, pos.y, (pos.size ?? NODE_SIZE) / 2)))),
-    Object.entries(view.nodes).map(([id, pos]) => elements[id] && nodeShape(id, elements[id], pos, !!selected?.has(id), !!lit?.has(id))),
+    nodeOrder.map(([id, pos]) => elements[id] && nodeShape(id, elements[id], pos, !!selected?.has(id), !!lit?.has(id))),
+    sockets,
     content && (opts.legendAt
       ? legendBox(opts.legendAt.x, opts.legendAt.y, items)
       : legendBox(content.x + Math.max(content.w, LEGEND_WIDTH) - LEGEND_WIDTH, content.y + content.h + 24, items)),

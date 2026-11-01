@@ -1,16 +1,17 @@
 // Editor eUML con interfaz estilo Excalidraw: islas flotantes sobre el lienzo (doc/decisiones.md, sección 7).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CONNECTORS, encodeDocument, parseDocument, toNotation, ZONE_KINDS, ZONES, emptyDocument } from '@euml/core';
 import { bounds, exportSvg } from '@euml/svg';
 import { Legend, LegendSample } from '@euml/react';
 import { Canvas, zoomAt } from './Canvas';
 import { Ic, type IconName } from './icons';
 import { Library, ZoneGlyph } from './Library';
+import { ContextMenu } from './ContextMenu';
 import { Properties } from './Properties';
-import { example, isDemo, loadInitial, save, SITE_URL } from './load';
+import { currentId, editorHref, example, hubHref, isDemo, loadInitial, save, SITE_URL } from './load';
+import { useWorkspace } from './hub/workspace';
 import { useEditor, type Tool } from './store';
-import logo from '../../../brand/euml-icono-animado.svg';
-import { applyTheme, readTheme, THEMES, type ThemeChoice } from './theme';
+import { applyTheme, nextTheme, readTheme, THEMES, type ThemeChoice } from './theme';
 
 type Pop = 'menu' | 'conn' | 'zone' | 'motion' | 'help' | 'export' | null;
 
@@ -21,7 +22,7 @@ const SHORTCUTS: [string, string][] = [
 ];
 
 const HINTS: Record<Tool, (c: string, z: string) => string> = {
-  select: () => 'Arrastra para mover. Rueda para desplazarte, Ctrl y rueda para zoom.',
+  select: () => 'Arrastra para elegir varias piezas. Ctrl y arrastre para desplazarte, rueda para zoom.',
   hand: () => 'Arrastra para mover el lienzo.',
   connect: (c) => `Arrastra desde un nodo hasta otro para crear: ${c}.`,
   zone: (_, z) => `Arrastra en el lienzo para dibujar: ${z}.`,
@@ -43,6 +44,8 @@ export function App() {
   const [ready, setReady] = useState(false);
   const [pop, setPop] = useState<{ kind: Pop; x: number; y: number; up?: boolean }>({ kind: null, x: 0, y: 0 });
   const [confirm, setConfirm] = useState<{ text: string; ok: () => void } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
   const [theme, setTheme] = useState<ThemeChoice>(readTheme());
   const fileInput = useRef<HTMLInputElement>(null);
   const view = s.doc.views[s.viewId]!;
@@ -78,14 +81,16 @@ export function App() {
   useEffect(() => {
     if (!ready) return;
     requestAnimationFrame(fit);
-    // Sin parámetros en la URL: recargar no debe volver a abrir el patrón encima de lo editado.
-    history.replaceState(null, '', location.pathname);
+    // La URL queda con el diagrama abierto (?d=), así recargar vuelve a él y no a un patrón o link de origen.
+    history.replaceState(null, '', currentId ? editorHref(currentId) : isDemo ? `${location.pathname}?demo=acme` : location.pathname);
   }, [ready]);
 
   // En la demo de la landing no se guarda: el diagrama propio de este navegador queda intacto.
   useEffect(() => { if (ready && s.origin !== 'example' && !isDemo) save(s.doc); }, [s.doc, s.origin, ready]);
   useEffect(() => { document.title = `${s.doc.title || 'Sin título'} | Editor eUML`; }, [s.doc.title]);
   useEffect(() => applyTheme(theme), [theme]);
+  const themeLabel = (t: ThemeChoice) => THEMES.find(([v]) => v === t)![1];
+  const themeTitle = `Tema: ${themeLabel(theme)}`;
 
   const openPop = (kind: Pop, anchor: HTMLElement, up = false) => {
     if (pop.kind === kind) { setPop({ kind: null, x: 0, y: 0 }); return; }
@@ -103,10 +108,12 @@ export function App() {
     ed().notify('Lienzo vacío. Ctrl Z para recuperarlo.');
   });
 
-  const newDiagram = () => ask('¿Empezar un diagrama nuevo? El actual se reemplaza y no se puede deshacer.', () => {
-    ed().load(emptyDocument('Sin título'), 'own');
-    requestAnimationFrame(fit);
-  });
+  // Un diagrama nuevo va al mismo proyecto y vista que el abierto (o queda suelto) y se abre; el actual ya está guardado.
+  const newDiagram = () => {
+    const ws = useWorkspace.getState(), meta = ws.diagrams.find((m) => m.id === currentId);
+    const n = ws.createDiagram({ title: 'Diagrama sin título', projectId: meta?.projectId, viewKey: meta?.viewKey, doc: emptyDocument('Diagrama sin título') });
+    location.href = editorHref(n.id);
+  };
 
   const saveSvg = () =>
     download(`${fileName(ed().doc.title)}.svg`, new Blob([exportSvg(ed().doc)], { type: 'image/svg+xml' }));
@@ -147,11 +154,9 @@ export function App() {
   const importFile = async (file: File) => {
     try {
       const doc = parseDocument(JSON.parse(await file.text()));
-      ask(`¿Abrir "${doc.title}"? Reemplaza el diagrama actual.`, () => {
-        ed().load(doc, 'own');
-        requestAnimationFrame(fit);
-        ed().notify(`Abierto: ${doc.title}`);
-      });
+      // El archivo se agrega como diagrama nuevo (suelto) y se abre; el actual no se toca.
+      const n = useWorkspace.getState().createDiagram({ title: doc.title, doc });
+      location.href = editorHref(n.id);
     } catch {
       ed().notify('Ese archivo no es un diagrama eUML válido.');
     }
@@ -167,6 +172,14 @@ export function App() {
     if (p[k] && narrow()) p[k === 'library' ? 'properties' : 'library'] = false;
     ed().set({ panels: p });
   };
+  // Al elegir una pieza (o varias) se abre el panel de propiedades aunque se haya cerrado con su botón.
+  const picked = s.selection ? `${s.selection.kind}:${s.selection.id}` : s.group ? `g:${s.group.nodes.length + s.group.zones.length + s.group.edges.length}` : '';
+  useEffect(() => {
+    if (!picked || ed().panels.properties) return;
+    const p = { ...ed().panels, properties: true };
+    if (narrow()) p.library = false;
+    ed().set({ panels: p });
+  }, [picked]);
   const zoomBy = (f: number) => { const el = box.current!; zoomAt(ed().camera, f, el.clientWidth / 2, el.clientHeight / 2); };
 
   // Teclado (doc/decisiones.md, sección 7).
@@ -177,10 +190,13 @@ export function App() {
       if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? ed().redo() : ed().undo(); return; }
       if (mod && k === 'y') { e.preventDefault(); ed().redo(); return; }
       if (mod && k === 'd') { e.preventDefault(); ed().duplicate(); return; }
+      // Capas: Ctrl ] adelante, Ctrl [ atrás; con Mayúsculas, hasta el frente o el fondo (por posición de tecla, sirve en cualquier distribución).
+      if (mod && (e.code === 'BracketRight' || e.code === 'BracketLeft')) { e.preventDefault(); ed().reorder(e.code === 'BracketRight' ? (e.shiftKey ? 'front' : 'forward') : (e.shiftKey ? 'back' : 'backward')); return; }
+      if (mod && k === 'a') { e.preventDefault(); const st = ed(), v = st.doc.views[st.viewId]!; st.selectGroup({ nodes: Object.keys(v.nodes), zones: Object.keys(v.zones), edges: Object.keys(st.doc.model.connectors) }); return; }
       if (mod && k === 's') { e.preventDefault(); exportJson(); return; }
       if (mod) return;
       if (k === 'delete' || k === 'backspace') { e.preventDefault(); ed().removeSelected(); return; }
-      if (k === 'escape') { ed().select(null); ed().setTool('select'); closePop(); return; }
+      if (k === 'escape') { ed().set({ stamp: null }); ed().select(null); ed().setTool('select'); closePop(); return; }
       if (e.shiftKey && e.code === 'Digit1') { fit(); return; }
       if (k === 'm') { toggleMotion(); return; }
       if (k === 'l') { togglePanel('library'); return; }
@@ -211,12 +227,12 @@ export function App() {
 
   return (
     <div className="ed" onPointerDown={(e) => { if (!(e.target as HTMLElement).closest('.pop, [data-pop]')) closePop(); }}>
-      <Canvas box={box} />
+      <Canvas box={box} onMenu={(x, y) => { closePop(); setMenu({ x, y }); }} />
+      {menu && <ContextMenu x={menu.x} y={menu.y} onClose={closeMenu} onFit={fit} />}
 
       <div className="isl tl">
         <button className="ib" type="button" data-pop aria-label="Menú" aria-expanded={pop.kind === 'menu'} onClick={(e) => openPop('menu', e.currentTarget)}><Ic k="menu" /></button>
-        <a className="brand" href={SITE_URL} title="Ir al sitio de eUML" aria-label="eUML, ir al sitio"><img src={logo} width={22} height={22} alt="" /><span>e</span>UML</a>
-        <input className="docname" value={s.doc.title} aria-label="Nombre del diagrama" onFocus={() => ed().checkpoint()} onChange={(e) => ed().change((d) => { d.title = e.target.value; }, false)} />
+        <button className="ib" type="button" aria-pressed={s.panels.library} aria-label="Biblioteca (L)" title="Biblioteca (L)" onClick={() => togglePanel('library')}><Ic k="library" /><kbd>L</kbd></button>
       </div>
 
       <div className="isl tb" role="toolbar" aria-label="Herramientas">
@@ -232,15 +248,15 @@ export function App() {
         {toolBtn('zone', 'zone', 'Zona', 'F')}
         <button className="ib caret" type="button" data-pop aria-label="Tipo de zona" onClick={(e) => openPop('zone', e.currentTarget)}><Ic k="chevron-down" /></button>
         <span className="sep" />
-        <button className="ib" type="button" aria-pressed={s.panels.library} aria-label="Biblioteca (L)" title="Biblioteca (L)" onClick={() => togglePanel('library')}><Ic k="library" /><kbd>L</kbd></button>
         <button className="ib" type="button" aria-pressed={s.motion.on} aria-label="Movimiento (M)" title="Movimiento (M)" onClick={toggleMotion}><Ic k="motion" /><kbd>M</kbd></button>
         <button className="ib caret" type="button" data-pop aria-label="Opciones de movimiento" onClick={(e) => openPop('motion', e.currentTarget)}><Ic k="chevron-down" /></button>
       </div>
-      <p className="ed-hint">{HINTS[s.tool](connName, ZONES[s.zoneKind].toLowerCase())}</p>
+      <p className="ed-hint">{s.stamp?.kind === 'edge' ? `Arrastra de un nodo a otro para unirlos con ${s.stamp.name.toLowerCase()}. Esc o clic en la biblioteca para terminar.` : s.stamp ? `Clic en el lienzo para poner ${s.stamp.name.toLowerCase()}. Esc o clic en la biblioteca para terminar.` : HINTS[s.tool](connName, ZONES[s.zoneKind].toLowerCase())}</p>
 
       <div className="tr">
         <button className="pbtn ghost" type="button" data-pop onClick={(e) => openPop('export', e.currentTarget)}><Ic k="download" />Exportar</button>
         <button className="pbtn" type="button" onClick={share}>Compartir</button>
+        <div className="isl"><button className="ib" type="button" aria-label={themeTitle} title={themeTitle} onClick={() => setTheme(nextTheme(theme))}><Ic k={theme === 'hour' ? 'clock' : 'theme'} /></button></div>
         <div className="isl"><button className="ib" type="button" aria-label="Pantalla completa" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}><Ic k="fullscreen" /></button></div>
         <div className="isl"><button className="ib" type="button" aria-pressed={s.panels.properties} aria-label="Panel de propiedades" onClick={() => togglePanel('properties')}><Ic k="properties" /></button></div>
       </div>
@@ -272,6 +288,8 @@ export function App() {
         <div className="isl pop" style={pop.up ? { right: innerWidth - pop.x, bottom: pop.y } : { left: Math.min(pop.x, innerWidth - 260), top: pop.y }}>
           {pop.kind === 'menu' && (
             <>
+              <label className="mname"><small>Nombre del diagrama</small><input className="docname" value={s.doc.title} onFocus={() => ed().checkpoint()} onChange={(e) => ed().change((d) => { d.title = e.target.value; }, false)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') closePop(); }} /></label>
+              <hr />
               {prow('new', <Ic k="file" />, 'Diagrama nuevo', () => { closePop(); newDiagram(); })}
               {prow('open', <Ic k="upload" />, 'Abrir archivo eUML', () => { closePop(); fileInput.current?.click(); })}
               {prow('save', <Ic k="download" />, 'Guardar archivo', () => { closePop(); exportJson(); }, undefined, 'Ctrl S')}
@@ -280,8 +298,7 @@ export function App() {
               {prow('example', <Ic k="undo" />, 'Restaurar ejemplo', () => { closePop(); ask('¿Volver al diagrama de ejemplo? El actual se reemplaza.', () => { ed().load(example(), 'example'); requestAnimationFrame(fit); }); })}
               {prow('clear', <Ic k="trash" />, 'Vaciar lienzo', () => { closePop(); clear(); })}
               <hr />
-              {THEMES.map(([value, label]) => prow(value, <Ic k="theme" />, `Tema: ${label}`, () => setTheme(value), theme === value))}
-              <hr />
+              {prow('hub', <Ic k="catalog" />, 'Mis proyectos y diagramas', () => { location.href = hubHref(); })}
               {prow('home', <Ic k="home" />, 'Ir al sitio de eUML', () => { location.href = SITE_URL; })}
             </>
           )}

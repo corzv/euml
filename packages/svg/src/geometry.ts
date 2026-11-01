@@ -2,7 +2,7 @@
 // El enrutado sigue al prototipo (showcase/index.html): cada conector sale por el lado que mira
 // al otro nodo; los que comparten lado se reparten en puertos, y los que salen de un mismo nodo
 // con el mismo tipo se agrupan en un tronco con un punto de unión.
-import { symbolOf, type Connector, type ConnectorType, type Element, type EumlDocument, type Presentation, type View } from '@euml/core';
+import { memberDisplay, symbolOf, type Connector, type ConnectorType, type Element, type EumlDocument, type Presentation, type View } from '@euml/core';
 
 export type Point = [number, number];
 export type Side = 'l' | 'r' | 't' | 'b';
@@ -52,7 +52,8 @@ const CHAR = { cnm: 7.4, ckw: 6.1, cmb: 6.3, cht: 6.4 };
 export const DEPTH = 10;
 export const TAB = 12;
 
-export interface BoxRow { cls: string; text: string; y: number }
+/** ref: compartimento e índice del miembro (attributes:0), para editarlo desde el lienzo. */
+export interface BoxRow { cls: string; text: string; y: number; ref?: string }
 export interface BoxLayout {
   w: number;
   h: number;
@@ -149,18 +150,20 @@ export function boxLayout(el: Element, mode: Presentation = 'icon'): BoxLayout |
   else if (def.shape === 'icon' && def.extends !== 'Actor') out = presentationBox(el, mode);
   else if (def.shape === 'classifier') {
     const headText = [...(def.keyword ? [{ cls: 'ckw', text: `«${def.keyword}»` }] : []), { cls: 'cnm', text: el.name || ' ' }];
-    const parts = (def.compartments ?? []).map((k) => el[k] ?? []);
+    // Los modificadores {static} y {abstract} no se escriben: se dibujan subrayado y en cursiva.
+    const parts = (def.compartments ?? []).map((k) => (el[k] ?? []).map((line) => memberDisplay(line)));
     const widest = Math.max(
       ...headText.map((l) => l.text.length * CHAR[l.cls as 'cnm' | 'ckw']),
-      ...parts.flat().map((t) => t.length * CHAR.cmb),
+      ...parts.flat().map((t) => t.text.length * CHAR.cmb),
     );
     const w = Math.ceil(Math.max(BOX.minW, widest + BOX.side * 2) / 4) * 4;
     const head = headText.map((l, k) => ({ ...l, y: BOX.pad + BOX.base + k * BOX.line }));
     let top = BOX.pad * 2 + headText.length * BOX.line;
     const rows: BoxRow[] = [], dividers: number[] = [];
-    for (const part of parts) {
+    const keys = def.compartments ?? [];
+    for (const [p, part] of parts.entries()) {
       dividers.push(top);
-      part.forEach((text, k) => rows.push({ cls: 'cmb', text, y: top + BOX.pad + BOX.base + k * BOX.line }));
+      part.forEach((m, k) => rows.push({ ref: `${keys[p]}:${k}`, cls: ['cmb', m.isStatic && 'und', m.isAbstract && 'abs'].filter(Boolean).join(' '), text: m.text, y: top + BOX.pad + BOX.base + k * BOX.line }));
       top += part.length ? BOX.pad * 2 + part.length * BOX.line : BOX.empty;
     }
     // Una acción sin compartimentos tiene un alto mínimo y el nombre centrado, como una caja redonda.
@@ -242,9 +245,12 @@ export function routes(doc: EumlDocument, view: View): Route[] {
   view = resolveView(view);
   if (view.kind === 'sequence') return sequenceLayout(doc, view).routes;
   const { elements, connectors } = doc.model;
-  const live = Object.entries(connectors).filter(
+  const all = Object.entries(connectors).filter(
     ([, c]) => view.nodes[c.from] && view.nodes[c.to] && elements[c.from] && elements[c.to],
   );
+  // Los conectores de trazo directo no ocupan puertos: van en línea recta del centro de un elemento al otro.
+  const isDirect = (id: string) => view.edges[id]?.route === 'direct';
+  const live = all.filter(([id]) => !isDirect(id));
 
   // Conectores que salen del mismo nodo, por el mismo lado y del mismo tipo forman un tronco.
   const fanKey = (c: Connector, side: Side) => `${c.from}|${side}|${c.type}`;
@@ -321,7 +327,7 @@ export function routes(doc: EumlDocument, view: View): Route[] {
     if (prev === undefined || Math.abs(half) < Math.abs(prev)) split.set(r.fan, half);
   }
 
-  return raw.map(({ id, c, side, p1, p2, fan }) => {
+  const auto = new Map<string, Route>(raw.map(({ id, c, side, p1, p2, fan }): [string, Route] => [id, (() => {
     const waypoints = view.edges[id]?.waypoints;
     if (waypoints?.length) {
       const eb = endOf.get(`${id}|b`)!;
@@ -336,7 +342,28 @@ export function routes(doc: EumlDocument, view: View): Route[] {
       : p1[0] === p2[0] && !fan ? [p1, p2] : [p1, [p1[0], m], [p2[0], m], p2];
     const junction: Point | undefined = fan ? (horizontal ? [m, p1[1]] : [p1[0], m]) : undefined;
     return { id, connector: c, points, junction, labelSegment: fan ? points.length - 1 : longest(points), labelAt: view.edges[id]?.label };
+  })()]));
+
+  return all.map(([id, c]) => {
+    if (!isDirect(id)) return auto.get(id)!;
+    const a = view.nodes[c.from]!, b = view.nodes[c.to]!;
+    const via = view.edges[id]?.waypoints ?? [];
+    const first: Point = via[0] ?? [b.x, b.y], last: Point = via[via.length - 1] ?? [a.x, a.y];
+    const points: Point[] = [clip(elements[c.from]!, a, first), ...via.map((p): Point => [p[0], p[1]]), clip(elements[c.to]!, b, last)];
+    return { id, connector: c, points, labelSegment: longest(points), labelAt: view.edges[id]?.label };
   });
+}
+
+/** Donde la recta del centro del elemento hacia `toward` sale de su caja (el ícono con su texto debajo, o la caja UML). */
+function clip(el: Element, pos: NodePos, toward: Point): Point {
+  const b = boxLayout(el, pos.presentation);
+  const h = (pos.size ?? NODE_SIZE) / 2 + 4;
+  const half = b ? { x: b.w / 2, top: b.h / 2, bottom: b.h / 2 } : { x: h, top: h, bottom: textBottom(el, pos) };
+  const dx = toward[0] - pos.x, dy = toward[1] - pos.y;
+  if (!dx && !dy) return [pos.x, pos.y];
+  const tx = dx ? half.x / Math.abs(dx) : Infinity, ty = dy ? (dy > 0 ? half.bottom : half.top) / Math.abs(dy) : Infinity;
+  const t = Math.min(tx, ty, 1);
+  return [Math.round((pos.x + dx * t) * 10) / 10, Math.round((pos.y + dy * t) * 10) / 10];
 }
 
 const isHorizontal = (s: Side) => s === 'l' || s === 'r';
