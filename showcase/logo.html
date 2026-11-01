@@ -71,7 +71,9 @@ h1{font:700 52px/1 var(--cond);letter-spacing:-.02em;margin:10px 0 12px}
   <div class="eyebrow">Exploración de identidad</div>
   <h1>Logo eUML</h1>
   <p class="lead">Exploración del logo de eUML. La dirección actual es la pila de capas con marcas de foco: 31 animada, 32 fija y 29 como favicon. La ronda 7 deja la pila de capas: se veía pesada, sobre todo en el tema oscuro. Parte de lo que te gustó de la ronda 6: el plano punteado de la 34, el tronco con unión de la 33 sin animación, el recuadro de selección de la 36 y el contenedor de app de la 37.</p>
-  <div class="round"><h2>Ronda 14: tipos de línea</h2><p>La primera ficha, la 113, es el logo en uso. La E de nodos de la 91 sin el corchete punteado, para probar solo el tipo de línea. Cada línea usa uno de los conectores reales de eUML: punteado de evento, raya corta de publicación, doble de recuperación, stream, raya larga de terceros, raya y punto de webhook, grueso de datos y fino de tool. Primero una para todo, luego una distinta y al final todas distintas. En 32 y 16 px todas vuelven a la línea sólida.</p></div>
+  <div class="round"><h2>Ronda 15: simple</h2><p>El 113 es más detallado que el resto del sitio, que es plano y de trazo uniforme. Aquí cada ícono tiene dos o tres piezas con un solo grosor, como los íconos de la interfaz, dentro del mismo contenedor oscuro. Ya no tiene que decir "E" por sí solo: el nombre escrito es el logo principal y el ícono queda para el favicon, el editor, npm y redes. Compara sobre todo la fila de 16 px y la barra de cada ficha.</p></div>
+  <div class="grid" id="grid15"></div>
+  <div class="round later"><h2>Ronda 14: tipos de línea</h2><p>La primera ficha, la 113, es el logo en uso. La E de nodos de la 91 sin el corchete punteado, para probar solo el tipo de línea. Cada línea usa uno de los conectores reales de eUML: punteado de evento, raya corta de publicación, doble de recuperación, stream, raya larga de terceros, raya y punto de webhook, grueso de datos y fino de tool. Primero una para todo, luego una distinta y al final todas distintas. En 32 y 16 px todas vuelven a la línea sólida.</p></div>
   <div class="grid" id="grid14"></div>
   <div class="round later"><h2>Ronda 13: tus favoritas juntas</h2><p>Parte de lo que marcaste: la E de nodos de la 57 en grande, las ramas escalonadas de la 61, el pliego de la 63, las guías de la 66, el foco de la 68 y la entrada punteada de la 48. La idea que las une: lo que entra es plano punteado, se une en un punto y sale como diagrama.</p></div>
   <div class="grid" id="grid13"></div>
@@ -654,12 +656,39 @@ const V14=[
  card14('111','Del plano al trazo','Todas distintas',{top:'sync',mid:'external',bot:'publish',in:'event'},'Las líneas van de lo más ligero a lo más firme: puntos en la entrada, raya corta abajo, raya larga al centro y sólido arriba.','Hay una regla clara, cada línea está un paso más dibujada que la anterior.','Hay que explicarla para que se entienda la regla.'),
  card14('112','Sólido con una doble y una punteada','Todas distintas',{top:'sync',mid:'retrieve',bot:'event',in:'sync'},'Arriba sólida, centro doble y abajo punteada. Tres pesos que bajan de arriba hacia abajo.','Variación con orden: la mirada baja de lo sólido a lo ligero.','Tres estilos juntos todavía pueden sentirse cargados.')
 ];
+// Ronda 15: íconos de dos o tres piezas, un solo grosor, dentro del contenedor oscuro.
+const SW='fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round;stroke-width:';
+const ln15=(d,w=4.5)=>`<path d="${d}" style="${SW}${w}"/>`;
+const nd15=(x,y,r=3.6)=>`<rect x="${x-r}" y="${y-r}" width="${r*2}" height="${r*2}" rx="1.2" style="fill:var(--ink)"/>`;
+const tx15=(t,x,y,size,w=700)=>`<text x="${x}" y="${y}" text-anchor="middle" style="font:${w} ${size}px var(--cond);fill:var(--ink)">${t}</text>`;
+const ic15=b=>px=>svg(px,box(b,1));
+const lk15=icon=>px=>lk(icon(px*1.05),wm(px,'e<span class="q">UML</span>'));
+const card15=(id,n,b,d,st,w)=>{const icon=ic15(b);return {id,n,d,s:st,w,icon,lock:lk15(icon)};};
+const V15=[
+ card15('114','«e»',ln15('M17 26L12 33L17 40M23 26L18 33L23 40',3.4)+tx15('e',32,41,30)+ln15('M41 26L46 33L41 40M47 26L52 33L47 40',3.4),
+  'La e entre comillas angulares: así se escribe un estereotipo en UML, y eUML es justamente un perfil de estereotipos.','Dice qué es eUML sin dibujar nada; rima con las etiquetas «ai:agent» que aparecen en todos los diagramas del sitio.','A 16 px las comillas se juntan con la e.'),
+ card15('115','E de un conector',ln15('M45 18H19V46H45')+ln15('M19 32H33')+nd15(37,32),
+  'Una E de un solo trazo en ángulo recto; la barra del centro termina en un nodo, como un paquete que viaja por el conector.','Una sola regla de asimetría y se explica en una frase; a 16 px sigue siendo una E clara.','Sin el nodo sería una E cualquiera; todo el carácter está en ese cuadrito.'),
+ card15('116','Caja de clase',`<rect x="14" y="14" width="36" height="36" rx="3" style="${SW}3.6"/>`+ln15('M14 29H50',3.6)+tx15('e',32,26.5,15)+ln15('M21 37H39M21 43H32',3),
+  'La caja de una clase de UML, con la e en el compartimento del nombre y dos atributos debajo.','La forma más reconocible de UML; cualquiera que haya visto un diagrama de clases la lee.','Se parece a un ícono de documento o de tarjeta.'),
+ card15('117','Dos nodos y un conector',`<rect x="13" y="14" width="13" height="13" rx="2.5" style="${SW}3.8"/><rect x="38" y="38" width="13" height="13" rx="2.5" style="${SW}3.8"/>`+ln15('M26 20.5H44.5V33',3.8)+ln15('M40.5 29L44.5 34L48.5 29',3.8),
+  'El diagrama más chico posible: dos nodos unidos por un conector en ángulo recto con su flecha.','No depende de la letra; es lo que hace la herramienta, dibujado en tres piezas.','Genérico: puede pasar por el ícono de cualquier herramienta de diagramas.'),
+ card15('118','Comillas solas',ln15('M28 20L18 32L28 44M38 20L28 32L38 44',5)+ln15('M44 24L50 32L44 40',5),
+  'Solo la comilla de apertura completa y media de cierre, como un estereotipo que se está escribiendo.','Muy plana y fuerte a cualquier tamaño; la más cercana a un ícono de interfaz.','Sin contexto puede leerse como retroceder o reproducir.'),
+ card15('119','e de una ruta',ln15('M18 32H46A14 14 0 1 0 41.9 41.9')+nd15(42,42),
+  'Una e minúscula hecha con una sola ruta de conector que termina en un nodo.','Es letra y conector a la vez, y no compite con la E mayúscula del nombre.','La curva es la única del sistema; el resto de eUML es en ángulo recto.'),
+ card15('120','Paquete con e',ln15('M14 21V15H28V21',3.6)+`<rect x="14" y="21" width="36" height="29" rx="2.5" style="${SW}3.6"/>`+tx15('e',32,43,24),
+  'El paquete de UML, la carpeta con pestaña, con la e adentro.','Dice "esto es UML" de inmediato y la pestaña rompe la simetría sola.','Se confunde con un ícono de carpeta.'),
+ card15('121','e seleccionada',ln15('M14 22V14H22M42 14H50V22M50 42V50H42M22 50H14V42',3.6)+tx15('e',32,42,30),
+  'La e dentro del recuadro de selección del editor, el mismo que aparece al pasar el puntero por un nodo del hero.','Usa una pieza que ya te gustó (la 36) y conecta el ícono con el editor.','A 16 px las esquinas se vuelven puntos.'),
+];
 const card=v=>`<article class="card${v.pick?' pick':''}">
  <div class="stage"><span class="num">${v.id}</span>${v.tag?'<span class="badge">'+v.tag+'</span>':''}${v.lock(96)}</div>
  <div class="row"><div class="sizes"><figure>${v.icon(48)}<figcaption>48</figcaption></figure><figure>${v.icon(32)}<figcaption>32</figcaption></figure><figure>${v.icon(16)}<figcaption>16</figcaption></figure></div>
   <div class="dark">${v.id==='20'?v.lock(22):v.lock(30)}</div>
   <div class="bar">${v.id==='20'?v.lock(20):v.lock(24)}<span class="fake"><span>Documentación</span><span>Patrones</span><span>Editor</span></span></div></div>
  <div class="info"><h2>${v.id} ${v.n}</h2><p>${v.d}</p><dl><dt>Fuerte en</dt><dd>${v.s}</dd><dt>Débil en</dt><dd>${v.w}</dd></dl></div></article>`;
+document.getElementById('grid15').innerHTML=V15.map(card).join('');
 document.getElementById('grid14').innerHTML=V14.map(card).join('');
 document.getElementById('grid13').innerHTML=V13.map(card).join('');
 document.getElementById('grid12').innerHTML=V12.map(card).join('');

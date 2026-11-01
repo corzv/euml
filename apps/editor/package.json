@@ -10,6 +10,8 @@
     "check": "tsc -p ."
   },
   "dependencies": {
+    "@dicebear/collection": "^9.4.2",
+    "@dicebear/core": "^9.4.3",
     "@euml/core": "workspace:*",
     "@euml/icons": "workspace:*",
     "@euml/react": "workspace:*",

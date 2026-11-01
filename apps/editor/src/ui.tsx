@@ -152,14 +152,16 @@ const MINI: Record<Presentation, ReactNode> = {
 };
 
 /** Las cuatro presentaciones como tarjetas. Con `muted`, se ven atenuadas (el nodo sigue al diagrama). */
-export function PresentationPicker({ value, onChange, muted }: {
+export function PresentationPicker({ value, onChange, muted, options = PRESENTATIONS }: {
   value: Presentation;
   onChange: (v: Presentation) => void;
   muted?: boolean;
+  /** Solo las que se dibujan distinto para el elemento (presentations.ts). */
+  options?: readonly Presentation[];
 }) {
   return (
-    <div className={muted ? 'ppick muted' : 'ppick'} role="radiogroup" aria-label="Presentación">
-      {PRESENTATIONS.map((p) => (
+    <div className={muted ? 'ppick muted' : 'ppick'} role="radiogroup" aria-label="Presentación" style={{ gridTemplateColumns: `repeat(${Math.max(options.length, 2)}, minmax(0, 1fr))` }}>
+      {options.map((p) => (
         <button key={p} type="button" role="radio" aria-checked={value === p} onClick={() => onChange(p)} title={PRESENTATION_NAMES[p]}>
           <svg viewBox="0 0 40 28" aria-hidden="true">{MINI[p]}</svg>
           <span>{PRESENTATION_NAMES[p]}</span>
@@ -239,7 +241,8 @@ export function ScrollArea({ className, children }: { className?: string; childr
     const ratio = v.clientHeight / v.scrollHeight;
     const size = ratio >= 1 ? 0 : Math.max(28, v.clientHeight * ratio);
     const top = (v.scrollTop / (v.scrollHeight - v.clientHeight || 1)) * (v.clientHeight - size);
-    setBar({ top, size, busy });
+    // Solo cambia el estado si algo cambió; si no, el efecto sin dependencias de abajo se repetiría sin fin.
+    setBar((b) => (b.top === top && b.size === size && b.busy === busy ? b : { top, size, busy }));
     clearTimeout(timer.current);
     if (busy) timer.current = window.setTimeout(() => setBar((b) => ({ ...b, busy: false })), 900);
   };

@@ -13,6 +13,8 @@ svg.euml{font-family:var(--euml-sans)}
 .euml .tx{font:500 11px var(--euml-mono);fill:var(--euml-ink);stroke:none;text-anchor:middle}
 .euml .sh-e{fill:var(--euml-shadow);stroke:none}
 .euml .nm{font:600 12.5px var(--euml-sans);fill:var(--euml-ink);text-anchor:middle}
+/* Interfaz como bola: los conectores que llegan por abajo cruzan el nombre; el halo del fondo los deja pasar por detrás. */
+.euml [data-icon="uml-interface"] text{paint-order:stroke;stroke:var(--euml-paper);stroke-width:9px;stroke-linejoin:round}
 .euml .st{font:400 10px var(--euml-mono);fill:var(--euml-ink-2);text-anchor:middle}
 .euml .mt{font:400 10.5px var(--euml-mono);fill:var(--euml-ink);text-anchor:middle}
 .euml .sb{font:400 10.5px var(--euml-sans);fill:var(--euml-ink-2);text-anchor:middle}
@@ -47,7 +49,8 @@ svg.euml{font-family:var(--euml-sans)}
 .euml .cdiv{fill:none;stroke:var(--euml-ink);stroke-width:1.5}
 .euml .cnm{font:600 12.5px var(--euml-sans);fill:var(--euml-ink);text-anchor:middle}
 .euml .cnm.abs{font-style:italic}
-.euml .cnm.und{text-decoration:underline}
+.euml .cnm.und,.euml .cmb.und{text-decoration:underline}
+.euml .cmb.abs{font-style:italic}
 .euml .ckw{font:400 11px var(--euml-sans);fill:var(--euml-ink-2);text-anchor:middle}
 .euml .cmb{font:400 11.5px var(--euml-sans);fill:var(--euml-ink)}
 .euml .el{font:400 10.5px var(--euml-sans);fill:var(--euml-ink-2)}

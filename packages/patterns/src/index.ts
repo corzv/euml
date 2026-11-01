@@ -1,5 +1,5 @@
 // Catálogo de patrones de IA. Aquí vive el diagrama de cada uno; solo lo importa la web,
-// que lo publica como /patrones/p-01.json para el editor. El texto vive en apps/web/src/content/patrones.
+// que lo publica como /patterns/p-01.json para el editor. El texto vive en apps/web/src/content/patterns.
 import { parseDocument, type EumlDocument } from '@euml/core';
 import hero from './examples/hero.euml.json';
 import soporte from './examples/soporte.euml.json';
@@ -15,7 +15,7 @@ import p08 from './p-08.euml.json';
 export const CATEGORIES = ['agentes', 'recuperación', 'multi-agente', 'control', 'memoria', 'calidad'] as const;
 
 export interface Pattern {
-  /** Código estable que se usa en los links: `/patrones/p-01`, `?patron=p-01`. */
+  /** Código estable que se usa en los links: `/patterns/p-01`, `?pattern=p-01`. */
   id: string;
   title: string;
   category: (typeof CATEGORIES)[number];

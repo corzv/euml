@@ -1,0 +1,703 @@
+<title>Proyecto eUML por dentro</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<style>
+/* Cuatro rediseños del explorador de un proyecto, cada uno en una ventana de 1180 x 680 que se escala al ancho.
+   Colores y letra del editor; tinta de 1.5 px, esquinas casi rectas y sombra plana como la landing. */
+:root {
+  --paper: #f4f4f2; --sheet: #ffffff; --ink: #262624; --ink-2: #5e5e5a; --ink-3: #8c8c87;
+  --f1: #efefec; --f2: #dcdcd8; --f3: #bdbdb7; --line: #d9d9d4; --hl: #e8e8e4; --on: #ffffff;
+  --cond: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif; --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #151514; --sheet: #1d1d1c; --ink: #ecebe6; --ink-2: #a8a7a1; --ink-3: #76756f; --f1: #292927; --f2: #34342f; --f3: #55544f; --line: #393936; --hl: #2a2a28; --on: #151514; color-scheme: dark; } }
+:root[data-theme="dark"] { --paper: #151514; --sheet: #1d1d1c; --ink: #ecebe6; --ink-2: #a8a7a1; --ink-3: #76756f; --f1: #292927; --f2: #34342f; --f3: #55544f; --line: #393936; --hl: #2a2a28; --on: #151514; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--sheet); color: var(--ink); font: 400 14px/1.5 var(--sans); }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 40px 90px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
+.kick { font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+h1 { margin: 0; font: 700 clamp(32px, 4.4vw, 50px)/1.02 var(--cond); text-wrap: balance; }
+h2 { margin: 0; font: 700 28px/1.1 var(--cond); display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
+h2 .tag { font: 600 12px var(--mono); padding: 3px 8px; border: 1.5px solid var(--ink); border-radius: 4px; }
+p { margin: 0; color: var(--ink-2); }
+header.intro { display: grid; gap: 14px; max-width: 76ch; }
+header.intro p { font-size: 16px; }
+.today { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; border-top: 1.5px solid var(--ink); padding-top: 16px; }
+.today div { display: grid; gap: 4px; align-content: start; }
+.today b { font: 600 13px var(--sans); }
+.today p { font-size: 13.5px; }
+.prop { display: grid; gap: 18px; }
+.prop > p { max-width: 82ch; font-size: 15px; }
+.cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.cols div { display: grid; gap: 4px; align-content: start; padding-top: 10px; border-top: 1px solid var(--line); }
+.cols b { font: 600 13px var(--sans); }
+.cols p { font-size: 13.5px; }
+.cols .minus b { color: var(--ink-3); }
+@media (max-width: 860px) { .cols, .today { grid-template-columns: minmax(0, 1fr); } }
+.stage { overflow: hidden; }
+.tbtn { position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); z-index: 5; font: 500 12px var(--mono); padding: 6px 12px; border-radius: 4px; border: 1.5px solid var(--ink); background: var(--sheet); color: var(--ink); cursor: pointer; }
+.verdict { border: 1.5px solid var(--ink); border-radius: 6px; box-shadow: 8px 8px 0 var(--f2); padding: 24px; display: grid; gap: 12px; }
+.verdict p { font-size: 15px; max-width: 86ch; }
+.verdict ul { margin: 0; padding-left: 18px; color: var(--ink-2); display: grid; gap: 6px; }
+
+/* Ventana */
+.win { width: 1180px; height: 680px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--paper); overflow: hidden; display: grid; grid-template-rows: 50px minmax(0, 1fr); transform-origin: top left; box-shadow: 8px 8px 0 var(--f2); font-size: 13px; }
+.bar { display: flex; align-items: center; gap: 14px; padding: 0 14px; border-bottom: 1.5px solid var(--ink); background: var(--sheet); }
+.logo { display: flex; align-items: center; gap: 8px; font: 700 16px var(--cond); }
+.logo svg { width: 24px; height: 24px; }
+.crumbs { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-3); }
+.crumbs b { color: var(--ink); font-weight: 600; }
+.crumbs i { font-style: normal; color: var(--f3); }
+.search { margin-left: auto; width: 300px; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink-3); background: var(--paper); }
+.search kbd { margin-left: auto; font: 500 10.5px var(--mono); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; background: var(--sheet); }
+.btn { height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 4px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--on); font: 600 12.5px var(--sans); white-space: nowrap; }
+.btn.ghost { background: var(--sheet); color: var(--ink); }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 12px; }
+.av { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--on); display: grid; place-items: center; font: 600 12px var(--sans); flex: none; }
+.ic { width: 15px; height: 15px; flex: none; }
+.body { display: grid; grid-template-columns: 214px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+.side { border-right: 1.5px solid var(--ink); background: var(--sheet); padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; min-height: 0; }
+.space { display: flex; align-items: center; gap: 9px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; margin-bottom: 10px; }
+.space .av { width: 26px; height: 26px; border-radius: 4px; font-size: 11px; }
+.space b { display: block; font-size: 12.5px; } .space small { display: block; font-size: 11px; color: var(--ink-3); line-height: 1.2; }
+.sh { font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 12px 8px 4px; display: flex; justify-content: space-between; }
+.it { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 4px; color: var(--ink-2); font-size: 12.5px; }
+.it em { margin-left: auto; font: 500 10.5px var(--mono); font-style: normal; color: var(--ink-3); }
+.it.on { background: var(--hl); color: var(--ink); font-weight: 600; }
+.it .dots { margin-left: auto; display: flex; gap: 2px; }
+.dots i { width: 5px; height: 5px; border-radius: 1px; background: var(--ink-2); }
+.dots i.o { background: none; outline: 1px dashed var(--f3); outline-offset: -1px; }
+.sub { display: grid; gap: 1px; padding: 2px 0 4px 26px; }
+.sub .it { padding: 4px 8px; font-size: 12px; }
+.lay { display: inline-grid; place-items: center; min-width: 22px; height: 19px; padding: 0 4px; border: 1.5px solid currentColor; border-radius: 4px; font: 600 9.5px var(--mono); flex: none; }
+.side .foot { margin-top: auto; border-top: 1px solid var(--line); padding-top: 8px; }
+.main { min-width: 0; min-height: 0; overflow: hidden; }
+.thumb { display: grid; place-items: center; background: var(--paper); background-image: linear-gradient(var(--f1) 1px, transparent 1px), linear-gradient(90deg, var(--f1) 1px, transparent 1px); background-size: 12px 12px; }
+.meta { font: 400 11px var(--mono); color: var(--ink-3); }
+.pin { width: 12px; height: 12px; }
+
+/* A. Tablero de vistas */
+.A .main { display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+.phead { display: flex; align-items: flex-end; gap: 16px; padding: 18px 22px 14px; background: var(--sheet); border-bottom: 1px solid var(--line); }
+.phead h3 { margin: 0; font: 700 30px/1 var(--cond); }
+.phead .st { display: flex; gap: 6px; flex-wrap: wrap; font: 500 11px var(--mono); color: var(--ink-2); padding-bottom: 3px; }
+.phead .st span { padding: 2px 7px; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); }
+.phead .sp { flex: 1; }
+.cover { display: flex; align-items: center; gap: 14px; padding: 10px 22px; background: var(--sheet); border-bottom: 1.5px solid var(--ink); }
+.cover .seg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; width: 260px; }
+.cover .seg i { height: 8px; background: var(--ink); border-radius: 1px; }
+.cover .seg i.o { background: none; outline: 1.5px dashed var(--f3); outline-offset: -1.5px; }
+.cover small { font-size: 12px; color: var(--ink-2); }
+.cover .tools { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.seg2 { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }
+.seg2 span { white-space: nowrap; padding: 3px 9px; border-radius: 3px; font-size: 11.5px; color: var(--ink-3); display: inline-flex; align-items: center; gap: 5px; }
+.seg2 span.on { background: var(--sheet); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.lanes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 16px 22px; overflow: hidden; }
+.lane { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.lh { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; align-items: center; padding-bottom: 8px; border-bottom: 1.5px solid var(--ink); }
+.lh b { font: 700 15px var(--cond); }
+.lh em { font: 500 11px var(--mono); font-style: normal; color: var(--ink-3); }
+.lh small { grid-column: 1 / -1; font-size: 11px; color: var(--ink-3); line-height: 1.3; }
+.card { border: 1.5px solid var(--ink); border-radius: 4px; background: var(--sheet); overflow: hidden; }
+.card .thumb { aspect-ratio: 16 / 10; border-bottom: 1.5px solid var(--ink); }
+.card .cb { padding: 7px 9px 8px; display: grid; gap: 1px; }
+.card .cb b { font-size: 12.5px; display: flex; gap: 5px; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card.sel { box-shadow: 5px 5px 0 var(--f2); outline: 2.5px solid var(--ink); outline-offset: 2px; }
+.addc { border: 1.5px dashed var(--f3); border-radius: 4px; padding: 9px; display: flex; align-items: center; gap: 6px; color: var(--ink-3); font-size: 12px; }
+.slot { border: 1.5px dashed var(--f3); border-radius: 4px; padding: 14px 12px; display: grid; gap: 8px; justify-items: start; color: var(--ink-3); font-size: 12px; }
+.slot > svg { width: 100%; height: auto; }
+.slot b { color: var(--ink-2); font-size: 12.5px; }
+.slot .chipl { display: flex; flex-wrap: wrap; gap: 4px; }
+.chipl span { font: 500 10.5px var(--mono); padding: 2px 6px; border: 1px solid var(--line); border-radius: 3px; background: var(--sheet); color: var(--ink-2); }
+
+/* B. Registro de láminas */
+.B .main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: minmax(0, 1fr); }
+.reg { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-width: 0; border-right: 1.5px solid var(--ink); background: var(--sheet); }
+.rhead { display: flex; align-items: center; gap: 12px; padding: 16px 18px 12px; }
+.rhead h3 { margin: 0; font: 700 26px/1 var(--cond); }
+.rhead .sp { flex: 1; }
+.filters { display: flex; gap: 6px; align-items: center; padding: 0 18px 12px; border-bottom: 1.5px solid var(--ink); }
+.fchip { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border: 1px solid var(--line); border-radius: 3px; font-size: 11.5px; color: var(--ink-2); background: var(--paper); }
+.fchip.on { border-color: var(--ink); color: var(--ink); background: var(--sheet); font-weight: 600; }
+.filters .r { margin-left: auto; display: flex; gap: 6px; }
+table.reg-t { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.reg-t th { font: 500 10px var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--sheet); }
+.reg-t td { padding: 7px 10px; border-bottom: 1px solid var(--f1); white-space: nowrap; }
+.reg-t td.n { font: 600 11.5px var(--mono); width: 62px; }
+.reg-t td.t { width: 100%; }
+.reg-t td.t b { font-weight: 500; }
+.reg-t td.m { font: 400 11.5px var(--mono); color: var(--ink-3); text-align: right; }
+.reg-t .mini { width: 34px; height: 22px; border: 1px solid var(--line); border-radius: 2px; display: inline-grid; vertical-align: middle; margin-right: 10px; background: var(--paper); }
+.reg-t tr.g td { padding: 12px 10px 5px; border-bottom: 1.5px solid var(--ink); }
+.reg-t tr.g td > span { display: flex; align-items: center; gap: 8px; }
+.reg-t tr.g b { font: 700 14px var(--cond); }
+.reg-t tr.g small { color: var(--ink-3); font-size: 11.5px; }
+.reg-t tr.g em { margin-left: auto; font: 500 10.5px var(--mono); font-style: normal; color: var(--ink-3); }
+.reg-t tr.sel td { background: var(--ink); color: var(--on); border-color: var(--ink); }
+.reg-t tr.sel td.m { color: var(--f3); }
+.reg-t tr.sel .mini { border-color: var(--on); }
+.reg-t tr.empty td { color: var(--ink-3); font-size: 12px; }
+.reg-t tr.empty td span { display: flex; align-items: center; gap: 8px; border: 1.5px dashed var(--f3); border-radius: 3px; padding: 7px 10px; }
+.reg-t tr.empty td span b { margin-left: auto; color: var(--ink); font-weight: 600; }
+.insp { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 12px; padding: 16px; min-height: 0; }
+.insp .top { display: flex; align-items: center; gap: 8px; }
+.insp .top b { font: 700 18px/1.1 var(--cond); }
+.insp .top .sp { flex: 1; }
+.sheetv { border: 1.5px solid var(--ink); border-radius: 3px; background: var(--sheet); display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; }
+.sheetv .thumb { min-height: 0; }
+.cajetin { display: grid; grid-template-columns: 1.3fr 1fr 1fr; border-top: 1.5px solid var(--ink); font-size: 11.5px; }
+.cajetin div { padding: 5px 8px; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); display: grid; }
+.cajetin div:nth-child(3n) { border-right: 0; }
+.cajetin div:nth-last-child(-n + 3) { border-bottom: 0; }
+.cajetin small { font: 500 8.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.cajetin span { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cajetin .big span { font: 700 15px var(--cond); }
+.trace { display: grid; gap: 6px; }
+.trace .row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.trace .row code { font: 600 11px var(--mono); padding: 1px 6px; border: 1px solid var(--ink); border-radius: 3px; }
+.trace .row small { color: var(--ink-3); margin-left: auto; font-family: var(--mono); font-size: 10.5px; }
+.acts { display: flex; gap: 8px; }
+.acts .btn { flex: 1; justify-content: center; }
+.acts .btn.ghost { flex: 0 0 auto; }
+
+/* C. Mapa 4+1 */
+.C .main { display: grid; grid-template-columns: 404px minmax(0, 1fr); }
+.mapc { background: var(--sheet); border-right: 1.5px solid var(--ink); padding: 18px; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 14px; min-height: 0; }
+.mapc h3 { margin: 0; font: 700 26px/1 var(--cond); }
+.mapc .sub2 { font-size: 12px; color: var(--ink-3); margin-top: 4px; }
+.kru { position: relative; height: 262px; }
+.kru svg.lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vbx { position: absolute; width: 168px; height: 104px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--sheet); padding: 9px 10px; display: grid; grid-template-rows: auto auto 1fr; gap: 1px; }
+.vbx b { font: 700 15px var(--cond); display: flex; align-items: center; gap: 6px; }
+.vbx small { font-size: 10.5px; color: var(--ink-3); line-height: 1.25; }
+.vbx .pips { align-self: end; display: flex; gap: 4px; align-items: center; }
+.vbx .pips i { width: 22px; height: 14px; border: 1px solid var(--ink-2); border-radius: 2px; }
+.vbx .pips em { margin-left: auto; font: 600 11px var(--mono); font-style: normal; }
+.vbx.on { background: var(--ink); color: var(--on); box-shadow: 5px 5px 0 var(--f2); }
+.vbx.on small { color: var(--on); opacity: .7; }
+.vbx.on .pips i { border-color: var(--on); }
+.vbx.void { border-style: dashed; border-color: var(--f3); color: var(--ink-3); }
+.vbx.void b { color: var(--ink-2); }
+.scn { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 118px; height: 64px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--paper); display: grid; place-items: center; text-align: center; line-height: 1.15; font-size: 10.5px; color: var(--ink-3); z-index: 2; }
+.scn b { display: block; font: 700 13px var(--cond); color: var(--ink); }
+.shared { display: grid; align-content: start; gap: 8px; border-top: 1.5px solid var(--ink); padding-top: 12px; min-height: 0; overflow: hidden; }
+.shared .el { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 12px; }
+.shared .el .stp { font: 500 9.5px var(--mono); color: var(--ink-3); }
+.shared .el .refs { display: flex; gap: 3px; }
+.shared .el .refs span { font: 600 9.5px var(--mono); border: 1px solid var(--ink-2); border-radius: 3px; padding: 0 4px; }
+.gal { padding: 18px 22px; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 14px; min-width: 0; min-height: 0; }
+.gal .gh { display: flex; align-items: flex-start; gap: 12px; }
+.gal .gh .lay { margin-top: 4px; }
+.gal .gh h4 { margin: 0; font: 700 24px/1 var(--cond); }
+.gal .gh p { font-size: 12.5px; margin-top: 4px; }
+.gal .gh .sp { flex: 1; }
+.who { display: flex; gap: 6px; flex-wrap: wrap; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-content: start; }
+.tile { border: 1.5px solid var(--ink); border-radius: 4px; background: var(--sheet); overflow: hidden; }
+.tile .thumb { aspect-ratio: 4 / 3; border-bottom: 1.5px solid var(--ink); }
+.tile .tb { padding: 9px 10px; display: grid; gap: 2px; }
+.tile .tb b { font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.tile .tb .k { display: flex; gap: 5px; }
+.tile.new { border-style: dashed; border-color: var(--f3); display: grid; place-items: center; text-align: center; color: var(--ink-3); gap: 6px; padding: 12px; }
+.tile.new .opts { display: grid; gap: 4px; width: 100%; }
+.tile.new .opts span { border: 1px solid var(--line); border-radius: 3px; padding: 5px 8px; font-size: 11.5px; color: var(--ink-2); background: var(--sheet); display: flex; justify-content: space-between; }
+
+/* D. Galería con pestañas */
+.D .main { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); position: relative; }
+.dhead { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: end; padding: 20px 24px 0; }
+.dhead .art { width: 92px; height: 70px; }
+.dhead h3 { margin: 0; font: 700 32px/1 var(--cond); }
+.dhead p { font-size: 12.5px; margin-top: 6px; max-width: 60ch; }
+.dhead .r { display: flex; gap: 8px; align-items: center; }
+.tabs { display: flex; gap: 2px; margin: 16px 24px 0; border-bottom: 1.5px solid var(--ink); }
+.tab { display: flex; align-items: center; gap: 7px; padding: 8px 12px 9px; font-size: 12.5px; color: var(--ink-3); border: 1.5px solid transparent; border-bottom: 0; border-radius: 4px 4px 0 0; margin-bottom: -1.5px; }
+.tab em { font: 500 10.5px var(--mono); font-style: normal; color: var(--ink-3); }
+.tab.on { background: var(--sheet); border-color: var(--ink); color: var(--ink); font-weight: 600; }
+.tab.void { opacity: .6; }
+.tabs .r { margin-left: auto; display: flex; gap: 6px; align-items: center; padding-bottom: 6px; }
+.suggest { display: flex; gap: 8px; align-items: center; margin: 0 24px; padding: 12px 14px; background: var(--sheet); border: 1.5px solid var(--ink); border-top: 0; }
+.suggest > small { font-size: 12px; color: var(--ink-2); margin-right: 4px; }
+.tpl { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 6px; border: 1.5px dashed var(--f3); border-radius: 4px; font-size: 12px; color: var(--ink-2); }
+.tpl svg { width: 34px; height: 20px; }
+.suggest .x { margin-left: auto; color: var(--ink-3); font-size: 11.5px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding: 18px 24px; align-content: start; overflow: hidden; }
+.fc { border: 1.5px solid var(--ink); border-radius: 4px; background: var(--sheet); overflow: hidden; position: relative; }
+.fc .thumb { aspect-ratio: 16 / 11; border-bottom: 1.5px solid var(--ink); }
+.fc .fb { padding: 9px 11px 10px; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
+.fc .fb b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc .fb .meta { grid-column: 1; }
+.fc .fb .lay { grid-row: 1 / 3; grid-column: 2; color: var(--ink-2); }
+.fc .ck { position: absolute; top: 8px; left: 8px; width: 18px; height: 18px; border: 1.5px solid var(--ink); border-radius: 3px; background: var(--sheet); display: grid; place-items: center; }
+.fc.sel { outline: 2.5px solid var(--ink); outline-offset: 2px; box-shadow: 5px 5px 0 var(--f2); }
+.fc.sel .ck { background: var(--ink); color: var(--on); }
+.fc .pinb { position: absolute; top: 8px; right: 8px; font: 600 9.5px var(--mono); padding: 1px 5px; border: 1px solid var(--ink); border-radius: 3px; background: var(--sheet); }
+.bulk { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 14px; background: var(--ink); color: var(--on); border-radius: 6px; box-shadow: 6px 6px 0 var(--f2); font-size: 12.5px; white-space: nowrap; }
+.bulk b { margin-right: 10px; }
+.bulk span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 4px; }
+.bulk span.hi { background: var(--on); color: var(--ink); font-weight: 600; }
+.bulk i { width: 1px; height: 18px; background: var(--ink-2); margin: 0 4px; }
+
+/* Avatar Micah en grises */
+.av { overflow: hidden; background: var(--f2); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.space .av { background: var(--ink); box-shadow: none; }
+.av img { width: 100%; height: 100%; display: block; border-radius: 50%; filter: grayscale(1); }
+
+/* E. La combinación */
+.E .main { display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr); position: relative; }
+.E .main:has(.elist) { grid-template-rows: auto auto auto minmax(0, 1fr); }
+.E .cover { border-bottom: 0; }
+.E .tabs { margin: 6px 22px 0; }
+.E .suggest { margin: 0 22px; }
+.E .grid4 { padding: 16px 22px; }
+.fc.newc { border-style: dashed; border-color: var(--f3); display: grid; place-items: center; color: var(--ink-3); min-height: 180px; }
+.fc.newc span { display: grid; justify-items: center; gap: 6px; }
+.elist { display: grid; grid-template-columns: minmax(0, 1fr) 330px; margin: 0 22px; border: 1.5px solid var(--ink); border-top: 0; background: var(--sheet); min-height: 0; overflow: hidden; }
+.etable { min-width: 0; overflow: hidden; border-right: 1.5px solid var(--ink); }
+.elist .insp { padding: 14px; gap: 10px; }
+</style>
+
+<button type="button" class="tbtn" id="theme">Tema</button>
+
+<div class="wrap">
+  <header class="intro">
+    <span class="kick">eUML, hub, ronda 2</span>
+    <h1>El proyecto por dentro: cuatro rediseños del explorador</h1>
+    <p>Hoy el proyecto es un explorador de tres columnas: vistas, diagramas y una vista previa enorme. Funciona, pero desperdicia la mitad de la pantalla en la vista previa, no deja comparar vistas entre sí y no dice qué le falta al proyecto. Cada propuesta resuelve eso de una forma distinta. Todas usan el mismo proyecto de ejemplo con el marco 4+1.</p>
+    <div class="today">
+      <div><b>Lo que se queda en todas</b><p>Barra lateral con el espacio arriba, proyectos con su huella de vistas y la tinta de 1.5 px de la landing.</p></div>
+      <div><b>Lo nuevo en la barra superior</b><p>Ruta (espacio, proyecto, vista) en lugar de solo el logo y búsqueda con Ctrl K que también encuentra elementos.</p></div>
+      <div><b>Lo que se quita</b><p>La vista previa a pantalla completa; se queda solo donde aporta (B), en las demás basta la miniatura grande.</p></div>
+    </div>
+  </header>
+
+  <!-- A -->
+  <section class="prop">
+    <h2><span class="tag">A</span>Tablero de vistas</h2>
+    <p>Todas las vistas del marco a la vez, una columna por vista como un tablero. De un vistazo se ve qué vista está llena y cuál falta, y mover un diagrama es arrastrarlo de una columna a otra. La vista vacía no queda en blanco: dice qué diagramas suelen ir ahí y los ofrece con un clic.</p>
+    <div class="stage"><div class="win A" data-fit>
+      <div class="bar"><span class="logo" data-logo></span><span class="crumbs">Personal <i>/</i> <b>Acme Soporte</b></span><span class="search"><svg class="ic" data-i="search"></svg>Buscar en Acme Soporte<kbd>Ctrl K</kbd></span><span class="btn"><svg class="ic" data-i="plus"></svg>Nuevo</span><span class="av" data-av="manuel"></span></div>
+      <div class="body">
+        <aside class="side" data-side="acme"></aside>
+        <div class="main">
+          <div class="phead">
+            <div><span class="kick">«proyecto»</span><h3>Acme Soporte</h3></div>
+            <div class="st"><span>marco 4+1</span><span>8 diagramas</span><span>cambio hace 2 h</span></div>
+            <span class="sp"></span>
+            <span class="btn ghost sm"><svg class="ic" data-i="menu"></svg>Proyecto</span>
+            <span class="btn sm"><svg class="ic" data-i="plus"></svg>Diagrama</span>
+          </div>
+          <div class="cover">
+            <span class="seg"><i></i><i></i><i></i><i></i><i class="o"></i></span>
+            <small><b>4 de 5 vistas</b> con diagramas. Falta la vista física.</small>
+            <span class="tools"><span class="seg2"><span class="on"><svg class="ic" data-i="board"></svg>Tablero</span><span><svg class="ic" data-i="list"></svg>Lista</span></span></span>
+          </div>
+          <div class="lanes">
+            <div class="lane">
+              <div class="lh"><span class="lay">+1</span><b>Escenarios</b><em>2</em><small>¿Qué hace el sistema para quién?</small></div>
+              <div class="card"><div class="thumb" data-t="usecase"></div><div class="cb"><b>Casos de uso del agente</b><span class="meta">casos de uso, 14 el.</span></div></div>
+              <div class="card"><div class="thumb" data-t="activity"></div><div class="cb"><b>Flujo de escalamiento</b><span class="meta">actividad, 9 el.</span></div></div>
+              <div class="addc"><svg class="ic" data-i="plus"></svg>Diagrama</div>
+            </div>
+            <div class="lane">
+              <div class="lh"><span class="lay">L</span><b>Vista lógica</b><em>3</em><small>¿Qué funcionalidad ofrece?</small></div>
+              <div class="card sel"><div class="thumb" data-t="class"></div><div class="cb"><b><svg class="pin" data-i="pin"></svg>Dominio de tickets</b><span class="meta">clases, 22 el.</span></div></div>
+              <div class="card"><div class="thumb" data-t="state"></div><div class="cb"><b>Estados del ticket</b><span class="meta">estados, 6 el.</span></div></div>
+              <div class="card"><div class="thumb" data-t="ai"></div><div class="cb"><b>Componentes del asistente</b><span class="meta">IA, 16 el.</span></div></div>
+            </div>
+            <div class="lane">
+              <div class="lh"><span class="lay">D</span><b>Desarrollo</b><em>1</em><small>¿Cómo se organiza el código?</small></div>
+              <div class="card"><div class="thumb" data-t="arch"></div><div class="cb"><b>Paquetes del backend</b><span class="meta">paquetes, 11 el.</span></div></div>
+              <div class="addc"><svg class="ic" data-i="plus"></svg>Diagrama</div>
+            </div>
+            <div class="lane">
+              <div class="lh"><span class="lay">P</span><b>Procesos</b><em>2</em><small>¿Cómo se comporta en ejecución?</small></div>
+              <div class="card"><div class="thumb" data-t="seq"></div><div class="cb"><b>Recuperación RAG</b><span class="meta">secuencia, 12 el.</span></div></div>
+              <div class="card"><div class="thumb" data-t="activity"></div><div class="cb"><b>Ingesta de documentos</b><span class="meta">actividad, 8 el.</span></div></div>
+            </div>
+            <div class="lane">
+              <div class="lh"><span class="lay">F</span><b>Vista física</b><em>0</em><small>¿Dónde corre?</small></div>
+              <div class="slot"><svg data-slot></svg><b>Todavía sin diagramas</b>Aquí suelen ir:<span class="chipl"><span>despliegue</span><span>nodos</span><span>red</span></span><span class="btn sm"><svg class="ic" data-i="plus"></svg>Despliegue</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <div class="cols">
+      <div><b>Para qué sirve</b><p>Ver el proyecto completo y equilibrar vistas. Es la vista natural de un marco como 4+1 o C4.</p></div>
+      <div><b>Mover y ordenar</b><p>Arrastrar entre columnas cambia la vista; dentro de la columna, el orden.</p></div>
+      <div><b>Con muchos diagramas</b><p>Cada columna se desplaza sola; la Lista (mismo botón) cambia a renglones compactos.</p></div>
+      <div class="minus"><b>Contra</b><p>Con marcos de 7 u 8 vistas (arc42) las columnas se angostan y hay que desplazar a los lados.</p></div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="prop">
+    <h2><span class="tag">B</span>Registro de láminas</h2>
+    <p>El proyecto como el índice de un juego de planos: cada diagrama es una lámina con su número (L-01, P-02), agrupada por vista, con tipo, elementos, revisión y fecha alineados en columnas. A la derecha la lámina elegida con su cajetín y con qué otras láminas comparte elementos. Es la más densa: escala a cientos de diagramas sin perder el orden.</p>
+    <div class="stage"><div class="win B" data-fit>
+      <div class="bar"><span class="logo" data-logo></span><span class="crumbs">Personal <i>/</i> <b>Acme Soporte</b> <i>/</i> Registro</span><span class="search"><svg class="ic" data-i="search"></svg>Buscar láminas o elementos<kbd>Ctrl K</kbd></span><span class="btn"><svg class="ic" data-i="plus"></svg>Nuevo</span><span class="av" data-av="manuel"></span></div>
+      <div class="body">
+        <aside class="side" data-side="acme"></aside>
+        <div class="main">
+          <div class="reg">
+            <div class="rhead"><div><span class="kick">Registro de láminas, marco 4+1</span><h3>Acme Soporte</h3></div><span class="sp"></span><span class="btn ghost sm"><svg class="ic" data-i="menu"></svg>Proyecto</span><span class="btn sm"><svg class="ic" data-i="plus"></svg>Lámina</span></div>
+            <div class="filters"><span class="fchip on">Todas 8</span><span class="fchip">Estructura</span><span class="fchip">Comportamiento</span><span class="fchip">IA</span><span class="r"><span class="fchip"><svg class="ic" data-i="sort"></svg>Por número</span><span class="fchip">Agrupar: vista</span></span></div>
+            <div style="overflow:hidden;min-height:0">
+              <table class="reg-t">
+                <thead><tr><th>N.º</th><th>Lámina</th><th>Tipo</th><th style="text-align:right">Elem.</th><th style="text-align:right">Rev.</th><th style="text-align:right">Cambio</th></tr></thead>
+                <tbody>
+                  <tr class="g"><td colspan="6"><span><span class="lay">+1</span><b>Escenarios</b><small>¿Qué hace el sistema para quién?</small><em>2</em></span></td></tr>
+                  <tr><td class="n">+1-01</td><td class="t"><span class="mini thumb" data-t="usecase"></span><b>Casos de uso del agente</b></td><td>Casos de uso</td><td class="m">14</td><td class="m">3</td><td class="m">ayer</td></tr>
+                  <tr><td class="n">+1-02</td><td class="t"><span class="mini thumb" data-t="activity"></span><b>Flujo de escalamiento</b></td><td>Actividad</td><td class="m">9</td><td class="m">1</td><td class="m">28 oct</td></tr>
+                  <tr class="g"><td colspan="6"><span><span class="lay">L</span><b>Vista lógica</b><small>¿Qué funcionalidad ofrece?</small><em>3</em></span></td></tr>
+                  <tr class="sel"><td class="n">L-01</td><td class="t"><span class="mini thumb" data-t="class"></span><b>Dominio de tickets</b></td><td>Clases</td><td class="m">22</td><td class="m">4</td><td class="m">hace 2 h</td></tr>
+                  <tr><td class="n">L-02</td><td class="t"><span class="mini thumb" data-t="state"></span><b>Estados del ticket</b></td><td>Estados</td><td class="m">6</td><td class="m">2</td><td class="m">30 oct</td></tr>
+                  <tr><td class="n">L-03</td><td class="t"><span class="mini thumb" data-t="ai"></span><b>Componentes del asistente</b></td><td>IA</td><td class="m">16</td><td class="m">5</td><td class="m">ayer</td></tr>
+                  <tr class="g"><td colspan="6"><span><span class="lay">D</span><b>Vista de desarrollo</b><small>¿Cómo se organiza el código?</small><em>1</em></span></td></tr>
+                  <tr><td class="n">D-01</td><td class="t"><span class="mini thumb" data-t="arch"></span><b>Paquetes del backend</b></td><td>Paquetes</td><td class="m">11</td><td class="m">1</td><td class="m">25 oct</td></tr>
+                  <tr class="g"><td colspan="6"><span><span class="lay">P</span><b>Vista de procesos</b><small>¿Cómo se comporta en ejecución?</small><em>2</em></span></td></tr>
+                  <tr><td class="n">P-01</td><td class="t"><span class="mini thumb" data-t="seq"></span><b>Recuperación RAG</b></td><td>Secuencia</td><td class="m">12</td><td class="m">6</td><td class="m">hoy</td></tr>
+                  <tr><td class="n">P-02</td><td class="t"><span class="mini thumb" data-t="activity"></span><b>Ingesta de documentos</b></td><td>Actividad</td><td class="m">8</td><td class="m">2</td><td class="m">27 oct</td></tr>
+                  <tr class="g"><td colspan="6"><span><span class="lay">F</span><b>Vista física</b><small>¿Dónde corre?</small><em>0</em></span></td></tr>
+                  <tr class="empty"><td colspan="6"><span>Sin láminas. Aquí suelen ir despliegue, nodos y red.<b>+ Lámina F-01</b></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="insp">
+            <div class="top"><span class="lay">L-01</span><b>Dominio de tickets</b><span class="sp"></span><svg class="ic" data-i="pin"></svg></div>
+            <div class="sheetv"><div class="thumb" data-big="class"></div>
+              <div class="cajetin">
+                <div class="big"><small>Lámina</small><span>Dominio de tickets</span></div><div><small>Número</small><span>L-01</span></div><div><small>Rev.</small><span>4</span></div>
+                <div><small>Proyecto</small><span>Acme Soporte</span></div><div><small>Vista</small><span>Lógica</span></div><div><small>Fecha</small><span>1 nov 2026</span></div>
+              </div>
+            </div>
+            <div class="trace"><span class="kick">Comparte elementos con</span>
+              <div class="row"><code>P-01</code>Recuperación RAG<small>Ticket, Agente</small></div>
+              <div class="row"><code>L-02</code>Estados del ticket<small>Ticket</small></div>
+              <div class="row"><code>+1-01</code>Casos de uso del agente<small>Cliente</small></div>
+            </div>
+            <div class="acts"><span class="btn">Abrir lámina</span><span class="btn ghost"><svg class="ic" data-i="move"></svg>Mover</span><span class="btn ghost"><svg class="ic" data-i="menu"></svg></span></div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <div class="cols">
+      <div><b>Para qué sirve</b><p>Proyectos grandes y documentación formal: el número de lámina sirve para citar un diagrama en un documento.</p></div>
+      <div><b>Trazabilidad</b><p>El panel dice qué láminas comparten elementos, para revisar las otras cuando algo cambia.</p></div>
+      <div><b>Con muchos diagramas</b><p>Ordenar por columna, filtrar por familia y plegar vistas. Las flechas del teclado recorren la tabla.</p></div>
+      <div class="minus"><b>Contra</b><p>Es la menos visual; las miniaturas son chicas y el diagrama se reconoce sobre todo por su nombre.</p></div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="prop">
+    <h2><span class="tag">C</span>Mapa del marco <span class="kick">descartada</span></h2>
+    <p>La navegación es la figura del propio marco: las cuatro vistas de Kruchten alrededor de los escenarios, con quién lee cada una. Elegir una caja muestra sus diagramas en grande a la derecha. Debajo, los elementos que aparecen en más de una vista, que es lo que el modelo 4+1 pide revisar. Enseña el marco mientras se usa.</p>
+    <div class="stage"><div class="win C" data-fit>
+      <div class="bar"><span class="logo" data-logo></span><span class="crumbs">Personal <i>/</i> Acme Soporte <i>/</i> <b>Vista lógica</b></span><span class="search"><svg class="ic" data-i="search"></svg>Buscar en Acme Soporte<kbd>Ctrl K</kbd></span><span class="btn"><svg class="ic" data-i="plus"></svg>Nuevo</span><span class="av" data-av="manuel"></span></div>
+      <div class="body">
+        <aside class="side" data-side="acme"></aside>
+        <div class="main">
+          <div class="mapc">
+            <div><span class="kick">«proyecto», marco 4+1</span><h3>Acme Soporte</h3><p class="sub2">8 diagramas, 4 de 5 vistas cubiertas</p></div>
+            <div class="kru">
+              <svg class="lines" viewBox="0 0 368 262" preserveAspectRatio="none"><path d="M168 52 L184 131 M200 52 L184 131 M168 210 L184 131 M200 210 L184 131" stroke="var(--f3)" stroke-width="1.5" stroke-dasharray="3 3" fill="none"/></svg>
+              <div class="vbx on" style="left:0;top:0"><b><span class="lay">L</span>Lógica</b><small>usuarios finales, funcionalidad</small><span class="pips"><i></i><i></i><i></i><em>3</em></span></div>
+              <div class="vbx" style="right:0;top:0"><b><span class="lay">D</span>Desarrollo</b><small>programadores, módulos</small><span class="pips"><i></i><em>1</em></span></div>
+              <div class="vbx" style="left:0;bottom:0"><b><span class="lay">P</span>Procesos</b><small>integradores, rendimiento</small><span class="pips"><i></i><i></i><em>2</em></span></div>
+              <div class="vbx void" style="right:0;bottom:0"><b><span class="lay">F</span>Física</b><small>ingenieros de sistemas, despliegue</small><span class="pips"><em>+ crear</em></span></div>
+              <div class="scn"><span><b>+1 Escenarios</b>2 diagramas</span></div>
+            </div>
+            <div class="shared"><span class="kick">En más de una vista</span>
+              <div class="el"><span class="stp">«entity»</span><b>Ticket</b><span class="refs"><span>L</span><span>P</span><span>+1</span></span></div>
+              <div class="el"><span class="stp">«agent»</span><b>Agente de soporte</b><span class="refs"><span>L</span><span>P</span></span></div>
+              <div class="el"><span class="stp">«store»</span><b>Índice vectorial</b><span class="refs"><span>L</span><span>D</span><span>P</span></span></div>
+              <div class="el"><span class="stp">«actor»</span><b>Cliente</b><span class="refs"><span>+1</span><span>L</span></span></div>
+            </div>
+          </div>
+          <div class="gal">
+            <div class="gh"><span class="lay">L</span><div><h4>Vista lógica</h4><p>¿Qué funcionalidad ofrece? La leen los usuarios finales y los analistas.</p></div><span class="sp"></span><span class="seg2"><span class="on">Recientes</span><span>A a Z</span></span></div>
+            <div class="who"><span class="fchip on">Todos 3</span><span class="fchip">Clases 1</span><span class="fchip">Estados 1</span><span class="fchip">IA 1</span></div>
+            <div class="grid3">
+              <div class="tile"><div class="thumb" data-t="class"></div><div class="tb"><b><svg class="pin" data-i="pin"></svg>Dominio de tickets</b><span class="meta">clases, 22 elementos, hace 2 h</span></div></div>
+              <div class="tile"><div class="thumb" data-t="ai"></div><div class="tb"><b>Componentes del asistente</b><span class="meta">IA, 16 elementos, ayer</span></div></div>
+              <div class="tile"><div class="thumb" data-t="state"></div><div class="tb"><b>Estados del ticket</b><span class="meta">estados, 6 elementos, 30 oct</span></div></div>
+              <div class="tile new"><span><b style="color:var(--ink)">Nuevo en la vista lógica</b></span><span class="opts"><span>Clases<em class="meta">más común</em></span><span>Paquetes</span><span>Estados</span><span>Arquitectura IA</span></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <div class="cols">
+      <div><b>Para qué sirve</b><p>Quien no conoce 4+1 entiende para qué es cada vista y quién la lee. Cada marco dibuja su propia figura (C4 en niveles, arc42 en secciones).</p></div>
+      <div><b>Trazabilidad</b><p>Los elementos compartidos llevan las vistas donde aparecen; un clic resalta esos diagramas.</p></div>
+      <div><b>Con muchos diagramas</b><p>La galería solo muestra una vista a la vez, con filtros por tipo.</p></div>
+      <div class="minus"><b>Contra</b><p>La figura ocupa espacio fijo y hay que diseñar una por marco; en Propio se cae a una lista de vistas.</p></div>
+    </div>
+  </section>
+
+  <!-- D -->
+  <section class="prop">
+    <h2><span class="tag">D</span>Galería con pestañas</h2>
+    <p>La más familiar, como el administrador de archivos de Figma o Drive pero con las vistas como pestañas de carpeta. Cada pestaña sugiere los tipos de diagrama que le corresponden, las tarjetas son grandes y se eligen varias a la vez para moverlas, duplicarlas o mandarlas a la papelera desde una barra flotante.</p>
+    <div class="stage"><div class="win D" data-fit>
+      <div class="bar"><span class="logo" data-logo></span><span class="crumbs">Personal <i>/</i> <b>Acme Soporte</b></span><span class="search"><svg class="ic" data-i="search"></svg>Buscar en Acme Soporte<kbd>Ctrl K</kbd></span><span class="btn"><svg class="ic" data-i="plus"></svg>Nuevo</span><span class="av" data-av="manuel"></span></div>
+      <div class="body">
+        <aside class="side" data-side="acme"></aside>
+        <div class="main">
+          <div class="dhead">
+            <svg class="art" data-plat></svg>
+            <div><span class="kick">«proyecto», marco 4+1</span><h3>Acme Soporte</h3><p>Asistente de soporte con recuperación de documentos. 8 diagramas en 4 de 5 vistas.</p></div>
+            <div class="r"><span class="btn ghost sm"><svg class="ic" data-i="menu"></svg>Proyecto</span><span class="btn sm"><svg class="ic" data-i="plus"></svg>Diagrama</span></div>
+          </div>
+          <div class="tabs">
+            <span class="tab">Todas<em>8</em></span>
+            <span class="tab"><span class="lay">+1</span>Escenarios<em>2</em></span>
+            <span class="tab on"><span class="lay">L</span>Lógica<em>3</em></span>
+            <span class="tab"><span class="lay">D</span>Desarrollo<em>1</em></span>
+            <span class="tab"><span class="lay">P</span>Procesos<em>2</em></span>
+            <span class="tab void"><span class="lay">F</span>Física<em>0</em></span>
+            <span class="r"><span class="fchip"><svg class="ic" data-i="sort"></svg>Recientes</span><span class="seg2"><span class="on"><svg class="ic" data-i="board"></svg></span><span><svg class="ic" data-i="list"></svg></span></span></span>
+          </div>
+          <div class="suggest"><small>¿Qué funcionalidad ofrece? Suele llevar:</small>
+            <span class="tpl"><svg data-tpl="class"></svg>Clases</span><span class="tpl"><svg data-tpl="arch"></svg>Paquetes</span><span class="tpl"><svg data-tpl="state"></svg>Estados</span><span class="tpl"><svg data-tpl="ai"></svg>Arquitectura IA</span>
+            <span class="x">Ocultar</span></div>
+          <div class="grid4">
+            <div class="fc sel"><span class="ck"><svg class="ic" data-i="check"></svg></span><span class="pinb">fijado</span><div class="thumb" data-t="class"></div><div class="fb"><b>Dominio de tickets</b><span class="lay">L-01</span><span class="meta">clases, 22 el., hace 2 h</span></div></div>
+            <div class="fc sel"><span class="ck"><svg class="ic" data-i="check"></svg></span><div class="thumb" data-t="ai"></div><div class="fb"><b>Componentes del asistente</b><span class="lay">L-03</span><span class="meta">IA, 16 el., ayer</span></div></div>
+            <div class="fc"><span class="ck"></span><div class="thumb" data-t="state"></div><div class="fb"><b>Estados del ticket</b><span class="lay">L-02</span><span class="meta">estados, 6 el., 30 oct</span></div></div>
+            <div class="fc" style="border-style:dashed;border-color:var(--f3);display:grid;place-items:center;color:var(--ink-3);min-height:180px"><span style="display:grid;justify-items:center;gap:6px"><svg class="ic" data-i="plus"></svg>Diagrama en la vista lógica</span></div>
+          </div>
+          <div class="bulk"><b>2 seleccionados</b><span class="hi"><svg class="ic" data-i="move"></svg>Mover a…</span><span><svg class="ic" data-i="copy"></svg>Duplicar</span><span><svg class="ic" data-i="trash"></svg>Papelera</span><i></i><span><svg class="ic" data-i="x"></svg></span></div>
+        </div>
+      </div>
+    </div></div>
+    <div class="cols">
+      <div><b>Para qué sirve</b><p>Uso diario: encontrar y abrir rápido. Lo más parecido a lo que la gente ya conoce.</p></div>
+      <div><b>Varios a la vez</b><p>Ctrl o Shift para elegir; la barra flotante abre el mismo diálogo de Mover a.</p></div>
+      <div><b>Con muchos diagramas</b><p>Pestaña Todas con filtros; el botón de lista cambia a renglones como en B.</p></div>
+      <div class="minus"><b>Contra</b><p>Las vistas se ven de una en una; para saber qué falta hay que leer los números de las pestañas.</p></div>
+    </div>
+  </section>
+
+  <!-- E -->
+  <section class="prop">
+    <h2><span class="tag">E</span>La combinación</h2>
+    <p>La barra lateral y la cabecera de A (nombre del proyecto como clase, sus datos y la barra de vistas cubiertas), las pestañas de D con los tipos sugeridos por vista y dos modos para el contenido: tarjetas de D con selección múltiple y barra flotante, o la lista de B con su número de lámina, cajetín y trazabilidad. El botón de la barra de cobertura cambia entre los dos y se recuerda por proyecto.</p>
+    <div class="stage"><div class="win E" data-fit>
+      <div class="bar"><span class="logo" data-logo></span><span class="crumbs">Personal <i>/</i> Acme Soporte <i>/</i> <b>Vista lógica</b></span><span class="search"><svg class="ic" data-i="search"></svg>Buscar en Acme Soporte<kbd>Ctrl K</kbd></span><span class="btn"><svg class="ic" data-i="plus"></svg>Nuevo</span><span class="av" data-av="manuel"></span></div>
+      <div class="body">
+        <aside class="side" data-side="acme"></aside>
+        <div class="main">
+          <div class="phead">
+            <div><span class="kick">«proyecto»</span><h3>Acme Soporte</h3></div>
+            <div class="st"><span>marco 4+1</span><span>8 diagramas</span><span>cambio hace 2 h</span></div>
+            <span class="sp"></span>
+            <span class="btn ghost sm"><svg class="ic" data-i="menu"></svg>Proyecto</span>
+            <span class="btn sm"><svg class="ic" data-i="plus"></svg>Diagrama</span>
+          </div>
+          <div class="cover">
+            <span class="seg"><i></i><i></i><i></i><i></i><i class="o"></i></span>
+            <small><b>4 de 5 vistas</b> con diagramas. Falta la vista física.</small>
+            <span class="tools"><span class="fchip"><svg class="ic" data-i="sort"></svg>Recientes</span><span class="seg2"><span class="on"><svg class="ic" data-i="grid"></svg>Tarjetas</span><span><svg class="ic" data-i="list"></svg>Lista</span></span></span>
+          </div>
+          <div class="tabs">
+            <span class="tab">Todas<em>8</em></span>
+            <span class="tab"><span class="lay">+1</span>Escenarios<em>2</em></span>
+            <span class="tab on"><span class="lay">L</span>Lógica<em>3</em></span>
+            <span class="tab"><span class="lay">D</span>Desarrollo<em>1</em></span>
+            <span class="tab"><span class="lay">P</span>Procesos<em>2</em></span>
+            <span class="tab void"><span class="lay">F</span>Física<em>0</em></span>
+          </div>
+          <div class="suggest"><small>¿Qué funcionalidad ofrece? Suele llevar:</small>
+            <span class="tpl"><svg data-tpl="class"></svg>Clases</span><span class="tpl"><svg data-tpl="arch"></svg>Paquetes</span><span class="tpl"><svg data-tpl="state"></svg>Estados</span><span class="tpl"><svg data-tpl="ai"></svg>Arquitectura IA</span>
+            <span class="x">Ocultar</span></div>
+          <div class="grid4">
+            <div class="fc sel"><span class="ck"><svg class="ic" data-i="check"></svg></span><span class="pinb">fijado</span><div class="thumb" data-t="class"></div><div class="fb"><b>Dominio de tickets</b><span class="lay">L-01</span><span class="meta">clases, 22 el., hace 2 h</span></div></div>
+            <div class="fc sel"><span class="ck"><svg class="ic" data-i="check"></svg></span><div class="thumb" data-t="ai"></div><div class="fb"><b>Componentes del asistente</b><span class="lay">L-03</span><span class="meta">IA, 16 el., ayer</span></div></div>
+            <div class="fc"><span class="ck"></span><div class="thumb" data-t="state"></div><div class="fb"><b>Estados del ticket</b><span class="lay">L-02</span><span class="meta">estados, 6 el., 30 oct</span></div></div>
+            <div class="fc newc"><span><svg class="ic" data-i="plus"></svg>Diagrama en la vista lógica</span></div>
+          </div>
+          <div class="bulk"><b>2 seleccionados</b><span class="hi"><svg class="ic" data-i="move"></svg>Mover a…</span><span><svg class="ic" data-i="copy"></svg>Duplicar</span><span><svg class="ic" data-i="trash"></svg>Papelera</span><i></i><span><svg class="ic" data-i="x"></svg></span></div>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="stage"><div class="win E" data-fit>
+      <div class="bar"><span class="logo" data-logo></span><span class="crumbs">Personal <i>/</i> <b>Acme Soporte</b></span><span class="search"><svg class="ic" data-i="search"></svg>Buscar en Acme Soporte<kbd>Ctrl K</kbd></span><span class="btn"><svg class="ic" data-i="plus"></svg>Nuevo</span><span class="av" data-av="manuel"></span></div>
+      <div class="body">
+        <aside class="side" data-side="acme"></aside>
+        <div class="main">
+          <div class="phead">
+            <div><span class="kick">«proyecto»</span><h3>Acme Soporte</h3></div>
+            <div class="st"><span>marco 4+1</span><span>8 diagramas</span><span>cambio hace 2 h</span></div>
+            <span class="sp"></span>
+            <span class="btn ghost sm"><svg class="ic" data-i="menu"></svg>Proyecto</span>
+            <span class="btn sm"><svg class="ic" data-i="plus"></svg>Diagrama</span>
+          </div>
+          <div class="cover">
+            <span class="seg"><i></i><i></i><i></i><i></i><i class="o"></i></span>
+            <small><b>4 de 5 vistas</b> con diagramas. Falta la vista física.</small>
+            <span class="tools"><span class="fchip"><svg class="ic" data-i="sort"></svg>Por número</span><span class="seg2"><span><svg class="ic" data-i="grid"></svg>Tarjetas</span><span class="on"><svg class="ic" data-i="list"></svg>Lista</span></span></span>
+          </div>
+          <div class="tabs">
+            <span class="tab on">Todas<em>8</em></span>
+            <span class="tab"><span class="lay">+1</span>Escenarios<em>2</em></span>
+            <span class="tab"><span class="lay">L</span>Lógica<em>3</em></span>
+            <span class="tab"><span class="lay">D</span>Desarrollo<em>1</em></span>
+            <span class="tab"><span class="lay">P</span>Procesos<em>2</em></span>
+            <span class="tab void"><span class="lay">F</span>Física<em>0</em></span>
+          </div>
+          <div class="elist">
+            <div class="etable">
+              <table class="reg-t">
+                <thead><tr><th>N.º</th><th>Lámina</th><th>Tipo</th><th style="text-align:right">Elem.</th><th style="text-align:right">Rev.</th><th style="text-align:right">Cambio</th></tr></thead>
+                <tbody>
+                  <tr class="g"><td colspan="6"><span><span class="lay">+1</span><b>Escenarios</b><small>¿Qué hace el sistema para quién?</small><em>2</em></span></td></tr>
+                  <tr><td class="n">+1-01</td><td class="t"><span class="mini thumb" data-t="usecase"></span><b>Casos de uso del agente</b></td><td>Casos de uso</td><td class="m">14</td><td class="m">3</td><td class="m">ayer</td></tr>
+                  <tr><td class="n">+1-02</td><td class="t"><span class="mini thumb" data-t="activity"></span><b>Flujo de escalamiento</b></td><td>Actividad</td><td class="m">9</td><td class="m">1</td><td class="m">28 oct</td></tr>
+                  <tr class="g"><td colspan="6"><span><span class="lay">L</span><b>Vista lógica</b><small>¿Qué funcionalidad ofrece?</small><em>3</em></span></td></tr>
+                  <tr class="sel"><td class="n">L-01</td><td class="t"><span class="mini thumb" data-t="class"></span><b>Dominio de tickets</b></td><td>Clases</td><td class="m">22</td><td class="m">4</td><td class="m">hace 2 h</td></tr>
+                  <tr><td class="n">L-02</td><td class="t"><span class="mini thumb" data-t="state"></span><b>Estados del ticket</b></td><td>Estados</td><td class="m">6</td><td class="m">2</td><td class="m">30 oct</td></tr>
+                  <tr><td class="n">L-03</td><td class="t"><span class="mini thumb" data-t="ai"></span><b>Componentes del asistente</b></td><td>IA</td><td class="m">16</td><td class="m">5</td><td class="m">ayer</td></tr>
+                  <tr class="g"><td colspan="6"><span><span class="lay">D</span><b>Vista de desarrollo</b><small>¿Cómo se organiza el código?</small><em>1</em></span></td></tr>
+                  <tr><td class="n">D-01</td><td class="t"><span class="mini thumb" data-t="arch"></span><b>Paquetes del backend</b></td><td>Paquetes</td><td class="m">11</td><td class="m">1</td><td class="m">25 oct</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="insp">
+              <div class="top"><span class="lay">L-01</span><b>Dominio de tickets</b><span class="sp"></span><svg class="ic" data-i="pin"></svg></div>
+              <div class="sheetv"><div class="thumb" data-big="class"></div>
+                <div class="cajetin">
+                  <div class="big"><small>Lámina</small><span>Dominio de tickets</span></div><div><small>Número</small><span>L-01</span></div><div><small>Rev.</small><span>4</span></div>
+                  <div><small>Proyecto</small><span>Acme Soporte</span></div><div><small>Vista</small><span>Lógica</span></div><div><small>Fecha</small><span>1 nov 2026</span></div>
+                </div>
+              </div>
+              <div class="trace"><span class="kick">Comparte elementos con</span>
+                <div class="row"><code>P-01</code>Recuperación RAG<small>Ticket, Agente</small></div>
+                <div class="row"><code>L-02</code>Estados del ticket<small>Ticket</small></div>
+              </div>
+              <div class="acts"><span class="btn">Abrir lámina</span><span class="btn ghost"><svg class="ic" data-i="move"></svg>Mover</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <div class="cols">
+      <div><b>Tarjetas</b><p>Para el día a día: miniaturas grandes, fijados primero, elegir varias con Ctrl o Shift y actuar desde la barra flotante.</p></div>
+      <div><b>Lista</b><p>Para proyectos grandes: número de lámina, columnas ordenables y el panel con el cajetín y con qué comparte elementos.</p></div>
+      <div><b>Pestañas</b><p>Todas agrupa por vista; cada vista sugiere sus tipos de diagrama y la vacía queda tenue hasta tener uno.</p></div>
+      <div><b>Avatar</b><p>Cada usuario tiene una imagen Micah en grises desde la primera visita; no cambia aunque cambie el nombre.</p></div>
+    </div>
+  </section>
+
+  <section class="verdict">
+    <span class="kick">Recomendación anterior, antes de E</span>
+    <h2>A como vista principal, B como su modo lista</h2>
+    <p>El tablero (A) es lo que hace distinto a eUML: el proyecto se ve como su marco, con la vista que falta a la vista. Su botón Lista sería el registro (B), que resuelve los proyectos grandes y le da número a cada diagrama. De las otras dos tomaría piezas:</p>
+    <ul>
+      <li>De C, la sección de elementos compartidos entre vistas, como panel plegable del tablero.</li>
+      <li>De D, la selección múltiple con barra flotante y las sugerencias de tipo por vista.</li>
+      <li>La barra superior con ruta y Ctrl K, y la barra lateral con la huella de vistas de cada proyecto, en todas.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+// Miniaturas por tipo de diagrama, dibujos simples con la tinta del tema.
+const K = 'stroke="currentColor" fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"';
+const B = (x, y, w, h, r = 2) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`;
+const T = {
+  usecase: `<circle cx="16" cy="24" r="3"/><path d="M16 27v8M11 30h10M16 35l-4 6M16 35l4 6"/><ellipse cx="52" cy="18" rx="15" ry="6"/><ellipse cx="52" cy="38" rx="15" ry="6"/><ellipse cx="84" cy="28" rx="13" ry="5"/><path d="M21 28L37 20M21 31L37 37M67 20l5 4" stroke-dasharray="2 2"/>`,
+  activity: `<circle cx="14" cy="28" r="3" fill="currentColor"/><path d="M17 28h8"/>${B(25, 22, 22, 12, 6)}<path d="M47 28h8"/><path d="M62 21l7 7-7 7-7-7z"/><path d="M69 28h8"/>${B(77, 22, 18, 12, 6)}<path d="M62 35v10H86V34"/>`,
+  class: `${B(8, 8, 30, 38)}<path d="M8 17h30M8 30h30"/>${B(60, 6, 30, 22)}<path d="M60 14h30"/>${B(60, 34, 30, 16)}<path d="M60 41h30"/><path d="M38 20h22M38 40h22"/><path d="M56 36l4 4-4 4" />`,
+  seq: `${B(8, 6, 22, 8)}${B(40, 6, 22, 8)}${B(72, 6, 22, 8)}<path d="M19 14v38M51 14v38M83 14v38" stroke-dasharray="2 2"/><path d="M19 22h32M51 30h32M83 38H51M51 46H19"/>`,
+  state: `${B(10, 10, 26, 14, 7)}${B(56, 10, 30, 14, 7)}${B(34, 34, 30, 14, 7)}<path d="M36 17h20M70 24L58 34M36 41l-14-17"/>`,
+  arch: `${B(4, 4, 92, 48, 3)}<rect x="10" y="12" width="22" height="34" rx="2" stroke-dasharray="2 2"/><rect x="38" y="12" width="30" height="34" rx="5" stroke-dasharray="3 2"/><rect x="74" y="12" width="16" height="34" rx="2" stroke-dasharray="2 2"/><circle cx="21" cy="24" r="4"/><circle cx="53" cy="22" r="4"/><circle cx="53" cy="38" r="4"/><circle cx="82" cy="30" r="4"/><path d="M25 24h24M53 26v8M57 22h21"/>`,
+  ai: `${B(26, 6, 48, 44, 10)}<rect x="40" y="18" width="20" height="14" rx="4"/><circle cx="46" cy="25" r="1.4" fill="currentColor"/><circle cx="54" cy="25" r="1.4" fill="currentColor"/><path d="M50 18v-4"/><circle cx="12" cy="28" r="5"/><circle cx="88" cy="20" r="5"/><circle cx="88" cy="38" r="5"/><path d="M17 28h9M74 20h9M74 38h9"/>`,
+};
+const draw = (t, w) => `<svg viewBox="0 0 100 56" style="width:${w};height:auto;color:var(--ink-2)" ${K}>${T[t] ?? ''}</svg>`;
+document.querySelectorAll('[data-t]').forEach((el) => { el.innerHTML = draw(el.dataset.t, el.classList.contains('mini') ? '90%' : '84%'); });
+document.querySelectorAll('[data-big]').forEach((el) => { el.innerHTML = draw(el.dataset.big, '80%'); });
+document.querySelectorAll('[data-tpl]').forEach((el) => { el.setAttribute('viewBox', '0 0 100 56'); el.innerHTML = `<g ${K} stroke-width="2.2" style="color:var(--ink-3)">${T[el.dataset.tpl]}</g>`; });
+
+// Íconos de la interfaz, trazo de 1.6 como los del editor.
+const I = {
+  search: '<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>',
+  plus: '<path d="M8 3v10M3 8h10"/>',
+  menu: '<path d="M3 5h10M3 8h10M3 11h10"/>',
+  board: '<rect x="2.5" y="3" width="3" height="10" rx=".8"/><rect x="6.5" y="3" width="3" height="7" rx=".8"/><rect x="10.5" y="3" width="3" height="5" rx=".8"/>',
+  list: '<path d="M6 4.5h7.5M6 8h7.5M6 11.5h7.5"/><circle cx="3" cy="4.5" r=".6"/><circle cx="3" cy="8" r=".6"/><circle cx="3" cy="11.5" r=".6"/>',
+  pin: '<path d="M6 2.5h4l-.6 4 2.1 2.2H4.5l2.1-2.2zM8 8.7v4.8"/>',
+  sort: '<path d="M5 3v10M2.5 10.5L5 13l2.5-2.5M11 13V3M8.5 5.5L11 3l2.5 2.5"/>',
+  move: '<path d="M2.5 5.5h4l1.5 1.5h5.5v6h-11z"/><path d="M8 10h3.5M10 8.5L11.5 10 10 11.5"/>',
+  copy: '<rect x="5" y="5" width="8" height="8" rx="1"/><path d="M3 10.5V3h7.5"/>',
+  trash: '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/>',
+  x: '<path d="M4 4l8 8M12 4l-8 8"/>',
+  grid: '<rect x="2.5" y="2.5" width="4.5" height="4.5" rx=".8"/><rect x="9" y="2.5" width="4.5" height="4.5" rx=".8"/><rect x="2.5" y="9" width="4.5" height="4.5" rx=".8"/><rect x="9" y="9" width="4.5" height="4.5" rx=".8"/>',
+  check: '<path d="M3.5 8.5l3 3 6-7"/>',
+  home: '<path d="M3 7.5L8 3l5 4.5V13H3z"/>',
+  proj: '<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><circle cx="11.25" cy="11.25" r="2.25"/>',
+  file: '<path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/>',
+  chev: '<path d="M6 4l4 4-4 4"/>',
+  down: '<path d="M4 6l4 4 4-4"/>',
+};
+document.querySelectorAll('[data-i]').forEach((el) => { el.setAttribute('viewBox', '0 0 16 16'); el.setAttribute('fill', 'none'); el.setAttribute('stroke', 'currentColor'); el.setAttribute('stroke-width', '1.6'); el.setAttribute('stroke-linecap', 'round'); el.setAttribute('stroke-linejoin', 'round'); el.innerHTML = I[el.dataset.i] ?? ''; });
+
+// Logo 166 y nombre.
+document.querySelectorAll('[data-logo]').forEach((el) => { el.innerHTML = '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="var(--ink)"/><g fill="none" stroke="var(--sheet)" stroke-width="1.8"><rect x="5" y="5" width="6" height="6" rx="1.6"/><rect x="13" y="5" width="6" height="6" rx="1.6"/><rect x="5" y="13" width="6" height="6" rx="1.6"/></g><circle cx="16" cy="16" r="3.2" fill="var(--sheet)"/></svg><span><span style="color:var(--ink-3)">e</span>UML</span>'; });
+
+// Barra lateral común: espacio, inicio, proyectos con su huella de vistas y el proyecto abierto con sus vistas.
+const dots = (s) => `<span class="dots">${s.split('').map((c) => `<i class="${c === '0' ? 'o' : ''}"></i>`).join('')}</span>`;
+const ico = (k) => `<svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
+document.querySelectorAll('[data-side]').forEach((el) => {
+  el.innerHTML = `<div class="space"><span class="av">P</span><span><b>Personal</b><small>Plan gratis</small></span>${ico('down')}</div>
+  <div class="it">${ico('home')}Inicio</div>
+  <div class="sh">Proyectos<span>+</span></div>
+  <div class="it on">${ico('proj')}Acme Soporte${dots('11110')}</div>
+  <div class="it">${ico('proj')}Pagos${dots('10100')}</div>
+  <div class="it">${ico('proj')}Portal clientes${dots('110')}</div>
+  <div class="it">${ico('proj')}Inventario${dots('00000')}</div>
+  <div class="sh">Otros</div>
+  <div class="it">${ico('file')}Diagramas sueltos<em>3</em></div>
+  <div class="it">${ico('trash')}Papelera<em>1</em></div>
+  <div class="foot"><div class="it">${ico('search')}Buscar todo<em>Ctrl K</em></div></div>`;
+});
+
+// Hueco punteado con la pieza por bajar (vista vacía del tablero).
+document.querySelectorAll('[data-slot]').forEach((el) => {
+  el.setAttribute('viewBox', '0 0 140 70');
+  el.innerHTML = `<g fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"><path d="M70 30 L120 50 L70 70 L20 50Z" fill="var(--sheet)"/><path d="M70 38 L98 49 L70 60 L42 49Z" stroke="var(--f3)" stroke-dasharray="3 3"/><g><path d="M70 6 L94 16 L70 26 L46 16Z" fill="var(--sheet)"/><path d="M46 16 V22 L70 32 V26M94 16 V22 L70 32" fill="var(--f1)"/></g></g>`;
+});
+
+// Plataforma del proyecto con una pieza por vista (cabecera de D).
+document.querySelectorAll('[data-plat]').forEach((el) => {
+  el.setAttribute('viewBox', '0 0 120 90');
+  const piece = (x, y, h) => `<path d="M${x} ${y - h} l12 6 l-12 6 l-12 -6z" fill="var(--sheet)"/><path d="M${x - 12} ${y - h + 6} v${h} l12 6 v-${h}z" fill="var(--f1)"/><path d="M${x + 12} ${y - h + 6} v${h} l-12 6 v-${h}z" fill="var(--f2)"/>`;
+  el.innerHTML = `<g stroke="var(--ink)" stroke-width="1.4" stroke-linejoin="round"><path d="M60 30 L112 56 L60 82 L8 56Z" fill="var(--sheet)"/><path d="M8 56 v5 l52 26 v-5M112 56 v5 l-52 26" fill="var(--f1)"/>${piece(60, 34, 14)}${piece(38, 45, 20)}${piece(82, 45, 8)}${piece(60, 56, 12)}<path d="M60 63 l12 6 l-12 6 l-12 -6z" fill="none" stroke="var(--f3)" stroke-dasharray="2.5 2.5"/></g>`;
+});
+
+// Avatares Micah de DiceBear generados con @dicebear/core y embebidos (la página no puede pedir imágenes a otro sitio).
+const AV = {"manuel":"data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20360%20360%22%20fill%3D%22none%22%20shape-rendering%3D%22auto%22%3E%3Cmetadata%20xmlns%3Ardf%3D%22http%3A%2F%2Fwww.w3.org%2F1999%2F02%2F22-rdf-syntax-ns%23%22%20xmlns%3Axsi%3D%22http%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema-instance%22%20xmlns%3Adc%3D%22http%3A%2F%2Fpurl.org%2Fdc%2Felements%2F1.1%2F%22%20xmlns%3Adcterms%3D%22http%3A%2F%2Fpurl.org%2Fdc%2Fterms%2F%22%3E%3Crdf%3ARDF%3E%3Crdf%3ADescription%3E%3Cdc%3Atitle%3EAvatar%20Illustration%20System%3C%2Fdc%3Atitle%3E%3Cdc%3Acreator%3EMicah%20Lanier%3C%2Fdc%3Acreator%3E%3Cdc%3Asource%20xsi%3Atype%3D%22dcterms%3AURI%22%3Ehttps%3A%2F%2Fwww.figma.com%2Fcommunity%2Ffile%2F829741575478342595%3C%2Fdc%3Asource%3E%3Cdcterms%3Alicense%20xsi%3Atype%3D%22dcterms%3AURI%22%3Ehttps%3A%2F%2Fcreativecommons.org%2Flicenses%2Fby%2F4.0%2F%3C%2Fdcterms%3Alicense%3E%3Cdc%3Arights%3ERemix%20of%20%E2%80%9EAvatar%20Illustration%20System%E2%80%9D%20(https%3A%2F%2Fwww.figma.com%2Fcommunity%2Ffile%2F829741575478342595)%20by%20%E2%80%9EMicah%20Lanier%E2%80%9D%2C%20licensed%20under%20%E2%80%9ECC%20BY%204.0%E2%80%9D%20(https%3A%2F%2Fcreativecommons.org%2Flicenses%2Fby%2F4.0%2F)%3C%2Fdc%3Arights%3E%3C%2Frdf%3ADescription%3E%3C%2Frdf%3ARDF%3E%3C%2Fmetadata%3E%3Cmask%20id%3D%22viewboxMask%22%3E%3Crect%20width%3D%22360%22%20height%3D%22360%22%20rx%3D%220%22%20ry%3D%220%22%20x%3D%220%22%20y%3D%220%22%20fill%3D%22%23fff%22%20%2F%3E%3C%2Fmask%3E%3Cg%20mask%3D%22url(%23viewboxMask)%22%3E%3Crect%20fill%3D%22%23dcdcd8%22%20width%3D%22360%22%20height%3D%22360%22%20x%3D%220%22%20y%3D%220%22%20%2F%3E%3Cg%20transform%3D%22translate(80%2023)%22%3E%3Cpath%20d%3D%22M154%20319.5c-14.4-20-25.67-58.67-27-78L58.5%20212%2030%20319.5h124Z%22%20fill%3D%22%2377311d%22%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M130.37%20263.69c-2.1.2-4.22.31-6.37.31-30.78%200-56.05-21.57-58.76-49.1L127%20241.5c.38%205.48%201.55%2013.32%203.37%2022.19Z%22%20fill%3D%22%23000%22%20style%3D%22mix-blend-mode%3Amultiply%22%2F%3E%3Cpath%20d%3D%22M181.94%20151.37v.01l.1.4.14.65A75.72%2075.72%200%200%201%2034.93%20187.7l-.2-.74L18%20117.13l-.06-.29A75.72%2075.72%200%200%201%20165.2%2081.55l.05.21.02.08.05.2.05.2v.01l16.4%2068.44.08.34.08.34Z%22%20fill%3D%22%2377311d%22%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%2F%3E%3Cg%20transform%3D%22translate(34%20102.3)%22%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(170%20183)%22%3E%3Cpath%20d%3D%22M64.73%2025.7a36%2036%200%200%200%201.18-12.54%204.98%204.98%200%200%200-6.8-4.2c-4.26%201.67-18.03%206.88-27.62%208.2-10.52%201.44-26.66-.32-31.44-.91a4.98%204.98%200%200%200-5.53%205.74%2036%2036%200%200%200%2070.21%203.7Z%22%20fill%3D%22%23000000%22%2F%3E%3Cpath%20d%3D%22M51.83%2039.55a32%2032%200%200%201-37.2%204.62%2021.5%2021.5%200%200%201%2037.2-4.62Z%22%20fill%3D%22%23FC909F%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(110%20102)%22%3E%3Cpath%20d%3D%22M99%2010.21c5.67-2.66%2019-5.1%2027%206.5M23.58%2035.52c2.07-5.9%209.68-17.12%2023.56-14.7%22%20stroke%3D%22%23000000%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(49%2011)%22%3E%3Cg%20fill%3D%22%23000000%22%3E%3Cpath%20opacity%3D%22.1%22%20d%3D%22M187.99%2077.18c-8-6.4-21.84-7-27.5-6.5l-8-26.5c13.6%203.2%2032%2024%2035.5%2033Z%22%2F%3E%3Cpath%20d%3D%22M85.8%2011.76S91.52%207.8%20115.74%201.7c24.21-6.1%2033.04-3.72%2033.04-3.72l11.8%2072.84s-8.05-.18-28.04%204.19c-20%204.38-29.56%209.67-29.56%209.67l-17.2-72.9Z%22%2F%3E%3Cpath%20d%3D%22M48.99%2086.68c-6.8-41.6%2023.33-68.17%2037-75.5l16.98%2073.5c-19.2-39.6-45.33-15.17-54%202Z%22%2F%3E%3Cpath%20opacity%3D%22.1%22%20d%3D%22M67.49%20130.68c-7.2-27.2%2022-41.84%2035.5-46-7-16.34-23-31-42.5-13-18%2030.5-11%2054-5.5%2072l12.5-13Z%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(142%20119)%22%3E%3Cg%20fill%3D%22%23000000%22%3E%3Cellipse%20cx%3D%2216.53%22%20cy%3D%2229.4%22%20rx%3D%229%22%20ry%3D%2213.5%22%20transform%3D%22rotate(-6.78%2016.53%2029.4)%22%2F%3E%3Cellipse%20cx%3D%2280.53%22%20cy%3D%2219.4%22%20rx%3D%229%22%20ry%3D%2213.5%22%20transform%3D%22rotate(-6.28%2080.53%2019.4)%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(-40%20-8)%22%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(-8%201149.44%20-1186.92)%22%3E%3Cpath%20d%3D%22M16.5%207c-.33%203.83%200%2012.2%204%2015%205%203.5-.5%2012-10.5%2010%22%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(84%20154)%22%3E%3Cpath%20d%3D%22M37%208.25V7.13l-.95-.59A24.91%2024.91%200%200%200%2023.08%203C17.44%203%2012.16%204.75%208.4%208.3c-3.8%203.58-5.86%208.83-5.31%2015.37.52%206.37%202.66%2011.06%206.2%2014.17-.29%201-.37%202.08-.24%203.21a8.98%208.98%200%200%200%204.6%207.08C16.09%2049.5%2019.2%2050%2022.52%2050c5.48%200%2010.29-2.95%2013.95-6.89l.53-.57V8.25Z%22%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M42.97%2023.98c.07-.65.1-1.3.1-1.98%200-10.22-9.5-17-20-17C12.6%205%204.09%2011.5%205.09%2023.5c.56%206.68%202.95%2011.07%206.65%2013.72a5.7%205.7%200%200%200-.68%203.6C11.68%2046.1%2016.19%2048%2022.52%2048c11.1%200%2019.9-14.05%2020.45-24.02Z%22%20fill%3D%22%2377311d%22%2F%3E%3Cpath%20d%3D%22M27.5%2013.5c-4-1.83-12.8-2.8-16%208%22%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M17%2014c2.17%201.83%206.3%207.5%205.5%2015.5%22%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%2F%3E%3Cg%20transform%3D%22translate(3%2042)%22%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(53%20272)%22%3E%3Cg%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%3E%3Cpath%20d%3D%22M260.7%2091H-12.64C3.67%2061.66%2026.86%2042.98%2064.44%2034.4c16.02-3.65%2034.67-5.47%2056.56-5.47%209.46%200%2016.81%201.44%2023.8%203.35%202.58.7%205.18%201.5%207.84%202.3%204.4%201.34%208.97%202.72%2013.91%203.86l.14.03.15.01c46.12%203.8%2073.78%2024.3%2093.85%2052.5Z%22%20fill%3D%22%236bd9e9%22%2F%3E%3Cpath%20d%3D%22m52.93%2036.58%209.15-19.6a1%201%200%200%201%201.25-.51c37.93%2013.42%2072.43%2012.48%20104.4%203.57a1%201%200%200%201%201.09.38l13.93%2019.05a.98.98%200%200%201-.42%201.5c-33.6%2013.2-96.67%2010.95-128.91-3.07a.98.98%200%200%201-.49-1.32Z%22%20fill%3D%22%236bd9e9%22%2F%3E%3Cpath%20opacity%3D%22.75%22%20d%3D%22m52.93%2036.58%209.15-19.6a1%201%200%200%201%201.25-.51c37.93%2013.42%2072.43%2012.48%20104.4%203.57a1%201%200%200%201%201.09.38l13.93%2019.05a.98.98%200%200%201-.42%201.5c-33.6%2013.2-96.67%2010.95-128.91-3.07a.98.98%200%200%201-.49-1.32Z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E","ana":"data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20360%20360%22%20fill%3D%22none%22%20shape-rendering%3D%22auto%22%3E%3Cmetadata%20xmlns%3Ardf%3D%22http%3A%2F%2Fwww.w3.org%2F1999%2F02%2F22-rdf-syntax-ns%23%22%20xmlns%3Axsi%3D%22http%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema-instance%22%20xmlns%3Adc%3D%22http%3A%2F%2Fpurl.org%2Fdc%2Felements%2F1.1%2F%22%20xmlns%3Adcterms%3D%22http%3A%2F%2Fpurl.org%2Fdc%2Fterms%2F%22%3E%3Crdf%3ARDF%3E%3Crdf%3ADescription%3E%3Cdc%3Atitle%3EAvatar%20Illustration%20System%3C%2Fdc%3Atitle%3E%3Cdc%3Acreator%3EMicah%20Lanier%3C%2Fdc%3Acreator%3E%3Cdc%3Asource%20xsi%3Atype%3D%22dcterms%3AURI%22%3Ehttps%3A%2F%2Fwww.figma.com%2Fcommunity%2Ffile%2F829741575478342595%3C%2Fdc%3Asource%3E%3Cdcterms%3Alicense%20xsi%3Atype%3D%22dcterms%3AURI%22%3Ehttps%3A%2F%2Fcreativecommons.org%2Flicenses%2Fby%2F4.0%2F%3C%2Fdcterms%3Alicense%3E%3Cdc%3Arights%3ERemix%20of%20%E2%80%9EAvatar%20Illustration%20System%E2%80%9D%20(https%3A%2F%2Fwww.figma.com%2Fcommunity%2Ffile%2F829741575478342595)%20by%20%E2%80%9EMicah%20Lanier%E2%80%9D%2C%20licensed%20under%20%E2%80%9ECC%20BY%204.0%E2%80%9D%20(https%3A%2F%2Fcreativecommons.org%2Flicenses%2Fby%2F4.0%2F)%3C%2Fdc%3Arights%3E%3C%2Frdf%3ADescription%3E%3C%2Frdf%3ARDF%3E%3C%2Fmetadata%3E%3Cmask%20id%3D%22viewboxMask%22%3E%3Crect%20width%3D%22360%22%20height%3D%22360%22%20rx%3D%220%22%20ry%3D%220%22%20x%3D%220%22%20y%3D%220%22%20fill%3D%22%23fff%22%20%2F%3E%3C%2Fmask%3E%3Cg%20mask%3D%22url(%23viewboxMask)%22%3E%3Crect%20fill%3D%22%23dcdcd8%22%20width%3D%22360%22%20height%3D%22360%22%20x%3D%220%22%20y%3D%220%22%20%2F%3E%3Cg%20transform%3D%22translate(80%2023)%22%3E%3Cpath%20d%3D%22M154%20319.5c-14.4-20-25.67-58.67-27-78L58.5%20212%2030%20319.5h124Z%22%20fill%3D%22%2377311d%22%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M130.37%20263.69c-2.1.2-4.22.31-6.37.31-30.78%200-56.05-21.57-58.76-49.1L127%20241.5c.38%205.48%201.55%2013.32%203.37%2022.19Z%22%20fill%3D%22%23000%22%20style%3D%22mix-blend-mode%3Amultiply%22%2F%3E%3Cpath%20d%3D%22M181.94%20151.37v.01l.1.4.14.65A75.72%2075.72%200%200%201%2034.93%20187.7l-.2-.74L18%20117.13l-.06-.29A75.72%2075.72%200%200%201%20165.2%2081.55l.05.21.02.08.05.2.05.2v.01l16.4%2068.44.08.34.08.34Z%22%20fill%3D%22%2377311d%22%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%2F%3E%3Cg%20transform%3D%22translate(34%20102.3)%22%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(170%20183)%22%3E%3Cpath%20d%3D%22M13%2046c1.72-7.96%208.07-24.77%2019.77-28.35%2011.7-3.58%2017.7%208.46%2019.23%2014.92%22%20stroke%3D%22%23000000%22%20stroke-width%3D%224%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(110%20102)%22%3E%3Cpath%20d%3D%22M27%2026.5c6.17%202.5%2021.1%203%2031.5-15M94%204c5.17%205.33%2018.1%2012.8%2028.5%200M37.15%2026.46%2031%2021.03M116.22%209.44l1.78-8M45.6%2022.81l-4.05-7.13M108.14%209.02l.94-8.15M52.67%2017.2l-2.2-7.9M100%208.03l-.78-8.16%22%20stroke%3D%22%23000000%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(49%2011)%22%3E%3Cpath%20d%3D%22m-13.4%20312.86-.62-1.64c-.56-1.55-1.35-3.84-2.23-6.74a163.21%20163.21%200%200%201-5.28-23.98c-2.81-19.77-2.8-45.8%208.4-71.12%201.8-4.09%204.07-8.3%206.52-12.85%209.47-17.6%2021.77-40.46%2021.77-82.45%200-30.59%2014.84-56.35%2036.7-74.51%2021.88-18.18%2050.7-28.66%2078.38-28.66%2015.13%200%2027.3%201.73%2037.07%207.64%209.72%205.87%2017.37%2016.05%2023.05%2033.58a3.47%203.47%200%200%200%204.36%202.27c11.31-3.67%2028.47.04%2042.95%209.5%2014.42%209.4%2025.62%2024.15%2025.62%2041.91%200%2015.43-2.64%2025.85-5.22%2036-3.12%2012.3-6.13%2024.16-4%2043.5.7%206.45%202.15%2011.03%204.16%2014.82%201.98%203.73%204.48%206.62%207.12%209.66l.05.07c6.28%207.25%209.13%2013.22%2010.06%2018.47.92%205.23-.05%209.98-1.84%2014.9-.9%202.48-2%204.97-3.15%207.59l-.1.22c-1.12%202.53-2.3%205.19-3.35%207.98-2.18%205.77-3.89%2012.2-3.72%2019.83.15%206.48%201.3%2010.91%203.01%2014.27%201.7%203.32%203.89%205.44%205.8%207.3l.05.05c1.74%201.68%203.2%203.1%204.27%205.1.96%201.78%201.67%204.13%201.79%207.66a172.14%20172.14%200%200%201-87.4%2023.9%20110.86%20110.86%200%200%201-7.28-.28c-6.15-9.4-11.75-24.88-16.1-40.8-4.21-15.46-7.18-31.08-8.3-41.4%2037.08-10.72%2060.32-48.98%2054.73-88.46l-.01-.12a5.97%205.97%200%200%200-.08-.47%2076.68%2076.68%200%200%200-.43-2.25%20486.97%20486.97%200%200%200-6.53-28.2%20276.64%20276.64%200%200%200-7.45-24.2c-2.76-7.5-5.83-14.15-9.1-18.24l-.3-.37-.44-.2c-1.93-.83-3.94-1.77-6.03-2.74-9.93-4.62-21.84-10.17-37.26-10.78-18.78-.74-42.56%205.78-74.7%2029.09l-2.02%201.46%201.95%201.57c15.92%2012.83%2019.37%2029.86%2018.63%2044.3a89.2%2089.2%200%200%201-5.24%2025.1c-1.16-1.69-1.9-3.82-2.45-6.33a85.19%2085.19%200%200%201-.96-5.45l-.05-.3c-.3-2-.63-4.08-1.1-6.09-.96-4.01-2.57-8.02-6.14-10.86-3.58-2.84-8.8-4.25-16.4-3.83l-2.22.13.46%202.18%2011.36%2053.31.02.08.03.09a79.8%2079.8%200%200%200%2019.91%2032.81%2065.49%2065.49%200%200%201%201.54%202.68c1.01%201.82%202.37%204.38%203.76%207.33%202.82%205.94%205.66%2013.24%206.2%2019.2.57%206.05-.96%2013.86-2.7%2020.31a129.63%20129.63%200%200%201-2.84%209.14c-5.03-2.4-9.53-2.23-13.38.01-4.16%202.43-7.21%207.06-9.48%2012.22-4.15%209.42-6.14%2021.64-7.06%2029.22A601.65%20601.65%200%200%201%206.2%20320.1%20353.85%20353.85%200%200%201-9%20314.64a190.8%20190.8%200%200%201-4.4-1.77Z%22%20fill%3D%22%239287ff%22%20stroke%3D%22%23000%22%20stroke-width%3D%223.82%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(142%20119)%22%3E%3Cpath%20d%3D%22M26.47%2024.36c1.86%206.36-5.04%201.48-11.4%203.33-6.36%201.86-9.78%209.76-11.64%203.4a12%2012%200%200%201%2023.04-6.73ZM90.26%2015.17c1.64%206.42-4.7%201.52-11.11%203.15-6.43%201.64-10.51%209.19-12.15%202.77a12%2012%200%201%201%2023.26-5.92Z%22%20fill%3D%22%23e0ddff%22%2F%3E%3Cpath%20d%3D%22M5.29%2034.07c.11.82%201.14%201%201.72.41%202.46-2.52%206.25-4.36%2010.65-4.89%202.6-.3%205.1-.12%207.32.48.75.2%201.5-.44%201.23-1.17A10.84%2010.84%200%200%200%205.3%2034.07ZM69.38%2024.07c.12.82%201.15%201%201.73.41%202.44-2.48%206.19-4.3%2010.54-4.83%202.56-.3%205.03-.12%207.23.47.75.2%201.5-.44%201.23-1.17a10.74%2010.74%200%200%200-20.73%205.12Z%22%20fill%3D%22%23000000%22%2F%3E%3Cg%20transform%3D%22translate(-40%20-8)%22%3E%3Cg%20stroke%3D%22%23fc909f%22%20stroke-width%3D%224%22%3E%3Ccircle%20cx%3D%22122.5%22%20cy%3D%2228%22%20r%3D%2226%22%2F%3E%3Ccircle%20cx%3D%2255.5%22%20cy%3D%2237%22%20r%3D%2226%22%2F%3E%3Cpath%20d%3D%22M97.5%2035a8%208%200%200%200-16%200M30%2039%200%2044.5%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(-8%201149.44%20-1186.92)%22%3E%3Cpath%20d%3D%22M16.5%207c-.33%203.83%200%2012.2%204%2015%205%203.5-.5%2012-10.5%2010%22%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(84%20154)%22%3E%3Cpath%20d%3D%22M30.5%206.18A23.78%2023.78%200%200%200%2023.08%205c-10.5%200-19%206.5-18%2018.5%201.04%2012.5%208.5%2017%2019%2017A19.6%2019.6%200%200%200%2031%2039.23%22%20stroke%3D%22%23000%22%20stroke-width%3D%228%22%2F%3E%3Cpath%20d%3D%22M31.5%2039.04a19.38%2019.38%200%200%201-7.42%201.46c-10.5%200-17.96-4.5-19-17-1-12%207.5-18.5%2018-18.5%203.14%200%206.19.6%208.92%201.73l-.5%2032.3Z%22%20fill%3D%22%2377311d%22%2F%3E%3Cpath%20d%3D%22M27.5%2013.5c-4-1.83-12.8-2.8-16%208%22%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M17%2014c2.17%201.83%206.3%207.5%205.5%2015.5%22%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%2F%3E%3Cg%20transform%3D%22translate(3%2035)%22%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(53%20272)%22%3E%3Cg%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%3E%3Cpath%20d%3D%22M260.7%2091H-12.64C3.67%2061.66%2026.86%2042.98%2064.44%2034.4c16.02-3.65%2034.67-5.47%2056.56-5.47%209.46%200%2016.81%201.44%2023.8%203.35%202.58.7%205.18%201.5%207.84%202.3%204.4%201.34%208.97%202.72%2013.91%203.86l.14.03.15.01c46.12%203.8%2073.78%2024.3%2093.85%2052.5Z%22%20fill%3D%22%23000000%22%2F%3E%3Cpath%20d%3D%22m52.93%2036.58%209.15-19.6a1%201%200%200%201%201.25-.51c37.93%2013.42%2072.43%2012.48%20104.4%203.57a1%201%200%200%201%201.09.38l13.93%2019.05a.98.98%200%200%201-.42%201.5c-33.6%2013.2-96.67%2010.95-128.91-3.07a.98.98%200%200%201-.49-1.32Z%22%20fill%3D%22%23000000%22%2F%3E%3Cpath%20opacity%3D%22.75%22%20d%3D%22m52.93%2036.58%209.15-19.6a1%201%200%200%201%201.25-.51c37.93%2013.42%2072.43%2012.48%20104.4%203.57a1%201%200%200%201%201.09.38l13.93%2019.05a.98.98%200%200%201-.42%201.5c-33.6%2013.2-96.67%2010.95-128.91-3.07a.98.98%200%200%201-.49-1.32Z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E","luis":"data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20360%20360%22%20fill%3D%22none%22%20shape-rendering%3D%22auto%22%3E%3Cmetadata%20xmlns%3Ardf%3D%22http%3A%2F%2Fwww.w3.org%2F1999%2F02%2F22-rdf-syntax-ns%23%22%20xmlns%3Axsi%3D%22http%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema-instance%22%20xmlns%3Adc%3D%22http%3A%2F%2Fpurl.org%2Fdc%2Felements%2F1.1%2F%22%20xmlns%3Adcterms%3D%22http%3A%2F%2Fpurl.org%2Fdc%2Fterms%2F%22%3E%3Crdf%3ARDF%3E%3Crdf%3ADescription%3E%3Cdc%3Atitle%3EAvatar%20Illustration%20System%3C%2Fdc%3Atitle%3E%3Cdc%3Acreator%3EMicah%20Lanier%3C%2Fdc%3Acreator%3E%3Cdc%3Asource%20xsi%3Atype%3D%22dcterms%3AURI%22%3Ehttps%3A%2F%2Fwww.figma.com%2Fcommunity%2Ffile%2F829741575478342595%3C%2Fdc%3Asource%3E%3Cdcterms%3Alicense%20xsi%3Atype%3D%22dcterms%3AURI%22%3Ehttps%3A%2F%2Fcreativecommons.org%2Flicenses%2Fby%2F4.0%2F%3C%2Fdcterms%3Alicense%3E%3Cdc%3Arights%3ERemix%20of%20%E2%80%9EAvatar%20Illustration%20System%E2%80%9D%20(https%3A%2F%2Fwww.figma.com%2Fcommunity%2Ffile%2F829741575478342595)%20by%20%E2%80%9EMicah%20Lanier%E2%80%9D%2C%20licensed%20under%20%E2%80%9ECC%20BY%204.0%E2%80%9D%20(https%3A%2F%2Fcreativecommons.org%2Flicenses%2Fby%2F4.0%2F)%3C%2Fdc%3Arights%3E%3C%2Frdf%3ADescription%3E%3C%2Frdf%3ARDF%3E%3C%2Fmetadata%3E%3Cmask%20id%3D%22viewboxMask%22%3E%3Crect%20width%3D%22360%22%20height%3D%22360%22%20rx%3D%220%22%20ry%3D%220%22%20x%3D%220%22%20y%3D%220%22%20fill%3D%22%23fff%22%20%2F%3E%3C%2Fmask%3E%3Cg%20mask%3D%22url(%23viewboxMask)%22%3E%3Crect%20fill%3D%22%23dcdcd8%22%20width%3D%22360%22%20height%3D%22360%22%20x%3D%220%22%20y%3D%220%22%20%2F%3E%3Cg%20transform%3D%22translate(80%2023)%22%3E%3Cpath%20d%3D%22M154%20319.5c-14.4-20-25.67-58.67-27-78L58.5%20212%2030%20319.5h124Z%22%20fill%3D%22%2377311d%22%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M130.37%20263.69c-2.1.2-4.22.31-6.37.31-30.78%200-56.05-21.57-58.76-49.1L127%20241.5c.38%205.48%201.55%2013.32%203.37%2022.19Z%22%20fill%3D%22%23000%22%20style%3D%22mix-blend-mode%3Amultiply%22%2F%3E%3Cpath%20d%3D%22M181.94%20151.37v.01l.1.4.14.65A75.72%2075.72%200%200%201%2034.93%20187.7l-.2-.74L18%20117.13l-.06-.29A75.72%2075.72%200%200%201%20165.2%2081.55l.05.21.02.08.05.2.05.2v.01l16.4%2068.44.08.34.08.34Z%22%20fill%3D%22%2377311d%22%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%2F%3E%3Cg%20transform%3D%22translate(34%20102.3)%22%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(170%20183)%22%3E%3Cpath%20d%3D%22M68.42%2031.57%2067.4%2017a8.06%208.06%200%200%200-9.74-7.3c-6.95%201.49-20.1%204.1-29.54%204.76-9.43.66-22.82-.1-29.9-.6a8.06%208.06%200%200%200-8.63%208.58L-9.4%2037a8.06%208.06%200%200%200%209.73%207.3c6.95-1.48%2020.1-4.1%2029.54-4.76%209.44-.66%2022.82.1%2029.91.61a8.06%208.06%200%200%200%208.63-8.58Z%22%20fill%3D%22%23000000%22%2F%3E%3Cpath%20d%3D%22m-.25%2017.97%201.6%206.07a6%206%200%200%200%206.22%204.46%206%206%200%200%200-5.54%205.28l-.74%206.23c7.28-1.52%2019.34-3.83%2028.3-4.46%208.98-.63%2021.24-.02%2028.66.48l-1.6-6.07a6%206%200%200%200-6.21-4.46%206%206%200%200%200%205.54-5.28l.73-6.24c-7.27%201.53-19.33%203.84-28.3%204.47-8.97.62-21.23.01-28.65-.48Z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(110%20102)%22%3E%3Cpath%20d%3D%22M27%2026.5c6.17%202.5%2021.1%203%2031.5-15M94%204c5.17%205.33%2018.1%2012.8%2028.5%200%22%20stroke%3D%22%23000000%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(49%2011)%22%3E%3Cg%20stroke%3D%22%23000%22%3E%3Cpath%20d%3D%22m105.84%2088.82%201.88.3v.08l-.04.16-.12.52c-.12.45-.3%201.09-.6%201.9a41.7%2041.7%200%200%201-3.4%206.92c-3.17%205.32-8.7%2012.66-18.31%2021.6%2029.97.74%2055-8.92%2072.82-19.04a156.35%20156.35%200%200%200%2021.71-14.87%20118.43%20118.43%200%200%200%207.5-6.7l.1-.1.01-.01%202.29-2.38.93%203.16-1.84.54%201.84-.54v.05l.05.13.15.52a817.06%20817.06%200%200%201%202.69%209.28c1.75%206.14%204.14%2014.58%206.66%2023.77%205.03%2018.35%2010.6%2039.81%2012.7%2051.97%203.49%2020.32-1.91%2035.74-5.1%2044.87-.63%201.77-1.17%203.3-1.54%204.6.06.04.12.1.22.16.6.42%201.65.91%203.18%201.4%203.02.96%207.32%201.74%2011.92%202.19%204.6.44%209.38.53%2013.34.14%201.98-.2%203.7-.5%205.08-.92a6.85%206.85%200%200%200%202.58-1.27c.02-.08.03-.29-.02-.68-.1-.78-.4-1.87-.93-3.32-.8-2.15-1.97-4.8-3.35-7.88l-1.46-3.3c-3.93-8.94-8.65-20.56-9.68-32.4-1.15-13.16%201.45-24.42%203.79-34.54l.11-.48c2.39-10.34%204.38-19.32%202.34-28.42-3.1-13.8-7.32-25.3-13.8-33.57-6.42-8.17-15.13-13.27-27.5-14.21l-1.28-.1-.4-1.22c-5.7-17.57-13.38-29.05-23.18-36.17-9.8-7.12-21.96-10.05-36.94-10.05-27.7%200-57.5%2010.52-79.88%2028.72-22.35%2018.18-37.14%2043.9-35.2%2074.33%202.13%2033.6-.3%2059.06-5.8%2077.72-5%2017-12.59%2028.46-21.68%2035.14%201.19.61%202.78%201.39%204.77%202.27%205.02%202.24%2012.59%205.2%2022.67%208.03%2019.34%205.43%2047.95%2010.38%2085.71%208.89-8.32-7.15-16.72-15.83-23.37-25-7.63-10.53-13.14-21.94-13.3-32.58-.19-12.62.67-45.67.93-52.5.62-15.9%2010.82-28.15%2020.54-36.3a96.6%2096.6%200%200%201%2018.96-12.34l.2-.1.13-.06.1-.05h.02v-.01l.8%201.74Zm0%200%201.88.3.56-3.5-3.23%201.46.79%201.74Zm100.23%20126.57.03.04-.03-.04Z%22%20fill%3D%22%239287ff%22%20stroke-width%3D%223.82%22%2F%3E%3Cpath%20d%3D%22M191%2058c.5%204.5-.3%2013.5-1.5%2019.5%22%20stroke-width%3D%224%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(142%20119)%22%3E%3Cg%20fill%3D%22%23000000%22%3E%3Cellipse%20cx%3D%2216.53%22%20cy%3D%2229.4%22%20rx%3D%229%22%20ry%3D%2213.5%22%20transform%3D%22rotate(-6.78%2016.53%2029.4)%22%2F%3E%3Cellipse%20cx%3D%2280.53%22%20cy%3D%2219.4%22%20rx%3D%229%22%20ry%3D%2213.5%22%20transform%3D%22rotate(-6.28%2080.53%2019.4)%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(-40%20-8)%22%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22rotate(-8%201149.44%20-1186.92)%22%3E%3Cpath%20d%3D%22M16.5%203c0%2014%207%2025%207%2025S20%2034%2010%2032%22%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(84%20154)%22%3E%3Cpath%20d%3D%22M30.5%206.18A23.78%2023.78%200%200%200%2023.08%205c-10.5%200-19%206.5-18%2018.5%201.04%2012.5%208.5%2017%2019%2017A19.6%2019.6%200%200%200%2031%2039.23%22%20stroke%3D%22%23000%22%20stroke-width%3D%228%22%2F%3E%3Cpath%20d%3D%22M31.5%2039.04a19.38%2019.38%200%200%201-7.42%201.46c-10.5%200-17.96-4.5-19-17-1-12%207.5-18.5%2018-18.5%203.14%200%206.19.6%208.92%201.73l-.5%2032.3Z%22%20fill%3D%22%2377311d%22%2F%3E%3Cpath%20d%3D%22M27.5%2013.5c-4-1.83-12.8-2.8-16%208%22%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M17%2014c2.17%201.83%206.3%207.5%205.5%2015.5%22%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%2F%3E%3Cg%20transform%3D%22translate(3%2035)%22%3E%3Ccircle%20cx%3D%2225%22%20cy%3D%222%22%20r%3D%224%22%20fill%3D%22%23ffffff%22%2F%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%221%22%20r%3D%221%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(53%20272)%22%3E%3Cg%20stroke%3D%22%23000%22%20stroke-width%3D%224%22%3E%3Cpath%20d%3D%22M260.7%2091H-12.64C3.67%2061.66%2026.86%2042.98%2064.44%2034.4c16.02-3.65%2034.67-5.47%2056.56-5.47%209.46%200%2016.81%201.44%2023.8%203.35%202.58.7%205.18%201.5%207.84%202.3%204.4%201.34%208.97%202.72%2013.91%203.86l.14.03.15.01c46.12%203.8%2073.78%2024.3%2093.85%2052.5Z%22%20fill%3D%22%239287ff%22%2F%3E%3Cpath%20d%3D%22m52.93%2036.58%209.15-19.6a1%201%200%200%201%201.25-.51c37.93%2013.42%2072.43%2012.48%20104.4%203.57a1%201%200%200%201%201.09.38l13.93%2019.05a.98.98%200%200%201-.42%201.5c-33.6%2013.2-96.67%2010.95-128.91-3.07a.98.98%200%200%201-.49-1.32Z%22%20fill%3D%22%239287ff%22%2F%3E%3Cpath%20opacity%3D%22.75%22%20d%3D%22m52.93%2036.58%209.15-19.6a1%201%200%200%201%201.25-.51c37.93%2013.42%2072.43%2012.48%20104.4%203.57a1%201%200%200%201%201.09.38l13.93%2019.05a.98.98%200%200%201-.42%201.5c-33.6%2013.2-96.67%2010.95-128.91-3.07a.98.98%200%200%201-.49-1.32Z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E"};
+document.querySelectorAll('[data-av]').forEach((el) => { el.innerHTML = '<img alt="" src="' + AV[el.dataset.av] + '">'; });
+
+// Cada ventana de 1180 px se escala al ancho disponible.
+function fit() {
+  document.querySelectorAll('[data-fit]').forEach((w) => {
+    const avail = w.parentElement.clientWidth - 10, k = Math.min(1, avail / 1188);
+    w.style.transform = `scale(${k})`;
+    w.parentElement.style.height = `${(680 + 10) * k}px`;
+  });
+}
+addEventListener('resize', fit);
+fit();
+document.fonts?.ready.then(fit);
+
+document.getElementById('theme').addEventListener('click', () => {
+  const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme = dark ? 'light' : 'dark';
+});
+</script>

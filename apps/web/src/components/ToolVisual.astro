@@ -1,0 +1,63 @@
+---
+// Ilustración de cada herramienta, hecha con piezas reales: el motor, los íconos de la notación y diagramas del catálogo.
+import { Diagram, Icon } from '@euml/react';
+import { EXAMPLES, patternById } from '@euml/patterns';
+import type { ToolVisual } from '../lib/tools';
+
+interface Props { kind: ToolVisual; small?: boolean }
+const { kind, small = false } = Astro.props;
+const ICONS = ['agent', 'llm', 'tool', 'mcp', 'memory', 'vector', 'guard', 'rag', 'db', 'web', 'queue', 'cloud'];
+const p01 = patternById('p-01')!.doc;
+---
+
+<div class:list={['tv', `tv-${kind}`, { small }]} aria-hidden="true">
+  {kind === 'editor' && <Diagram doc={EXAMPLES.soporte} embedStyles={false} />}
+  {kind === 'diagram' && <Diagram doc={p01} embedStyles={false} />}
+  {kind === 'icons' && <div class="ig">{ICONS.map((id) => <span><Icon id={id} className="glyph" /><code>{id}</code></span>)}</div>}
+  {kind === 'files' && (
+    <div class="fl">
+      {[['.euml', 'modelo'], ['.svg', 'vector'], ['.png', '2x'], ['.pdf', 'pronto']].map(([e, s], i) => (
+        <span class:list={['f', { dk: i === 0 }]}><i /><b>{e}</b><em>{s}</em></span>
+      ))}
+    </div>
+  )}
+  {kind === 'terminal' && (
+    <div class="term"><span><b>&gt;</b> actualiza el diagrama de arquitectura</span><span class="t">⏺ euml.comparar (arquitectura.euml)</span><span class="r">⎿ faltan 7 piezas</span><span class="t">⏺ euml.inferir (mcp/pagos, rag/)</span><span class="a">Listo: de 6 a 13 nodos.</span></div>
+  )}
+  {kind === 'cli' && (
+    <div class="term"><span><b>$</b> npx @euml/cli check arquitectura.euml</span><span class="r">16 nodos, 15 conectores: válido</span><span><b>$</b> npx @euml/cli export arquitectura.euml</span><span class="r">docs/arquitectura.svg</span></div>
+  )}
+  {kind === 'doc' && (
+    <div class="doc"><nav><small>Arquitectura</small><span>Vercel</span><span class="on">Runtime de agentes</span><span>Supabase</span></nav>
+      <div><small>runtime / agente-soporte</small><b><Icon id="agent" className="glyph" />agente-soporte</b><p>Decide y actúa en un loop ReAct con modelo, tools y memoria.</p><p class="cx">delegate desde router, tool hacia reembolsar</p></div></div>
+  )}
+</div>
+
+<style>
+  .tv { height: 100%; display: grid; place-items: center; padding: 18px; background-color: var(--paper); background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 12px 12px; }
+  .tv > :global(svg) { width: 100%; height: 100%; }
+  .ig { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px 10px; width: 100%; }
+  .small .ig { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .small .ig span:nth-child(n + 9) { display: none; }
+  .ig span { display: grid; justify-items: center; gap: 4px; }
+  .ig :global(svg.glyph) { width: 34px; height: 34px; }
+  .ig code { font: 400 10px var(--mono); color: var(--ink-3); }
+  .fl { display: flex; gap: 14px; align-items: end; }
+  .f { position: relative; width: 70px; height: 92px; border: 1.5px solid var(--ink); border-radius: 3px; background: var(--sheet); display: grid; align-content: end; justify-items: center; padding-bottom: 8px; gap: 2px; }
+  .f i { position: absolute; right: -1.5px; top: -1.5px; width: 15px; height: 15px; border-left: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); background: var(--paper); }
+  .f b { font: 600 12px var(--mono); }
+  .f em { font: 400 9.5px var(--mono); font-style: normal; color: var(--ink-3); }
+  .f.dk { background: var(--ink); color: var(--paper); }
+  .term { width: 100%; max-width: 440px; display: grid; gap: 5px; background: #141413; color: #e8e6dc; border-radius: 8px; padding: 14px 16px; font: 400 12px/1.5 var(--mono); }
+  .term b { color: #9a9994; }
+  .term .r { color: #9a9994; padding-left: 16px; }
+  .doc { width: 100%; max-width: 440px; display: grid; grid-template-columns: 110px 1fr; border: 1px solid var(--line); border-radius: 6px; background: var(--sheet); overflow: hidden; font-size: 12px; }
+  .doc nav { display: grid; align-content: start; gap: 4px; padding: 10px; background: var(--paper); border-right: 1px solid var(--line); color: var(--ink-2); }
+  .doc nav small, .doc div > small { font: 500 9.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
+  .doc nav .on { color: var(--ink); font-weight: 600; }
+  .doc > div { padding: 10px 12px; display: grid; gap: 5px; align-content: start; }
+  .doc b { display: flex; align-items: center; gap: 6px; font: 700 15px var(--cond); }
+  .doc b :global(svg.glyph) { width: 18px; height: 18px; }
+  .doc p { margin: 0; color: var(--ink-2); line-height: 1.45; }
+  .doc .cx { font: 400 10.5px var(--mono); color: var(--ink-3); }
+</style>

@@ -20,7 +20,7 @@ export async function allPatterns(): Promise<FullPattern[]> {
   const texts = new Map((await getCollection('patrones')).map((e) => [e.id, e.data]));
   return PATTERNS.map((p) => {
     const text = texts.get(p.id);
-    if (!text) throw new Error(`Falta la documentación de ${p.id} en src/content/patrones`);
+    if (!text) throw new Error(`Falta la documentación de ${p.id} en src/content/patterns`);
     return { ...p, text };
   });
 }
@@ -61,7 +61,7 @@ export function toMarkdown(p: FullPattern, site: string): string {
     `- Latencia: ${LEVEL[t.latency]}`,
     `- Notación: eUML ${p.doc.euml}`,
     `- Publicado: ${formatDate(t.date)}`,
-    `- Fuente: ${site}/patrones/${p.id}`, '',
+    `- Fuente: ${site}/patterns/${p.id}`, '',
     '## Problema', '', t.problem, '',
     '## Solución', '', t.solution, '',
     `> Consejo: ${t.tip}`, '',

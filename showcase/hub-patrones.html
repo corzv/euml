@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hub de patrones eUML</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="ilus/kit.css">
+<style>
+:root{--paper:#f4f4f2;--sheet:#fff;--ink:#262624;--ink-2:#5e5e5a;--ink-3:#8c8c87;--line:#dcdcd8;
+  --w:#ffffff;--l:#efefec;--m:#dcdcd8;--d:#c6c6c0;--x:#acaca6;--sh:rgba(38,38,36,.08);--ln:#262624;
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;--cond:'IBM Plex Sans Condensed','Arial Narrow',sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1c1c1a;--sheet:#262624;--ink:#ecebe6;--ink-2:#b9b8b2;--ink-3:#8c8c87;--line:#3a3a36;
+  --w:#363633;--l:#2f2f2d;--m:#2a2a28;--d:#232321;--x:#1b1b1a;--sh:rgba(0,0,0,.18);--ln:#dddcd6;--sk:.7}}
+:root[data-theme="dark"]{--paper:#1c1c1a;--sheet:#262624;--ink:#ecebe6;--ink-2:#b9b8b2;--ink-3:#8c8c87;--line:#3a3a36;
+  --w:#363633;--l:#2f2f2d;--m:#2a2a28;--d:#232321;--x:#1b1b1a;--sh:rgba(0,0,0,.18);--ln:#dddcd6;--sk:.7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.55 var(--sans)}
+.wrap{max-width:1180px;margin:0 auto;padding:48px 24px 80px}
+header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:36px}
+h1{font:700 40px/1.05 var(--cond);margin:0;letter-spacing:-.5px}
+.lead{max-width:560px;color:var(--ink-2);margin:10px 0 0}
+.toggle{font:600 12px var(--mono);background:var(--sheet);color:var(--ink);border:1.5px solid var(--ink);border-radius:6px;padding:7px 12px;cursor:pointer;box-shadow:0 2px 0 var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.card{background:var(--sheet);border:1.5px solid var(--line);border-radius:6px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--ink);transform:translateY(-2px)}
+.card svg{display:block;width:100%;height:auto;background:var(--sheet)}
+.card .tx{padding:14px 18px 18px;border-top:1.5px solid var(--line)}
+.code{font:600 11px var(--mono);color:var(--ink-3);letter-spacing:.4px}
+.card h3{font:700 20px/1.15 var(--cond);margin:4px 0 6px}
+.card p{margin:0;color:var(--ink-2);font-size:14px}
+.note{margin-top:40px;color:var(--ink-3);font:500 12px/1.6 var(--mono);max-width:720px}
+@media (max-width:560px){.wrap{padding:32px 16px 60px}h1{font-size:32px}}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Patrones</h1>
+      <p class="lead">Cada patrón con su escena: qué hace, contado como una imagen antes que como un diagrama.</p>
+    </div>
+    <button class="toggle" type="button" id="theme">Tema oscuro</button>
+  </header>
+  <div class="grid" id="grid"></div>
+  <p class="note">Prototipo de estilo. Contorno grueso y limpio, rellenos planos en grises, objetos isométricos y personajes; lo que protagoniza cada escena va en tinta sólida.</p>
+</div>
+<script src="ilus/kit.js"></script>
+<script>
+</script>
+<script src="ilus/escenas.js"></script>
+<script>
+const P=[
+  {code:'P-01',t:'Agente con tools',d:'Una tarea grande se resuelve por partes: en cada paso el agente toma la herramienta justa.',s:sceneTools},
+  {code:'P-02',t:'RAG básico',d:'Recupera los fragmentos más relevantes y los pasa como contexto antes de generar.',s:sceneRag},
+  {code:'P-03',t:'Supervisor multi-agente',d:'Un orquestador reparte subtareas entre agentes especialistas y une sus resultados.',s:sceneSupervisor},
+  {code:'P-04',t:'Aprobación humana',d:'Una persona revisa y aprueba las acciones sensibles antes de ejecutarlas.',s:sceneApproval},
+];
+document.getElementById('grid').innerHTML=P.map(p=>`<article class="card"><svg viewBox="0 0 320 560" role="img" aria-label="${p.t}">${sk(p.s())}</svg><div class="tx"><div class="code">${p.code}</div><h3>${p.t}</h3><p>${p.d}</p></div></article>`).join('');
+
+const btn=document.getElementById('theme');
+const syncBtn=()=>{const r=document.documentElement;const dark=r.dataset.theme==='dark'||(!r.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);btn.textContent=dark?'Tema claro':'Tema oscuro';};
+const qt=new URLSearchParams(location.search).get('theme');if(qt)document.documentElement.dataset.theme=qt;syncBtn();
+btn.onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme==='dark'||(!r.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);r.dataset.theme=dark?'light':'dark';btn.textContent=dark?'Tema oscuro':'Tema claro';};
+</script>
+</body>
+</html>

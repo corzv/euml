@@ -73,9 +73,16 @@ export const ViewSchema = z.object({
   presentation: Presentation.optional(),
   nodes: z.record(Id, z.object({ x: z.number(), y: z.number(), size: z.number().optional(), presentation: Presentation.optional() })),
   edges: z
-    .record(Id, z.object({ waypoints: z.array(Point).optional(), label: Point.optional() }))
+    /** Por conector: puntos de paso (dobleces), posición fija de la etiqueta y tipo de trazo. auto: tramos horizontales y
+     * verticales con su ruta calculada; direct: línea recta hacia el elemento (con dobleces, recta entre ellos). Sin valor, auto. */
+    .record(Id, z.object({ waypoints: z.array(Point).optional(), label: Point.optional(), route: z.enum(['auto', 'direct']).optional() }))
     .default({}),
   zones: z.record(Id, z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })).default({}),
+  /**
+   * Orden de capas elegido a mano, de atrás hacia adelante, dentro de cada grupo (zonas, conectores, nodos).
+   * Sin valor, el orden es el automático: el de creación. Lo que no aparece en la lista va al frente.
+   */
+  order: z.object({ zones: z.array(Id).optional(), edges: z.array(Id).optional(), nodes: z.array(Id).optional() }).optional(),
 });
 
 export const DocumentSchema = z.object({
@@ -102,6 +109,15 @@ export const emptyDocument = (title = 'Sin título'): EumlDocument => ({
   model: { elements: {}, connectors: {}, zones: {} },
   views: { main: { name: 'Principal', nodes: {}, edges: {}, zones: {} } },
 });
+
+/** Ids en orden de capas, de atrás hacia adelante: primero los de la lista manual, luego los demás en su orden natural. */
+export const layerOrder = (ids: readonly string[], order?: readonly string[]): string[] => {
+  if (!order?.length) return [...ids];
+  const known = new Set(ids);
+  const listed = order.filter((id) => known.has(id));
+  const seen = new Set(listed);
+  return [...listed, ...ids.filter((id) => !seen.has(id))];
+};
 
 /** La vista que se abre por defecto. */
 export const mainView = (doc: EumlDocument): View => {

@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logo eUML isométrico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="ilus/kit.css">
+<style>
+/* Ronda 16 del logo: la 34 dibujada con el kit de las láminas de la landing (contexto y patrones). */
+:root{--paper:#f4f4f2;--sheet:#fff;--ink:#262624;--ink-2:#5e5e5a;--ink-3:#8c8c87;--line:#d4d4cf;--grid:#e3e3df;
+  --w:#ffffff;--l:#efefec;--m:#dcdcd8;--d:#c6c6c0;--x:#acaca6;--sh:rgba(38,38,36,.08);--ln:#262624;
+  --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;--cond:'IBM Plex Sans Condensed','Arial Narrow',sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1c1c1a;--sheet:#262624;--ink:#ecebe6;--ink-2:#b9b8b2;--ink-3:#8c8c87;--line:#3a3a36;--grid:#262624;
+  --w:#363633;--l:#2f2f2d;--m:#2a2a28;--d:#232321;--x:#1b1b1a;--sh:rgba(0,0,0,.18);--ln:#dddcd6;--sk:.7}}
+:root[data-theme="dark"]{--paper:#1c1c1a;--sheet:#262624;--ink:#ecebe6;--ink-2:#b9b8b2;--ink-3:#8c8c87;--line:#3a3a36;--grid:#262624;
+  --w:#363633;--l:#2f2f2d;--m:#2a2a28;--d:#232321;--x:#1b1b1a;--sh:rgba(0,0,0,.18);--ln:#dddcd6;--sk:.7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.55 var(--sans)}
+.wrap{max-width:1240px;margin:0 auto;padding:48px 20px 72px}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+h1{font:700 48px/1 var(--cond);letter-spacing:-.02em;margin:10px 0 12px}
+.lead{max-width:70ch;color:var(--ink-2);margin:0 0 32px;font-size:16px}
+.tbtn{position:fixed;top:14px;right:14px;border:1.5px solid var(--ink);background:var(--sheet);color:var(--ink);border-radius:4px;font:500 12.5px var(--mono);padding:5px 10px;cursor:pointer;z-index:5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:20px}
+@media (max-width:600px){.grid{grid-template-columns:1fr}}
+.card{background:var(--sheet);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:230px;padding:30px 24px;background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px}
+.num{position:absolute;top:12px;left:14px;font:500 11px var(--mono);color:var(--ink-3)}
+.badge{position:absolute;top:10px;right:12px;font:500 11px var(--mono);background:var(--ink);color:var(--sheet);border-radius:4px;padding:2px 8px}
+.row{display:grid;grid-template-columns:auto auto minmax(0,1fr);border-top:1px solid var(--line)}
+.sizes{display:flex;align-items:flex-end;gap:16px;padding:14px 18px;border-right:1px solid var(--line)}
+.sizes figure{margin:0;display:grid;justify-items:center;gap:6px}
+.sizes figcaption{font:400 10px var(--mono);color:var(--ink-3)}
+.dark{--paper:#1c1c1a;--sheet:#262624;--ink:#ecebe6;--ink-3:#8c8c87;--w:#363633;--l:#2f2f2d;--m:#2a2a28;--d:#232321;--x:#1b1b1a;--sh:rgba(0,0,0,.18);--ln:#dddcd6;--sk:.7;
+  background:#1c1c1a;display:flex;align-items:center;justify-content:center;padding:14px 22px;border-right:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:14px;padding:0 16px;min-width:0;overflow:hidden}
+.bar .fake{display:flex;gap:12px;font-size:11px;color:var(--ink-3);margin-left:auto;white-space:nowrap}
+.info{padding:16px 20px 20px;border-top:1px solid var(--line);display:grid;gap:6px}
+.info h2{font:700 22px/1.15 var(--cond);margin:0}
+.info p{margin:0;color:var(--ink-2);font-size:14px}
+.info dl{display:grid;grid-template-columns:90px minmax(0,1fr);gap:4px 12px;margin:6px 0 0;font-size:13px}
+.info dt{font:500 10.5px/1.9 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.info dd{margin:0;color:var(--ink-2)}
+.round{display:grid;gap:6px;margin:0 0 18px;max-width:72ch}.round h2{font:700 30px/1.1 var(--cond);margin:0}.round p{margin:0;color:var(--ink-2)}.round.later{margin-top:48px}
+.mean{font:500 12.5px var(--mono);color:var(--ink);background:var(--paper);border:1px dashed var(--ink-3);border-radius:4px;padding:6px 10px;justify-self:start}
+.lk{display:inline-flex;align-items:center;gap:.12em;color:var(--ink);line-height:1}
+.lk svg{display:block;flex:none;overflow:visible}
+.wm{font:700 1em/.8 var(--cond);letter-spacing:-.02em}
+.wm span{color:var(--ink-3);font-weight:600}
+/* 127: las capas caen desde su plano, una por una y con rebote; el plano punteado siempre está */
+@keyframes blink{0%,90%,100%{scale:1 1}94%{scale:1 .1}}
+.blink{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+@keyframes hop{0%,70%,100%{translate:0 0}78%{translate:0 -4px}86%{translate:0 0}}
+.hop{animation:hop 3s ease-in-out infinite}
+@keyframes sway{0%,100%{rotate:0deg}30%{rotate:-9deg}70%{rotate:9deg}}
+.sway{transform-box:view-box;animation:sway 2.8s ease-in-out infinite}
+.optk .fx *{vector-effect:none}
+.optk{overflow:visible}
+@keyframes bob{50%{translate:0 -5px}}
+.bob{animation:bob 2.4s ease-in-out infinite}
+svg .g{fill:var(--x)}
+@keyframes drop{0%{translate:0 -26px;opacity:0}10%{translate:0 0;opacity:1}14%{translate:0 -5px}18%{translate:0 0}82%{translate:0 0;opacity:1}92%,100%{translate:0 0;opacity:0}}
+.drop{animation:drop 4.2s cubic-bezier(.3,.7,.3,1) infinite;animation-delay:calc(var(--i)*.45s)}
+@media (prefers-reduced-motion:reduce){.drop,.bob,.blink,.hop,.sway{animation:none}}
+</style>
+</head>
+<body>
+<button class="tbtn" id="theme" type="button" aria-label="Cambiar tema">tema</button>
+<div class="wrap">
+  <div class="eyebrow">Exploración de identidad</div>
+  <h1>Logo eUML, rondas 16 a 22</h1>
+  <p class="lead">Variaciones de la 34 dibujadas con el mismo kit que las láminas de contexto y patrones de la landing: contorno limpio, rellenos planos en blanco y grises, esquinas redondeadas, sombra de contacto y el detalle con volumen (la "e" extruida, no impresa). Cada ficha muestra el ícono en grande con el nombre, a 48, 32 y 16 px, en oscuro y en una barra.</p>
+  <div class="round"><h2>Ronda 22: la 154 lista para usar</h2><p>La elegida, con óptica por tamaño para que se vea limpia desde 110 px hasta el favicon.</p></div>
+  <div class="grid" id="grid22"></div>
+  <div class="round later"><h2>Ronda 21: la 152 con otro costado</h2><p>Todo igual a la 152 (cubo, visor, parpadeo y antena que se balancea); solo cambia el detalle del costado: la pareja de comillas, el grabado en lugar del relieve o la e.</p></div>
+  <div class="grid" id="grid21"></div>
+  <div class="round later"><h2>Ronda 20: la 145 más cuadrada</h2><p>La caja baja a 80 % de su lado para que se lea como cubo. Las orejas de componente cambian por otras piezas con sentido y la animación es simple: un parpadeo, la antena que se balancea o las dos.</p></div>
+  <div class="grid" id="grid20"></div>
+  <div class="round later"><h2>Ronda 19: el nodo que piensa</h2><p>Variaciones de la 137. Más alto para que no se vea aplastado, más amable por proporción (sin mejillas ni ojos enormes) y con guiños a UML que sobreviven a tamaño chico: comillas de estereotipo, pestañas de componente y el paquete de los conectores.</p></div>
+  <div class="grid" id="grid19"></div>
+  <div class="round later"><h2>Ronda 18: experimentales</h2><p>Más arriesgadas, pero cada una sigue diciendo algo de eUML: la pieza que encaja en el hueco de UML, el agente como nodo, la e escrita con el conector, el nombre en teclas, el robot que arma el diagrama, la notación en despiece y la e como objeto.</p></div>
+  <div class="grid" id="grid18"></div>
+  <div class="round later"><h2>Ronda 17: con sentido</h2><p>Cada ficha parte de una idea de eUML y la dice con piezas que ya existen en las láminas: el nodo con botón y el conector de tubo de "El plano", y el robot de las tarjetas de patrones. Debajo de cada nombre va qué significa.</p></div>
+  <div class="grid" id="grid17"></div>
+  <div class="round later"><h2>Ronda 16: la 34 con el kit</h2></div>
+  <div class="grid" id="grid16"></div>
+</div>
+<script src="ilus/kit.js"></script>
+<script>
+// Pila de tres losas de 40 x 40 con esquinas redondeadas, como los prismas de la lámina de contexto.
+const W=40,H=9,R=7;
+const slab=(I,z,top='w')=>rprism(I,0,0,z,W,W,H,R,top,'l','m');
+// La losa todavía en plano: caras de arriba y abajo punteadas y las aristas verticales.
+const plan=(I,z)=>{const a=I.P(-W/2,W/2,z),b=I.P(W/2,W/2,z),c=I.P(W/2,-W/2,z);
+  const v=p=>`M${f(p[0])},${f(p[1])} V${f(p[1]-H)}`;
+  return I.faceT(-W/2,-W/2,z,`<rect class="dash" width="${W}" height="${W}" rx="${R}"/>`)+I.faceT(-W/2,-W/2,z+H,`<rect class="dash" width="${W}" height="${W}" rx="${R}"/>`)+
+    `<path class="dash" vector-effect="non-scaling-stroke" d="${v([a[0]+R*.6,a[1]-R*.35])} ${v(b)} ${v([c[0]-R*.6,c[1]-R*.35])}"/>`;};
+const shadow=I=>I.shadow(-W/2,-W/2,W,W,6);
+// La "e" de pie sobre la losa de arriba, extruida hacia atrás como la M de las láminas.
+const eTop=(I,z,dep=6)=>I.extL(-17,8,z,`<text x="17" y="1" text-anchor="middle" style="font:700 46px var(--cond)">e</text>`,dep,'w','m');
+const zs=gap=>[0,H+gap,2*(H+gap)];
+
+const V16=[
+ {id:'122',n:'Pila en lámina',oy:80,d:'La pila fija de la 34 con el kit de la landing: tres losas de esquinas redondeadas, caras planas en blanco y grises y sombra de contacto.',s:'Se ve de la misma familia que las ilustraciones de contexto y patrones.',w:'Sin la e, por sí sola es una pila de capas genérica.',
+  body:I=>{const z=zs(5);return shadow(I)+slab(I,z[0])+slab(I,z[1])+slab(I,z[2]);}},
+ {id:'123',n:'De plano a lámina',oy:80,d:'Un cuadro fijo de la 34: las dos losas de abajo ya están dibujadas y la de arriba sigue en plano punteado.',s:'Cuenta la idea de la 34 sin moverse: el sistema pasa del plano al dibujo.',w:'A 16 px la losa punteada casi desaparece.',
+  body:I=>{const z=zs(5);return shadow(I)+slab(I,z[0])+slab(I,z[1])+plan(I,z[2]);}},
+ {id:'124',n:'La e extruida',oy:100,d:'La pila con la e de eUML de pie sobre la losa de arriba, extruida con grosor propio, como la M de las láminas.',s:'Lleva la letra sin calcomanía: la e tiene volumen y se lee como pieza.',w:'La e agranda el ícono hacia arriba y a 16 px se vuelve un bulto.',
+  body:I=>{const z=zs(5);return shadow(I)+slab(I,z[0])+slab(I,z[1])+slab(I,z[2])+eTop(I,z[2]+H);}},
+ {id:'125',n:'Capas con conector',oy:86,d:'Las losas separadas como las capas de la lámina de contexto, unidas por un conector que baja con su flecha y un paquete.',s:'Junta capas y flujo, las dos ideas de eUML, con piezas de la notación.',w:'Más ilustración que marca; por debajo de 32 px el conector se pierde.',
+  body:I=>{const z=zs(13),top=z[2]+H,r=I.P(-W/2,W/2,0),X=r[0]-6,y0=r[1]-top+2,y1=r[1]-H/2;
+   const x=f(X),mid=(y0+y1)/2;
+   // El conector va por fuera, a la izquierda de la pila: de la losa de arriba a la de abajo, con su flecha y un paquete.
+   return shadow(I)+slab(I,z[0])+slab(I,z[1])+slab(I,z[2])+
+    `<path class="t" vector-effect="non-scaling-stroke" d="M${f(X+6)},${f(y0)} H${x} V${f(y1-4)}"/><path class="kk" d="M${f(X-3)},${f(y1-5)} L${x},${f(y1)} L${f(X+3)},${f(y1-5)}Z"/>`+
+    `<rect class="kk" x="${f(X-2.4)}" y="${f(mid-2.4)}" width="4.8" height="4.8" rx="1"/>`;}},
+ {id:'126',n:'En su zona',oy:78,d:'La pila sobre una zona punteada en el piso, como las zonas de los diagramas y del entorno de las láminas.',s:'La zona punteada ya es parte del lenguaje que te gustó y enmarca la pila sin agregar texto.',w:'La zona ensancha el ícono; a 16 px conviene quitarla.',
+  body:I=>{const z=zs(5);return I.faceT(-W/2-11,-W/2-11,0,`<rect class="dash" width="${W+22}" height="${W+22}" rx="${R+6}"/>`)+shadow(I)+slab(I,z[0])+slab(I,z[1])+slab(I,z[2]);}},
+ {id:'127',n:'Se dibuja con rebote',tag:'Animado',oy:80,d:'La 34 con el kit: el plano punteado está siempre y las losas caen sobre él una por una, con rebote, y luego se vuelven a ir.',s:'Mismo movimiento que ya te gustó, ahora con el volumen de las láminas. Prefieres rebote a desvanecido.',w:'Por un momento queda solo el plano; en la barra conviene que se dibuje una sola vez al cargar.',
+  body:I=>{const z=zs(5);return shadow(I)+plan(I,z[0])+plan(I,z[1])+plan(I,z[2])+z.map((zz,k)=>`<g class="drop" style="--i:${k}">${slab(I,zz)}</g>`).join('');}},
+ {id:'128',n:'La capa que llega',oy:84,d:'Dos losas asentadas y la tercera flotando sobre su plano punteado, a punto de encajar.',s:'Fija pero con tensión de movimiento; dice que eUML se construye capa sobre capa.',w:'La losa flotante agranda el ícono hacia arriba.',
+  body:I=>{const z=zs(5);return shadow(I)+slab(I,z[0])+slab(I,z[1])+plan(I,z[2])+slab(I,z[2]+11);}},
+];
+
+// A tamaño chico el trazo no escala (vector-effect), así que se adelgaza con --sl según el tamaño.
+const slFor=px=>px>=90?.75:px>=44?.55:px>=30?.45:.34;
+const ico=(v,px)=>{const I=Iso(60,v.oy);return `<svg width="${px}" height="${px}" viewBox="16 14 88 88" aria-hidden="true" style="--sl:${slFor(px)}">${sk(v.body(I))}</svg>`;};
+const lock=(v,px)=>`<span class="lk" role="img" aria-label="eUML">${ico(v,px*1.15)}<span class="wm" style="font-size:${px*.8}px"><span>e</span>UML</span></span>`;
+const card=v=>`<article class="card">
+ <div class="stage"><span class="num">${v.id}</span>${v.tag?'<span class="badge">'+v.tag+'</span>':''}${lock(v,96)}</div>
+ <div class="row"><div class="sizes"><figure>${ico(v,48)}<figcaption>48</figcaption></figure><figure>${ico(v,32)}<figcaption>32</figcaption></figure><figure>${ico(v,16)}<figcaption>16</figcaption></figure></div>
+  <div class="dark">${lock(v,30)}</div>
+  <div class="bar">${lock(v,24)}<span class="fake"><span>Especificación</span><span>Patrones</span><span>Editor</span></span></div></div>
+ <div class="info"><h2>${v.id} ${v.n}</h2><p>${v.d}</p><dl><dt>Fuerte en</dt><dd>${v.s}</dd><dt>Débil en</dt><dd>${v.w}</dd></dl></div></article>`;
+document.getElementById('grid16').innerHTML=V16.map(card).join('');
+
+// ---------- Ronda 17: piezas de las láminas ----------
+// Nodo de "El plano": caja baja con un botón encima; el botón cambia según la pieza.
+const node=(I,x,y,cap='puck',sz=26)=>{const c=x+sz/2,d=y+sz/2;let top='';
+  if(cap==='puck')top=I.cyl(c,d,8,sz*.27,5,'m','w');
+  if(cap==='key')top=I.box(x+sz*.24,y+sz*.24,8,sz*.52,sz*.52,5,'w','l','m');
+  if(cap==='e')top=I.extT(x,y,8+4,`<text x="${sz/2}" y="${sz/2+sz*.2}" text-anchor="middle" style="font:700 ${sz*.82}px var(--cond)">e</text>`,4,'w','m');
+  return I.shadow(x,y,sz,sz,4)+I.box(x,y,0,sz,sz,8,'w','l','m')+top;};
+// Conector de tubo entre puntos del piso (a media altura de la caja), en ángulo recto.
+const pipe=(I,pts,z=4,w=6.5)=>tube('M'+pts.map(([x,y])=>{const p=I.P(x,y,z);return f(p[0])+','+f(p[1]);}).join(' L'),w,'w');
+const V17=[
+ {id:'129',n:'La pieza',m:'Todo diagrama de eUML se arma con nodos: esta es la pieza mínima, como una tecla.',d:'Un solo nodo de la lámina "El plano": la base y el botón redondo encima.',s:'Simple, propio y se sostiene a 16 px; es la misma pieza que se ve en la landing.',w:'Solo, no dice "UML" ni "IA"; depende del nombre al lado.',
+  body:I=>node(I,0,0,'puck',34)},
+ {id:'130',n:'Dos piezas que se hablan',m:'eUML dibuja las piezas y cómo se hablan: dos nodos y un conector es el diagrama más chico posible.',d:'Dos nodos, uno con botón redondo y otro con tecla, unidos por el conector de tubo de la lámina.',s:'Cuenta qué hace la herramienta en una imagen.',w:'Ancho; a 16 px el tubo se vuelve una raya.',
+  body:I=>pipe(I,[[13,13],[13,66]])+node(I,0,0,'puck')+node(I,0,53,'key')},
+ {id:'131',n:'La E de nodos',m:'El nombre dibujado como diagrama: la E de la 113, ahora con piezas en volumen.',d:'Un tronco de tubo con tres ramas, cada una termina en un nodo. Retoma la idea de la 113 con el estilo de las láminas.',s:'Une la letra con la notación; quien la ve de cerca descubre la E.',w:'En isométrico la E se lee inclinada; necesita al menos 32 px.',
+  body:I=>pipe(I,[[50,-4],[-6,-4],[-6,76],[50,76]])+pipe(I,[[-6,36],[50,36]])+node(I,40,-14,'puck',20)+node(I,40,26,'key',20)+node(I,40,66,'puck',20)},
+ {id:'132',n:'El plano en chico',m:'Tu sistema completo en un solo plano: la idea central de eUML, la lámina "El plano" de la landing en miniatura.',d:'Una plataforma con tres nodos, un conector y una zona punteada, igual que la ilustración 3 de la landing.',s:'Conecta el logo con la ilustración más importante del sitio.',w:'Es una escena, no un ícono; por debajo de 32 px se vuelve una mancha.',
+  body:I=>{const J=Iso(0,-6);return I.shadow(-12,-12,84,84,6)+I.box(-12,-12,0,84,84,6,'w','l','m')+I.faceT(32,-6,6,'<rect class="dash" width="34" height="72" rx="8"/>')+
+   pipe(J,[[11,13],[47,13]],10,5.5)+node(J,0,2,'key',22)+node(J,36,2,'puck',22)+node(J,36,40,'key',22);}},
+ {id:'133',n:'El agente',m:'eUML extiende UML para los agentes de IA: el robot de los patrones es el símbolo que UML no tenía.',d:'El robot de las tarjetas de patrones, de cuerpo entero, con su sombra.',s:'Tiene personalidad y ya es el personaje de las láminas; funciona como avatar.',w:'Habla solo de IA y deja fuera lo clásico; a 16 px pierde la cara.',
+  body:I=>sh(-4,2,30,9)+robot({armF:[30,40],armB:[-20,20]})},
+ {id:'134',n:'El agente y su tool',m:'Un agente que usa una herramienta: el caso que eUML sabe dibujar y UML no.',d:'El robot presiona el botón de un nodo, como en las escenas de patrones.',s:'Cuenta una historia en un ícono y conecta las dos ideas: piezas e IA.',w:'Demasiado detalle para favicon; sirve más como sello o avatar.',
+  body:I=>g(-26,0,sh(-4,2,30,9)+robot({armF:[95,15],armB:[-20,20]}),1)+node(Iso(22,-14),0,0,'puck',28)},
+ {id:'135',n:'La tecla e',m:'La e es la pieza que eUML le agrega a UML: un nodo cuyo botón es la propia e.',d:'El nodo de la lámina con el botón en forma de e, extruido con grosor propio.',s:'Una sola pieza que dice el nombre y la idea; la más compacta de la ronda.',w:'La e queda acostada sobre la tapa y se lee en perspectiva.',
+  body:I=>node(I,0,0,'e',40)},
+];
+// Cada ícono se encuadra solo a su dibujo: se mide después de pintarlo.
+const ico17=(v,px)=>`<svg class="fit" width="${px}" height="${px}" aria-hidden="true">${sk(v.body(Iso(0,0)))}</svg>`;
+const lock17=(v,px)=>`<span class="lk" role="img" aria-label="eUML">${ico17(v,px*1.15)}<span class="wm" style="font-size:${px*.8}px"><span>e</span>UML</span></span>`;
+const card17=v=>`<article class="card">
+ <div class="stage"><span class="num">${v.id}</span>${lock17(v,96)}</div>
+ <div class="row"><div class="sizes"><figure>${ico17(v,48)}<figcaption>48</figcaption></figure><figure>${ico17(v,32)}<figcaption>32</figcaption></figure><figure>${ico17(v,16)}<figcaption>16</figcaption></figure></div>
+  <div class="dark">${lock17(v,30)}</div>
+  <div class="bar">${lock17(v,24)}<span class="fake"><span>Especificación</span><span>Patrones</span><span>Editor</span></span></div></div>
+ <div class="info"><h2>${v.id} ${v.n}</h2><span class="mean">${v.m}</span><p>${v.d}</p><dl><dt>Fuerte en</dt><dd>${v.s}</dd><dt>Débil en</dt><dd>${v.w}</dd></dl></div></article>`;
+document.getElementById('grid17').innerHTML=V17.map(card17).join('');
+// El trazo escala con el ícono; a tamaño chico se engrosa un poco para que no se pierda.
+document.querySelectorAll('svg.fit').forEach(el=>{const b=el.getBBox(),side=Math.max(b.width,b.height)+8,cx=b.x+b.width/2,cy=b.y+b.height/2;
+  el.setAttribute('viewBox',`${f(cx-side/2)} ${f(cy-side/2)} ${f(side)} ${f(side)}`);
+  const px=+el.getAttribute('width');el.style.setProperty('--sl',px<=20?1.9:px<=36?1.4:px<=56?1.15:1);});
+
+(function(){const r=document.documentElement,btn=document.getElementById('theme');
+ try{const t=localStorage.getItem('euml-theme');if(t)r.dataset.theme=t;}catch(e){}
+ btn.addEventListener('click',()=>{const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark';try{localStorage.setItem('euml-theme',r.dataset.theme);}catch(e){}});})();
+
+// ---------- Ronda 18: experimentales ----------
+const eTxt=(x,y,size,cls='')=>`<text class="${cls}" x="${x}" y="${y}" text-anchor="middle" style="font:700 ${size}px var(--cond)">e</text>`;
+// Losa con un hueco en forma de e: pared, fondo desplazado y borde, como los huecos de las láminas.
+const eHole=(I,x,y,z,sz)=>{const id=uid(),cx=sz/2,cy=sz/2+sz*.24,fs=sz*.95;
+  return I.faceT(x,y,z,`<clipPath id="${id}">${eTxt(cx,cy,fs)}</clipPath>${eTxt(cx,cy,fs,'d')}<g clip-path="url(#${id})"><g transform="translate(3,3)">${eTxt(cx,cy,fs,'x')}</g></g>${eTxt(cx,cy,fs,'o2 n')}`);};
+// Puntos de una e minúscula sobre el piso: barra y arco abierto, en coordenadas del plano.
+const eCurve=(r)=>{const p=[[-r,0],[r,0]];for(let a=0;a<=315;a+=15){const t=a*Math.PI/180;p.push([r*Math.cos(t),-r*Math.sin(t)]);}return p;};
+const V18=[
+ {id:'136',n:'La pieza que faltaba',anim:1,m:'UML tenía un hueco para la IA y los sistemas de hoy; eUML es la pieza que encaja ahí.',d:'Una losa con un hueco en forma de e y la e extruida flotando encima, a punto de entrar.',s:'Una idea que se entiende sin texto y tiene humor; el hueco tiene volumen, no es calcomanía.',w:'La e flotante agranda el ícono; a 16 px conviene solo la losa con el hueco.',
+  body:I=>I.shadow(0,0,44,44,6)+I.box(0,0,0,44,44,10,'w','l','m')+eHole(I,0,0,10,44)+`<g class="bob">${I.extT(0,0,34,eTxt(22,22+44*.24,44*.95),5,'w','m')}</g>`},
+ {id:'137',n:'El nodo que piensa',m:'En eUML el agente es una pieza más del diagrama: un nodo con cara y antena.',d:'El nodo de la lámina con el visor hundido del robot en su frente y el botón como antena.',s:'Une las dos ideas, pieza y agente, en una sola forma compacta; se lee a 16 px como una caja con ojos.',w:'Puede verse como mascota más que como logo.',
+  body:I=>{const [ax,ay]=I.P(17,17,26);return I.shadow(0,0,34,34,5)+I.box(0,0,0,34,34,20,'w','l','m')+
+   I.recL(0,34,0,5,5,24,11,2.4,'x','d','<circle class="kk" cx="12" cy="-10.5" r="2.2"/><circle class="kk" cx="20" cy="-10.5" r="2.2"/>')+
+   I.cyl(17,17,20,6,4,'m','w')+`<path class="t" d="M${f(ax)},${f(ay-2)} V${f(ay-12)}" style="stroke-width:2.6"/><circle class="o w" cx="${f(ax)}" cy="${f(ay-15)}" r="3.6"/>`;}},
+ {id:'138',n:'La e de conector',m:'La e escrita con el conector de la notación: el trazo que une las piezas es la propia letra.',d:'Un tubo de conector que dibuja una e minúscula en el piso y termina en un nodo.',s:'Letra y diagrama a la vez, sin caja de fondo; muy reconocible de lejos.',w:'La e queda acostada en el piso y se lee en perspectiva.',
+  body:I=>{const pts=eCurve(22).map(([x,y])=>[x+30,y+30]);const s0=pts[0],s1=pts[pts.length-1];
+   return I.shadow(4,4,52,52,4)+tube('M'+pts.map(([x,y])=>{const p=I.P(x,y,4);return f(p[0])+','+f(p[1]);}).join(' L'),8,'w')+node(I,s1[0]-7,s1[1]-7,'puck',14);}},
+ {id:'139',n:'eUML en teclas',lockup:1,m:'Diagramar con eUML es escribir: el nombre completo en cuatro teclas, una por letra.',d:'Cuatro nodos de la lámina en fila, cada uno con su letra extruida; la e en tinta y UML en gris. El ícono suelto es la tecla e.',s:'El logo y el nombre son la misma pieza; ingenioso en encabezados y redes.',w:'Muy ancho; en la barra compite con el texto del menú.',
+  body:I=>node(I,0,0,'e',40),
+  wide:()=>{const I=Iso(0,0);let o='';'eUML'.split('').forEach((ch,k)=>{const y=-k*34;o+=I.shadow(0,y,30,30,3)+I.box(0,y,0,30,30,8,'w','l','m')+
+   I.extT(0,y,12,`<text class="${k?'g':''}" x="15" y="${k?23:24}" transform="rotate(-90 15 15)" text-anchor="middle" style="font:700 ${k?24:30}px var(--cond)">${ch}</text>`,4,k?'l':'w','m');});return o;}},
+ {id:'140',n:'El agente arma el diagrama',m:'eUML es para sistemas donde los agentes también construyen: el robot carga la siguiente pieza.',d:'El robot de los patrones camina con un nodo en las manos.',s:'Cuenta una historia y tiene personalidad; buen avatar para redes y npm.',w:'Escena más que ícono; a 16 px es una silueta.',
+  body:I=>sh(-4,2,30,9)+robot({armF:[95,-10],armB:[80,-5],held:(W)=>node(Iso(W[0]+2,W[1]-10),0,0,'puck',20)})},
+ {id:'141',n:'La pieza por dentro',m:'Las tres partes de la notación: el símbolo (la base), su estereotipo (el botón) y el conector (el tubo).',d:'Un nodo en despiece, con el botón y el tubo separados y guías punteadas que muestran dónde encajan.',s:'Explica la notación en un ícono, con el lenguaje de manual técnico del sitio.',w:'Necesita tamaño; a 32 px las guías se pierden.',
+  body:I=>{const [a,b]=[I.P(17,17,14),I.P(17,17,30)],[c,d]=[I.P(34,17,5),I.P(48,17,5)];
+   return I.shadow(0,0,34,34,5)+I.box(0,0,0,34,34,10,'w','l','m')+`<path class="dash" d="M${f(a[0])},${f(a[1])} V${f(b[1])} M${f(c[0])},${f(c[1])} L${f(d[0])},${f(d[1])}"/>`+
+   I.cyl(17,17,28,9,6,'m','w')+tube((()=>{const p=I.P(50,17,5),q=I.P(66,17,5);return `M${f(p[0])},${f(p[1])} L${f(q[0])},${f(q[1])}`;})(),7,'w');}},
+ {id:'142',n:'La e monumento',m:'La e como objeto real, de pie y con peso, conectada al diagrama: la extensión es una pieza más del sistema.',d:'Una e grande extruida de pie, como la M de las láminas, con un conector que sale de su base hacia un nodo.',s:'La forma más audaz y legible de la ronda; la e se reconoce a cualquier tamaño.',w:'Se aleja de los nodos; la e sola puede sentirse como un logo de letra más.',
+  body:I=>I.shadow(-8,-2,40,14,4)+tube((()=>{const p=I.P(30,6,4),q=I.P(54,6,4),r=I.P(54,26,4);return `M${f(p[0])},${f(p[1])} L${f(q[0])},${f(q[1])} L${f(r[0])},${f(r[1])}`;})(),6.5,'w')+
+   I.extL(-6,6,0,eTxt(18,0,62),8,'w','m')+node(I,44,22,'puck',20)},
+];
+const ico18=(v,px)=>`<svg class="fit" width="${px}" height="${px}" aria-hidden="true">${sk(v.body(Iso(0,0)))}</svg>`;
+const lock18=(v,px)=>v.lockup?`<span class="lk" role="img" aria-label="eUML"><svg class="fitw" height="${px*1.1}" aria-hidden="true">${sk(v.wide())}</svg></span>`:lock17(v,px).replace(/class="fit"/,'class="fit"');
+const card18=v=>`<article class="card">
+ <div class="stage"><span class="num">${v.id}</span>${v.anim?'<span class="badge">Animado</span>':''}${v.lockup?lock18(v,96):`<span class="lk" role="img" aria-label="eUML">${ico18(v,96*1.15)}<span class="wm" style="font-size:${96*.8}px"><span>e</span>UML</span></span>`}</div>
+ <div class="row"><div class="sizes"><figure>${ico18(v,48)}<figcaption>48</figcaption></figure><figure>${ico18(v,32)}<figcaption>32</figcaption></figure><figure>${ico18(v,16)}<figcaption>16</figcaption></figure></div>
+  <div class="dark">${v.lockup?lock18(v,30):lock17(v,30)}</div>
+  <div class="bar">${v.lockup?lock18(v,24):lock17(v,24)}<span class="fake"><span>Especificación</span><span>Patrones</span><span>Editor</span></span></div></div>
+ <div class="info"><h2>${v.id} ${v.n}</h2><span class="mean">${v.m}</span><p>${v.d}</p><dl><dt>Fuerte en</dt><dd>${v.s}</dd><dt>Débil en</dt><dd>${v.w}</dd></dl></div></article>`;
+document.getElementById('grid18').innerHTML=V18.map(card18).join('');
+document.querySelectorAll('#grid18 svg.fit').forEach(el=>{const b=el.getBBox(),side=Math.max(b.width,b.height)+8,cx=b.x+b.width/2,cy=b.y+b.height/2;
+  el.setAttribute('viewBox',`${f(cx-side/2)} ${f(cy-side/2)} ${f(side)} ${f(side)}`);
+  const px=+el.getAttribute('width');el.style.setProperty('--sl',px<=20?1.9:px<=36?1.4:px<=56?1.15:1);});
+// El lockup de teclas mide lo ancho de su dibujo y conserva la altura pedida.
+document.querySelectorAll('#grid18 svg.fitw').forEach(el=>{const b=el.getBBox(),pad=4,h=+el.getAttribute('height');
+  el.setAttribute('viewBox',`${f(b.x-pad)} ${f(b.y-pad)} ${f(b.width+pad*2)} ${f(b.height+pad*2)}`);el.setAttribute('width',f(h*(b.width+pad*2)/(b.height+pad*2)));
+  el.style.setProperty('--sl',h<=30?1.6:h<=40?1.3:1);});
+
+
+// ---------- Ronda 19: el nodo que piensa (137), más alto y con guiños ----------
+// o: h alto, eyes 'dot' | 'guil' (comillas de estereotipo), tabs (pestañas de componente UML), ant 'ball' | 'packet', legs, blink.
+const bot=(I,o={})=>{const W=30,D=30,h=o.h||28,z0=o.legs?8:0;
+  const vh=h*.5,vv=h*.2,cy=-(vv+vh/2);
+  let eyes='';
+  if(o.eyes==='guil')eyes=`<path class="t" style="stroke-width:2.2" d="M10.5,${f(cy-3.6)} L7,${f(cy)} L10.5,${f(cy+3.6)} M13.5,${f(cy-3.6)} L10,${f(cy)} L13.5,${f(cy+3.6)}"/><path class="t" style="stroke-width:2.2" d="M16.5,${f(cy-3.6)} L20,${f(cy)} L16.5,${f(cy+3.6)} M19.5,${f(cy-3.6)} L23,${f(cy)} L19.5,${f(cy+3.6)}"/>`;
+  else eyes=`<circle class="kk" cx="10" cy="${f(cy)}" r="3.2"/><circle class="kk" cx="20" cy="${f(cy)}" r="3.2"/>`;
+  if(o.blink)eyes=`<g class="blink">${eyes}</g>`;
+  let s=I.shadow(0,0,W,D,5);
+  if(o.legs)s+=I.box(5,D-8,0,7,7,z0,'w','l','m')+I.box(19,D-8,0,7,7,z0,'w','l','m');
+  s+=I.box(0,0,z0,W,D,h,'w','l','m')+I.recL(0,D,z0,2,vv,26,vh,2.6,'x','d',eyes);
+  if(o.tabs)s+=I.box(W,6,z0+h*.62,6,9,3.5,'w','l','m')+I.box(W,6,z0+h*.3,6,9,3.5,'w','l','m');
+  s+=I.cyl(W/2,D/2,z0+h,6,4,'m','w');
+  const [ax,ay]=I.P(W/2,D/2,z0+h+4);
+  s+=`<path class="t" d="M${f(ax)},${f(ay)} V${f(ay-10)}" style="stroke-width:2.6"/>`;
+  s+=o.ant==='packet'?`<g class="${o.blink?'hop':''}"><rect class="o kk" x="${f(ax-3.6)}" y="${f(ay-17)}" width="7.2" height="7.2" rx="1.4"/></g>`:`<circle class="o w" cx="${f(ax)}" cy="${f(ay-13.5)}" r="3.6"/>`;
+  return s;};
+const V19=[
+ {id:'143',n:'Más alto',m:'El mismo nodo que piensa, ahora casi un cubo: deja de verse aplastado y gana presencia.',d:'La 137 con la caja más alta, el visor más abajo y los ojos más grandes. Nada más cambia.',s:'La proporción sola lo hace más amable, sin agregar nada que se pierda en chico.',w:'Sin guiños; todo el carácter viene de la forma.',
+  body:I=>bot(I,{h:30})},
+ {id:'144',n:'Ojos de estereotipo',m:'Los ojos son las comillas «» con las que UML escribe un estereotipo, y eUML es un perfil de estereotipos.',d:'Los ojos redondos cambian por comillas angulares; se leen como ojos contentos y a la vez como «».',s:'El guiño más propio de eUML y se entiende sin explicar; da expresión sin volverse kawaii.',w:'A 16 px las comillas se juntan en dos rayas.',
+  body:I=>bot(I,{h:30,eyes:'guil'})},
+ {id:'145',n:'Orejas de componente',m:'Las dos pestañas del símbolo de componente de UML, puestas como orejas.',d:'Dos pestañas pequeñas salen del costado, igual que en el ícono de componente de UML.',s:'Cualquiera que haya visto UML reconoce las pestañas; a la vez parecen orejas.',w:'De frente se ven poco; viven en la cara derecha.',
+  body:I=>bot(I,{h:30,tabs:1})},
+ {id:'146',n:'Antena de paquete',m:'La antena termina en el paquete cuadrado que viaja por los conectores de eUML: el nodo está transmitiendo.',d:'La bolita de la antena cambia por el paquete de la notación.',s:'Un detalle mínimo que conecta con la animación de los diagramas del sitio.',w:'A 16 px el paquete y la bolita se ven casi iguales.',
+  body:I=>bot(I,{h:30,ant:'packet'})},
+ {id:'147',n:'Con patitas',m:'Las piezas de las láminas caminan, como los documentos con patas: el nodo también.',d:'Dos patas cortas debajo de la caja, del mismo estilo que los personajes del kit.',s:'Lo más tierno de la ronda sin caer en kawaii; le da personalidad de mascota.',w:'Agrega altura y en la barra se ve más como personaje que como marca.',
+  body:I=>bot(I,{h:28,legs:1})},
+ {id:'148',n:'Todo junto',anim:1,m:'Un nodo de UML (pestañas de componente) que piensa (visor y ojos «») y transmite (paquete en la antena).',d:'Más alto, ojos de estereotipo, orejas de componente y antena de paquete; parpadea de vez en cuando y el paquete da un brinco.',s:'Cada detalle cuenta algo de eUML; a tamaño chico queda la caja con visor y antena, que es lo que sobrevive.',w:'Es la más cargada; si se siente mucho, se quita una pieza.',
+  body:I=>bot(I,{h:30,eyes:'guil',tabs:1,ant:'packet',blink:1})},
+];
+document.getElementById('grid19').innerHTML=V19.map(card18).join('');
+document.querySelectorAll('#grid19 svg.fit').forEach(el=>{const b=el.getBBox(),side=Math.max(b.width,b.height)+8,cx=b.x+b.width/2,cy=b.y+b.height/2;
+  el.setAttribute('viewBox',`${f(cx-side/2)} ${f(cy-side/2)} ${f(side)} ${f(side)}`);
+  const px=+el.getAttribute('width');el.style.setProperty('--sl',px<=20?1.9:px<=36?1.4:px<=56?1.15:1);});
+
+
+// ---------- Ronda 20: la 145 más cuadrada, otra oreja y animación simple ----------
+// En isométrico una caja de lados iguales se ve alta; con la altura en 80 % del lado se lee como cubo.
+// ear: 'tabs' | 'port' | 'cable' | 'guil' ; anim: 'blink' | 'sway' | 'both'
+const bot2=(I,o={})=>{const W=30,D=30,h=24,z0=0,vh=h*.5,vv=h*.2,cy=-(vv+vh/2);
+  let eyes=`<circle class="kk" cx="10" cy="${f(cy)}" r="3.2"/><circle class="kk" cx="20" cy="${f(cy)}" r="3.2"/>`;
+  if(o.anim==='blink'||o.anim==='both')eyes=`<g class="blink">${eyes}</g>`;
+  let s=I.shadow(0,0,W,D,5)+I.box(0,0,z0,W,D,h,'w','l','m')+I.recL(0,D,z0,2,vv,26,vh,2.6,'x','d',eyes);
+  if(o.ear==='tabs')s+=I.box(W,6,z0+h*.6,6,9,3.5,'w','l','m')+I.box(W,6,z0+h*.25,6,9,3.5,'w','l','m');
+  if(o.ear==='port')s+=I.recCircR(W,D,z0,D/2+2,-h/2,5.5,2.6,'x','d','<circle class="kk" cx="'+(D/2+3.4)+'" cy="'+(-h/2+1.2)+'" r="1.8"/>');
+  if(o.ear==='cable'){const a=I.P(W,D/2-2,h/2),b=I.P(W+9,D/2-2,h/2),c=I.P(W+9,D/2-2,0),d=I.P(W+9,D/2+12,0);
+    s+=I.recCircR(W,D,z0,D/2+2,-h/2,5,2.4,'x','d')+tube(`M${f(a[0])},${f(a[1])} L${f(b[0])},${f(b[1])} L${f(c[0])},${f(c[1])} L${f(d[0])},${f(d[1])}`,5.5,'w');}
+  if(o.ear==='guil')s+=I.extR(W+2.5,D-4,z0+h*.22,'<path d="M9,-1 L1.5,-7 L9,-13 L11.5,-10.6 L6.8,-7 L11.5,-3.4Z M17,-1 L9.5,-7 L17,-13 L19.5,-10.6 L14.8,-7 L19.5,-3.4Z"/>',2.5,'w','m');
+  s+=I.cyl(W/2,D/2,z0+h,6,4,'m','w');
+  const [ax,ay]=I.P(W/2,D/2,z0+h+4);
+  const ant=`<path class="t" d="M${f(ax)},${f(ay)} V${f(ay-10)}" style="stroke-width:2.6"/><circle class="o w" cx="${f(ax)}" cy="${f(ay-13.5)}" r="3.6"/>`;
+  s+=(o.anim==='sway'||o.anim==='both')?`<g class="sway" style="transform-origin:${f(ax)}px ${f(ay)}px">${ant}</g>`:ant;
+  return s;};
+const V20=[
+ {id:'149',n:'Más cuadrado',anim:1,m:'La 145 tal cual, solo menos alta: ahora se lee como cubo y no como torre.',d:'La caja baja de 30 a 24 de alto con la misma base. Conserva las orejas de componente y parpadea de forma simple.',s:'Es la que te gustó, con la proporción corregida; sirve de referencia para comparar las orejas nuevas.',w:'Las orejas siguen siendo las mismas que querías cambiar.',
+  body:I=>bot2(I,{ear:'tabs',anim:'blink'})},
+ {id:'150',n:'Puerto de conector',anim:1,m:'En lugar de orejas, un puerto hundido en el costado: el nodo está listo para que le conectes algo.',d:'Un hueco redondo con pared, como los huecos de las láminas, con un pin al fondo. Parpadea.',s:'Discreto y con volumen real; a tamaño chico se vuelve un punto que parece oreja.',w:'Solo, puede leerse como un ojo de buey o un altavoz.',
+  body:I=>bot2(I,{ear:'port',anim:'blink'})},
+ {id:'151',n:'Conectado',anim:1,m:'El nodo con su cable puesto: un conector de tubo sale del puerto y baja al piso, como en la lámina "El plano".',d:'El puerto con el tubo de conector enchufado que sigue hacia afuera. La antena se balancea.',s:'Cuenta que el nodo es parte de un sistema; el cable le da gracia, como una cola.',w:'El cable ensancha el ícono hacia la derecha.',
+  body:I=>bot2(I,{ear:'cable',anim:'sway'})},
+ {id:'152',n:'Estereotipo al costado',anim:1,m:'Las comillas « de estereotipo en relieve en el costado: la marca de que este nodo es de eUML.',d:'Una comilla angular extruida en la cara derecha, en lugar de las pestañas. Parpadea y la antena se balancea.',s:'El guiño más propio de eUML, en volumen y no como calcomanía.',w:'A 16 px se vuelve una raya en el costado.',
+  body:I=>bot2(I,{ear:'guil',anim:'both'})},
+ {id:'153',n:'Solo antena',anim:1,m:'La versión más limpia: sin nada en el costado, toda la vida está en la antena que se balancea.',d:'Caja, visor y antena; ningún detalle lateral. La antena se mueve, los ojos no.',s:'La más legible a 16 px y la que mejor convive con el nombre en la barra.',w:'Pierde el guiño de UML que daban las pestañas.',
+  body:I=>bot2(I,{anim:'sway'})},
+];
+document.getElementById('grid20').innerHTML=V20.map(card18).join('');
+document.querySelectorAll('#grid20 svg.fit').forEach(el=>{const b=el.getBBox(),side=Math.max(b.width,b.height)+8,cx=b.x+b.width/2,cy=b.y+b.height/2;
+  el.setAttribute('viewBox',`${f(cx-side/2)} ${f(cy-side/2)} ${f(side)} ${f(side)}`);
+  const px=+el.getAttribute('width');el.style.setProperty('--sl',px<=20?1.9:px<=36?1.4:px<=56?1.15:1);});
+
+
+// ---------- Ronda 21: la 152 con otro detalle en el costado ----------
+// Cara derecha de la caja de bot2: plano x = 30, u avanza hacia y menor desde y = 30, v negativo hacia arriba (alto 24).
+const SIDE={x:30,y:30};
+const relief=(I,shape,dep=2.5)=>I.extR(SIDE.x+dep,SIDE.y,0,shape,dep,'w','m');
+// Grabado: pared, fondo desplazado hacia adentro y borde, como los huecos de las láminas.
+const engrave=(I,shape)=>{const id=uid();return I.faceR(SIDE.x,SIDE.y,0,`<clipPath id="${id}">${shape}</clipPath><g class="d">${shape}</g><g clip-path="url(#${id})"><g class="x" transform="translate(-1.8,-1.8)">${shape}</g></g><g class="o2 n">${shape}</g>`);};
+const chevL=(u,v,s=1)=>`<path transform="translate(${u},${v}) scale(${s})" d="M3.6,-5.6 L-3.4,0 L3.6,5.6 L5.8,3.4 L1.8,0 L5.8,-3.4Z"/>`;
+const chevR=(u,v,s=1)=>`<path transform="translate(${u},${v}) scale(${s})" d="M-3.6,-5.6 L3.4,0 L-3.6,5.6 L-5.8,3.4 L-1.8,0 L-5.8,-3.4Z"/>`;
+const ePath=(u,v,size)=>`<text x="${u}" y="${v}" text-anchor="middle" style="font:700 ${size}px var(--cond)">e</text>`;
+const bot3=(I,side)=>bot2(I,{anim:'both'})+side(I);
+const V21=[
+ {id:'154',n:'‹ › en relieve',anim:1,m:'La pareja de comillas de estereotipo, una que abre y otra que cierra: el costado dice «» completo.',d:'Dos comillas simples en relieve, centradas en el costado, con el mismo grosor del trazo.',s:'Simétrico y ordenado; se lee como comillas y no como flecha.',w:'Entre las dos puede verse como un rombo a 16 px.',
+  body:I=>bot3(I,J=>relief(J,chevL(7.5,-12)+chevR(22.5,-12)))},
+ {id:'155',n:'« grabado',anim:1,m:'La comilla hundida en la caja en lugar de pegada encima: la marca de eUML viene de fábrica.',d:'La misma comilla doble de la 152, pero grabada con pared y fondo, como los huecos de las láminas.',s:'Más limpio que el relieve, no agrega volumen al contorno.',w:'Es la misma forma de la 152; si lo que no convence es la forma, esto no lo arregla.',
+  body:I=>bot3(I,J=>engrave(J,chevL(11,-12)+chevL(18,-12)))},
+ {id:'156',n:'‹ › grabado',anim:1,m:'La pareja de comillas, hundida: discreto como una marca troquelada.',d:'La pareja de la 154, grabada en lugar de en relieve.',s:'La opción más sobria; se siente como el número de serie de la pieza.',w:'A 32 px el grabado se confunde con una sombra.',
+  body:I=>bot3(I,J=>engrave(J,chevL(7.5,-12)+chevR(22.5,-12)))},
+ {id:'157',n:'La e en el costado',anim:1,m:'En lugar de las comillas, la e de eUML en relieve: el nodo lleva el nombre de la marca.',d:'Una e extruida en el costado, del mismo tamaño que tenía la comilla.',s:'Une el ícono con el nombre; se entiende sin conocer UML.',w:'Se pierde el guiño a los estereotipos.',
+  body:I=>bot3(I,J=>relief(J,ePath(15,-5,21)))},
+ {id:'158',n:'‹e› en relieve',anim:1,m:'La e entre comillas de estereotipo: así se escribiría el estereotipo de eUML.',d:'Las dos comillas simples y la e en medio, en relieve y más pequeñas.',s:'Junta el nombre y el guiño en una sola pieza.',w:'Tres piezas pequeñas; por debajo de 32 px se vuelven ruido.',
+  body:I=>bot3(I,J=>relief(J,chevL(6.5,-11.5,.8)+ePath(15,-6.5,16)+chevR(23.5,-11.5,.8)))},
+];
+document.getElementById('grid21').innerHTML=V21.map(card18).join('');
+document.querySelectorAll('#grid21 svg.fit').forEach(el=>{const b=el.getBBox(),side=Math.max(b.width,b.height)+8,cx=b.x+b.width/2,cy=b.y+b.height/2;
+  el.setAttribute('viewBox',`${f(cx-side/2)} ${f(cy-side/2)} ${f(side)} ${f(side)}`);
+  const px=+el.getAttribute('width');el.style.setProperty('--sl',px<=20?1.9:px<=36?1.4:px<=56?1.15:1);});
+
+
+// ---------- Ronda 22: la 154 con óptica por tamaño ----------
+// Grande (44 px o más): todo el detalle. Mediano (36 a 43 px): sin sombra y con el relieve más delgado.
+// Chico (35 px o menos, barra y favicon): caja, visor con ojos grandes y antena; sin comillas, sin botón y sin sombra.
+// Un solo dibujo para todos los tamaños (lo pidió así): nada se quita al reducir.
+const detailFor=px=>'full';
+const bot4=(I,o={})=>{const d=o.detail||'full',W=30,D=30,h=24,vh=h*(d==='min'?.6:.5),vv=h*(d==='min'?.15:.2),cy=-(vv+vh/2),er=d==='min'?3.4:3.2,ex=d==='min'?[9.5,20.5]:[10,20],ey=cy+(d==='min'?.6:0);
+  let eyes=`<circle class="kk" cx="${ex[0]}" cy="${f(ey)}" r="${er}"/><circle class="kk" cx="${ex[1]}" cy="${f(ey)}" r="${er}"/>`;
+  if(o.anim)eyes=`<g class="blink">${eyes}</g>`;
+  let s=(d==='full'?I.shadow(0,0,W,D,5):'')+I.box(0,0,0,W,D,h,'w','l','m')+I.recL(0,D,0,2,vv,26,vh,d==='min'?1.4:2.6,d==='min'?'l':'x','d',eyes);
+  if(d!=='min')s+=I.extR(30+(d==='full'?2.5:1.6),30,0,chevL(7.5,-12)+chevR(22.5,-12),d==='full'?2.5:1.6,'w','m');
+  let top=h;if(d!=='min'){s+=I.cyl(W/2,D/2,h,6,4,'m','w');top=h+4;}
+  const [ax,ay]=I.P(W/2,D/2,top),len=d==='min'?8:10,br=d==='min'?5.4:3.6;
+  const ant=`<path class="t" d="M${f(ax)},${f(ay)} V${f(ay-len)}" style="stroke-width:${d==='min'?3.4:2.6}"/><circle class="o w" cx="${f(ax)}" cy="${f(ay-len-br+.2)}" r="${br}"/>`;
+  return s+(o.anim?`<g class="sway" style="transform-origin:${f(ax)}px ${f(ay)}px">${ant}</g>`:ant);};
+// Trazo en píxeles reales según el tamaño: 2.6 en grande, 1 en favicon. Todo escala junto (sin vector-effect).
+// El trazo escala en proporción al ícono: 2.6 px a 110 px, como si se escalara la imagen completa.
+const strokeFor=px=>2.6*px/110;
+const fitOpt=(el,px)=>{const b=el.getBBox(),side=Math.max(b.width,b.height)+6,cx=b.x+b.width/2,cy=b.y+b.height/2;
+  el.setAttribute('viewBox',`${f(cx-side/2)} ${f(cy-side/2)} ${f(side)} ${f(side)}`);el.style.setProperty('--sl',f(strokeFor(px)*side/(3*px)));};
+const opt=(px,anim=true)=>`<svg class="optk" data-px="${px}" width="${px}" height="${px}" aria-hidden="true">${sk(bot4(Iso(0,0),{detail:detailFor(px),anim}))}</svg>`;
+const old=(px)=>ico18({body:I=>bot2(I,{anim:'both'})+relief(I,chevL(7.5,-12)+chevR(22.5,-12))},px);
+document.getElementById('grid22').innerHTML=`<article class="card" style="grid-column:1/-1">
+ <div class="stage" style="gap:56px;flex-wrap:wrap"><span class="num">159</span><span class="badge">Animado</span>
+  <span class="lk" role="img" aria-label="eUML">${opt(110)}<span class="wm" style="font-size:77px"><span>e</span>UML</span></span>
+  <span class="lk" role="img" aria-label="eUML">${opt(30)}<span class="wm" style="font-size:21px"><span>e</span>UML</span></span></div>
+ <div class="row" style="grid-template-columns:auto auto minmax(0,1fr)"><div class="sizes">${[64,48,32,24,16].map(px=>`<figure>${opt(px)}<figcaption>${px}</figcaption></figure>`).join('')}</div>
+  <div class="dark" style="gap:18px">${[48,32,16].map(px=>opt(px)).join('')}</div>
+  <div class="bar"><span class="lk">${opt(28)}<span class="wm" style="font-size:20px"><span>e</span>UML</span></span><span class="fake"><span>Especificación</span><span>Patrones</span><span>Editor</span></span></div></div>
+ <div class="row" style="grid-template-columns:auto minmax(0,1fr)"><div class="sizes">${[48,32,24,16].map(px=>`<figure>${old(px)}<figcaption>antes ${px}</figcaption></figure>`).join('')}</div><div class="bar" style="font-size:13px;color:var(--ink-2)">Así se veía la 154 con el trazo fijo del kit.</div></div>
+ <div class="info"><h2>159 La 154, un solo dibujo a cualquier tamaño</h2><span class="mean">El nodo que piensa: un nodo de eUML con visor y antena, y las comillas ‹ › de estereotipo en el costado.</span>
+  <p>El mismo dibujo en todos los tamaños, con el trazo proporcional al ícono (2.6 px a 110 px, 0.7 px a 30 px). Antes el trazo de las caras era fijo en pantalla y por eso se empastaba al reducir.</p>
+  <dl><dt>Fuerte en</dt><dd>Es idéntico en grande y en chico; nada cambia al reducirlo.</dd><dt>Débil en</dt><dd>A 16 px las líneas quedan muy finas y el detalle del costado se vuelve una textura.</dd></dl></div></article>`;
+document.querySelectorAll('#grid22 svg.optk').forEach(el=>fitOpt(el,+el.dataset.px));
+document.querySelectorAll('#grid22 svg.fit').forEach(el=>{const b=el.getBBox(),side=Math.max(b.width,b.height)+8,cx=b.x+b.width/2,cy=b.y+b.height/2;
+  el.setAttribute('viewBox',`${f(cx-side/2)} ${f(cy-side/2)} ${f(side)} ${f(side)}`);
+  const px=+el.getAttribute('width');el.style.setProperty('--sl',px<=20?1.9:px<=36?1.4:px<=56?1.15:1);});
+
+// Exportación: SVG autónomo con sus estilos. mode: 'site' (sigue el tema del sitio), 'favicon' (sigue el tema del sistema), 'light' o 'dark' (colores fijos).
+const LGB_LIGHT='--w:#ffffff;--l:#efefec;--m:#dcdcd8;--d:#c6c6c0;--x:#acaca6;--sh:rgba(38,38,36,.08);--ink:#262624;--sk:1';
+const LGB_DARK='--w:#363633;--l:#2f2f2d;--m:#2a2a28;--d:#232321;--x:#1b1b1a;--sh:rgba(0,0,0,.18);--ink:#dddcd6;--sk:.85';
+const LGB_RULES=s=>`${s} .o{stroke:var(--ink);stroke-width:calc(3px*var(--sk,1)*var(--sl,1));stroke-linejoin:round;stroke-linecap:round}
+${s} .o2{stroke:var(--ink);stroke-width:calc(2px*var(--sk,1)*var(--sl,1));stroke-linejoin:round;stroke-linecap:round}
+${s} .t{stroke:var(--ink);stroke-width:calc(1.8px*var(--sk,1)*var(--sl,1));stroke-linejoin:round;stroke-linecap:round;fill:none}
+${s} .w{fill:var(--w)}${s} .l{fill:var(--l)}${s} .m{fill:var(--m)}${s} .d{fill:var(--d)}${s} .x{fill:var(--x)}${s} .kk{fill:var(--ink)}${s} .n{fill:none}${s} .sh{fill:var(--sh)}
+${s} .blink{transform-box:fill-box;transform-origin:center;animation:lgb-blink 4.5s infinite}
+${s} .sway{transform-box:view-box;animation:lgb-sway 2.8s ease-in-out infinite}
+@keyframes lgb-blink{0%,90%,100%{scale:1 1}94%{scale:1 .1}}@keyframes lgb-sway{0%,100%{rotate:0deg}30%{rotate:-9deg}70%{rotate:9deg}}
+@media (prefers-reduced-motion:reduce){${s} .blink,${s} .sway{animation:none}}`;
+// strokeMul engruesa todas las líneas por igual (mismo dibujo); el favicon lo usa para tener la intensidad del título de la pestaña.
+// En oscuro el favicon acerca línea y relleno: tinta gris claro y caras más claras que en las láminas, para que a 16 px no brille.
+const LGB_DARK_FAV='--w:#4a4a46;--l:#403f3c;--m:#363533;--d:#2c2c2a;--x:#222220;--sh:rgba(0,0,0,.2);--ink:#cfcec8;--sk:1';
+window.exportLogo=(px,{anim=true,mode='site',strokeMul=1}={})=>{const host=document.createElement('div');host.style.cssText='position:absolute;left:-9999px';
+  host.innerHTML=opt(px,anim);document.body.appendChild(host);const el=host.firstChild;fitOpt(el,px);
+  const vb=el.getAttribute('viewBox'),sl=f(parseFloat(el.style.getPropertyValue('--sl'))*strokeMul),body=el.innerHTML;host.remove();
+  const css=mode==='site'
+    ?`.lgb{${LGB_LIGHT}}:root[data-theme="dark"] .lgb{${LGB_DARK}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lgb{${LGB_DARK}}}`+LGB_RULES('.lgb')
+    :mode==='light'?`svg{${LGB_LIGHT}}`+LGB_RULES('svg')
+    :mode==='dark'?`svg{${LGB_DARK}}`+LGB_RULES('svg')
+    :`svg{${LGB_LIGHT}}@media (prefers-color-scheme:dark){svg{${LGB_DARK_FAV}}}`+LGB_RULES('svg');
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="lgb" viewBox="${vb}" width="${px}" height="${px}" role="img" aria-label="eUML" style="--sl:${sl}"><title>eUML</title><style>${css}</style>${body}</svg>`;};
+
+</script>
+</body>
+</html>

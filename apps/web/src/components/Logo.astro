@@ -1,16 +1,18 @@
 ---
-// Ícono de la marca (variante 113 de showcase/logo.html) dentro de la página, siempre con todo el detalle.
-import raw from '../../../../brand/euml-icono.svg?raw';
+// Ícono de la marca dentro de la página. En prueba: la retícula (ficha 166 de showcase/logo-fichas.html); el nodo que piensa (ficha 159) sigue en logo-bot.svg.
+// Toma los colores del tema del sitio (--ink y --sheet).
+import raw from './logo-grid.svg?raw';
 
 interface Props {
   size?: number;
 }
 const { size = 30 } = Astro.props;
 const svg = raw
+  .replace(/<!--[\s\S]*?-->\s*/, '')
   .replace(/<title>[\s\S]*?<\/title>/, '')
-  .replace(/ width="\d+" height="\d+"/, ` width="${size}" height="${size}"`)
+  .replace(/ width="[\d.]+" height="[\d.]+"/, ` width="${size}" height="${size}"`)
   .replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true"')
-  .replace('<svg ', '<svg class="logo" ');
+  .replace('class="lgg"', 'class="logo lgg"');
 ---
 
 <Fragment set:html={svg} />

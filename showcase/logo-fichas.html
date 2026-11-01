@@ -1,0 +1,233 @@
+<title>Logo eUML rondas 23 y 24</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<style>
+/* Retícula de fichas como las rondas anteriores: número estable, idea, tamaños reales y fondo invertido. */
+:root {
+  --paper: #f4f4f2; --sheet: #ffffff; --ink: #262624; --ink-2: #5e5e5a; --ink-3: #8c8c87;
+  --f1: #efefec; --f2: #dcdcd8; --line: #d4d4cf;
+  /* Colores del fondo invertido (la ficha en la barra contraria). */
+  --i-paper: #151514; --i-sheet: #1d1d1c; --i-ink: #ecebe6; --i-ink-3: #76756f; --i-f1: #292927; --i-f2: #373734; --i-line: #393936;
+  --cond: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #151514; --sheet: #1d1d1c; --ink: #ecebe6; --ink-2: #a8a7a1; --ink-3: #76756f; --f1: #292927; --f2: #373734; --line: #393936;
+  --i-paper: #f4f4f2; --i-sheet: #ffffff; --i-ink: #262624; --i-ink-3: #8c8c87; --i-f1: #efefec; --i-f2: #dcdcd8; --i-line: #d4d4cf; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --paper: #151514; --sheet: #1d1d1c; --ink: #ecebe6; --ink-2: #a8a7a1; --ink-3: #76756f; --f1: #292927; --f2: #373734; --line: #393936;
+  --i-paper: #f4f4f2; --i-sheet: #ffffff; --i-ink: #262624; --i-ink-3: #8c8c87; --i-f1: #efefec; --i-f2: #dcdcd8; --i-line: #d4d4cf; color-scheme: dark; }
+body { background: var(--paper); color: var(--ink); font: 400 14px/1.5 var(--sans); }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 40px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 36px; }
+header { display: grid; gap: 10px; max-width: 70ch; }
+header small { font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+h1 { font: 700 clamp(30px, 4vw, 44px)/1.05 var(--cond); margin: 0; text-wrap: balance; }
+header p { margin: 0; color: var(--ink-2); font-size: 15.5px; }
+.src { display: flex; align-items: center; gap: 12px; font: 400 12.5px var(--mono); color: var(--ink-2); }
+.src svg { width: 40px; height: 40px; }
+h2 { display: flex; align-items: baseline; gap: 10px; font: 700 22px var(--cond); margin: 0 0 14px; padding-top: 20px; border-top: 1px solid var(--line); }
+h2 small { font: 400 12px var(--mono); color: var(--ink-3); font-weight: 400; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+.card { background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; display: grid; grid-template-rows: 1fr auto auto; overflow: hidden; min-width: 0; }
+.card.wide { grid-column: span 2; }
+@media (max-width: 620px) { .card.wide { grid-column: auto; } }
+.stage { display: grid; place-items: center; padding: 26px 16px; min-height: 170px;
+  background-image: linear-gradient(var(--f1) 1px, transparent 1px), linear-gradient(90deg, var(--f1) 1px, transparent 1px); background-size: 12px 12px; }
+.stage svg { width: 128px; height: 128px; max-width: 100%; }
+.wide .stage svg.lock { width: auto; height: 96px; }
+.sizes { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.sizes svg { flex: none; }
+.sizes .inv { display: flex; align-items: center; gap: 12px; margin-left: auto; padding: 6px 10px; border-radius: 7px; background: var(--i-sheet);
+  --paper: var(--i-paper); --sheet: var(--i-sheet); --ink: var(--i-ink); --ink-3: var(--i-ink-3); --f1: var(--i-f1); --f2: var(--i-f2); --line: var(--i-line); }
+.meta { padding: 12px 14px 14px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+.meta b { display: flex; gap: 8px; align-items: baseline; font: 600 15px var(--sans); }
+.meta b span { font: 500 12px var(--mono); color: var(--ink-3); font-weight: 500; }
+.meta p { margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+.meta p em { font-style: normal; color: var(--ink-3); }
+.tbtn { position: fixed; top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); z-index: 5; font: 500 12px var(--mono); padding: 6px 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--sheet); color: var(--ink); cursor: pointer; }
+.tbtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Piezas: el trazo vive en unidades del dibujo, así escala con el tamaño (un solo dibujo para todos). */
+.lg { overflow: visible; }
+.lg .o { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+.lg .s { fill: var(--sheet); stroke: var(--ink); stroke-linejoin: round; stroke-linecap: round; }
+.lg .k { fill: var(--ink); stroke: var(--ink); stroke-linejoin: round; }
+.lg .g1 { fill: var(--f1); stroke: var(--ink); stroke-linejoin: round; }
+.lg .g2 { fill: var(--f2); stroke: var(--ink); stroke-linejoin: round; }
+.lg .sh { fill: var(--ink); opacity: .12; }
+.lg .n { fill: var(--sheet); stroke: none; }
+.lg .d { fill: var(--ink); stroke: none; }
+
+/* Movimiento */
+.drop { animation: drop 3.2s cubic-bezier(.3,.6,.4,1) infinite; }
+@keyframes drop { 0%, 12% { transform: translateY(-22px); opacity: 0; } 30% { transform: translateY(1.5px); opacity: 1; } 36% { transform: translateY(-1px); } 42%, 82% { transform: none; opacity: 1; } 96%, 100% { transform: none; opacity: 0; } }
+.blink { transform-box: fill-box; transform-origin: center; animation: blink 4.2s infinite; }
+@keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.1); } }
+.ring { transform-box: fill-box; transform-origin: center; animation: ring 2.6s ease-out infinite; }
+@keyframes ring { 0% { transform: scale(1); opacity: .9; } 70%, 100% { transform: scale(1.7); opacity: 0; } }
+.hover { animation: hover 2.8s ease-in-out infinite; }
+@keyframes hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.hshadow { transform-box: fill-box; transform-origin: center; animation: hshadow 2.8s ease-in-out infinite; }
+@keyframes hshadow { 0%, 100% { transform: scale(1); opacity: .14; } 50% { transform: scale(.8); opacity: .07; } }
+.press { animation: press 2.4s ease-in-out infinite; }
+@keyframes press { 0%, 55%, 100% { transform: translateY(0); } 65%, 75% { transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .lg * { animation: none !important; } }
+</style>
+
+<button class="tbtn" id="theme" type="button" aria-label="Cambiar tema">tema</button>
+<div class="wrap">
+  <header>
+    <small>Logo eUML, rondas 23 y 24, fichas 160 a 193</small>
+    <h1>La retícula de la biblioteca como logo</h1>
+    <p>Parte del ícono de la biblioteca del editor: tres cuadros y un círculo en una retícula de 2 por 2. La lectura que propongo es que los tres cuadros son UML, las piezas que ya existen, y el círculo es la e: una pieza distinta que encaja en la misma retícula. Eso es justo lo que hace un perfil.</p>
+    <div class="src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2.2"/><rect x="13" y="4" width="7" height="7" rx="2.2"/><rect x="4" y="13" width="7" height="7" rx="2.2"/><circle cx="16.5" cy="16.5" r="3.6"/></svg>ícono original: packages/icons/svg/library.svg</div>
+  </header>
+  <div id="rounds"></div>
+</div>
+
+<script>
+// Cada ficha devuelve el interior de un SVG; el número no cambia aunque se agreguen fichas.
+const SW = 3.2;
+const C = [[3, 3], [27, 3], [3, 27]];           // los tres cuadros (UML)
+const sq = (x, y, cls = 'o', extra = '') => `<rect class="${cls}" x="${x}" y="${y}" width="18" height="18" rx="5" stroke-width="${SW}" ${extra}/>`;
+const ci = (cls = 'o', r = 9.5, extra = '') => `<circle class="${cls}" cx="36" cy="36" r="${r}" stroke-width="${SW}" ${extra}/>`;
+// Casilla cuyo redondeo se anima (rx 5 es cuadro, rx 9 es círculo).
+const sqAnim = (x, y, cls, dur, begin, keyTimes, values) => `<rect class="${cls}" x="${x}" y="${y}" width="18" height="18" rx="5" stroke-width="${SW}"><animate attributeName="rx" dur="${dur}" begin="${begin}" repeatCount="indefinite" keyTimes="${keyTimes}" values="${values}"/></rect>`;
+const squares = (cls = 'o') => C.map(([x, y]) => sq(x, y, cls)).join('');
+const eGlyph = (cx, cy, r, color = 'var(--sheet)', w = 2.6) => {
+  const a = 40 * Math.PI / 180;
+  return `<path d="M${cx - r} ${cy}H${cx + r}A${r} ${r} 0 1 0 ${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`;
+};
+const eyes = (cls = '') => `<g class="${cls}"><circle class="d" cx="32.6" cy="35" r="1.9" style="fill:var(--sheet)"/><circle class="d" cx="39.4" cy="35" r="1.9" style="fill:var(--sheet)"/></g>`;
+const flat = (inner) => ({ vb: '0 0 48 48', inner });
+
+// Isométrico: proyección 30 grados; cada cara lleva su gris como en las láminas.
+function iso() {
+  const pts = [];
+  const P = (x, y, z) => { const p = [(x - y) * 0.866, (x + y) * 0.5 - z]; pts.push(p); return p; };
+  const poly = (cls, ...p) => `<polygon class="${cls}" stroke-width="${SW * 0.8}" points="${p.map((q) => q.map((v) => v.toFixed(2)).join(',')).join(' ')}"/>`;
+  const box = (x, y, w, d, h, z = 0) => [
+    poly('g2', P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x + w, y, z + h)),
+    poly('g1', P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x, y + d, z + h)),
+    poly('s', P(x, y, z + h), P(x + w, y, z + h), P(x + w, y + d, z + h), P(x, y + d, z + h)),
+  ].join('');
+  const cyl = (cx, cy, r, h, z = 0) => {
+    const b = P(cx, cy, z), t = P(cx, cy, z + h), rx = r * 1.2247, ry = r * 0.7071;
+    pts.push([b[0] - rx, b[1] + ry], [b[0] + rx, b[1] + ry], [t[0] - rx, t[1] - ry], [t[0] + rx, t[1] - ry]);
+    return `<path class="g1" stroke-width="${SW * 0.8}" d="M${t[0] - rx} ${t[1]}V${b[1]}A${rx} ${ry} 0 0 0 ${t[0] + rx} ${b[1]}V${t[1]}"/>`
+      + `<ellipse class="s" stroke-width="${SW * 0.8}" cx="${t[0]}" cy="${t[1]}" rx="${rx}" ry="${ry}"/>`;
+  };
+  const shadow = (cx, cy, r, cls = 'sh') => { const b = P(cx, cy, 0); return `<ellipse class="${cls}" cx="${b[0]}" cy="${b[1]}" rx="${r * 1.2247}" ry="${r * 0.7071}"/>`; };
+  const vb = (pad = 3) => {
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad, w = Math.max(...xs) + pad - x0, h = Math.max(...ys) + pad - y0, s = Math.max(w, h);
+    return `${(x0 - (s - w) / 2).toFixed(2)} ${(y0 - (s - h) / 2).toFixed(2)} ${s.toFixed(2)} ${s.toFixed(2)}`;
+  };
+  return { P, box, cyl, shadow, vb };
+}
+
+// Ronda 24: desde la 166 (retícula en contenedor oscuro), buscando que no se confunda con la retícula de 4 piezas de otras apps.
+// Dentro del contenedor el trazo y el relleno van en color hoja.
+const W = 2.4;
+const ws = (x, y, w = 12, h = 12, rx = 3.4, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="var(--ink)" stroke="var(--sheet)" stroke-width="${W}" stroke-linejoin="round" ${extra}/>`;
+const wl = (d, extra = '') => `<path d="${d}" fill="none" stroke="var(--sheet)" stroke-width="${W}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+const wc = (cx = 32, cy = 32, r = 6.4, extra = '') => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--sheet)" ${extra}/>`;
+const box = (inner) => flat(`<rect class="k" x="0" y="0" width="48" height="48" rx="12" stroke-width="0"/>` + inner);
+const cls3 = (x, y) => ws(x, y, 12, 12, 2.4) + wl(`M${x} ${y + 4.2}H${x + 12}`);
+const BASE3 = ws(10, 10) + ws(26, 10) + ws(10, 26);
+
+const ROUNDS = [
+  { title: 'Ronda 24, desde la 166', note: 'que se distinga de las retículas de cuatro piezas', items: [
+    { id: '181', n: 'Piezas UML', m: 'Las tres casillas son figuras de UML: clase, componente y nodo. El círculo sigue siendo la pieza de IA.', w: 'Tres figuras distintas pesan más que tres cuadros iguales.', d: () => box(
+      cls3(10, 10)
+      + ws(29, 10, 9, 12, 2) + ws(26, 12.4, 5.4, 2.8, 0.8, 'stroke-width="1.8"') + ws(26, 16.8, 5.4, 2.8, 0.8, 'stroke-width="1.8"')
+      + wl('M10 29L13 26H25L22 29M22 29V38M22 29L25 26V35L22 38') + ws(10, 29, 12, 9, 1.4)
+      + wc()) },
+    { id: '182', n: 'Compartimentos', m: 'Cada cuadro lleva la línea de nombre de una clase de UML; ya no son baldosas, son cajas de diagrama.', w: 'La línea interior se pierde a 16 px y vuelve a parecer la 166.', d: () => box(cls3(10, 10) + cls3(26, 10) + cls3(10, 26) + wc()) },
+    { id: '183', n: 'Capa arriba', m: 'La fila de arriba es una sola capa ancha: eUML dibuja sistemas por capas.', w: 'Se pierde la retícula pareja que te gustó.', d: () => box(ws(10, 10, 28, 12) + ws(10, 26) + wc()) },
+    { id: '184', n: 'En L', m: 'Una casilla alta a la izquierda, como una zona que contiene; a la derecha una pieza y la e.', w: 'Asimétrica; en chico puede leerse como una letra.', d: () => box(ws(10, 10, 12, 28) + ws(26, 10) + wc()) },
+    { id: '185', n: 'Con conectores', m: 'Dos piezas conectadas a la e con flechas: es un diagrama, no una retícula de apps.', w: 'Las flechas piden 24 px o más para leerse.', d: () => box(ws(10, 10) + ws(10, 26)
+      + wl('M22 16H32V22.6') + wl('M29.4 20.4L32 23.2L34.6 20.4') + wl('M22 32H23.4') + wc()) },
+    { id: '186', n: 'El pliego', m: 'El contenedor es una hoja con la esquina doblada: el plano donde se dibuja el sistema.', w: 'La esquina quita aire a la casilla de arriba a la derecha.', d: () => flat(
+      `<path d="M12 0H36L48 12V36A12 12 0 0 1 36 48H12A12 12 0 0 1 0 36V12A12 12 0 0 1 12 0Z" fill="var(--ink)"/><path d="M36 0V8A4 4 0 0 0 40 12H48Z" fill="var(--ink-3)"/>`
+      + ws(10, 10) + ws(26, 14, 10, 8, 2.6) + ws(10, 26) + wc()) },
+    { id: '187', n: 'Paquete UML', m: 'El contenedor tiene la pestaña del paquete de UML: la retícula vive dentro de un paquete.', w: 'La pestaña agrega altura; el ícono deja de ser un cuadrado perfecto.', d: () => flat(
+      `<path d="M0 10A6 6 0 0 1 6 4H18A5 5 0 0 1 22.6 7L23.6 9H42A6 6 0 0 1 48 15V40A8 8 0 0 1 40 48H8A8 8 0 0 1 0 40Z" fill="var(--ink)"/>`
+      + ws(10, 15, 12, 11) + ws(26, 15, 12, 11) + ws(10, 30, 12, 11) + wc(32, 35.5, 6)) },
+    { id: '188', n: 'Nodo UML', m: 'El contenedor es el nodo 3D de UML, la caja de despliegue: el sistema corre adentro.', w: 'El volumen se ensucia en el favicon si no se cuida el grosor.', d: () => flat(
+      `<path d="M0 10L8 2H48V38L40 46H0Z" fill="var(--ink)"/><path d="M0 10L8 2H48L40 10Z" fill="var(--ink-2)"/><path d="M40 10L48 2V38L40 46Z" fill="var(--ink-3)"/>`
+      + ws(7, 17, 11, 11, 3) + ws(22, 17, 11, 11, 3) + ws(7, 32, 11, 11, 3) + wc(27.5, 37.5, 5.8)) },
+    { id: '189', n: 'Tipos de trazo', m: 'Cada cuadro usa un trazo de la notación: continuo, de evento y de stream. La e va sólida.', w: 'El punteado fino depende del tamaño; a 16 px los tres se igualan.', d: () => box(ws(10, 10) + ws(26, 10, 12, 12, 3.4, 'stroke-dasharray="3 2.6"') + ws(10, 26, 12, 12, 3.4, 'stroke-dasharray="0.1 3.4" stroke-linecap="round"') + wc()) },
+    { id: '190', n: 'Con ojos', m: 'La e tiene ojos: la pieza de IA es la única con vida. Une la retícula con el nodo que piensa.', w: 'Los ojos se cierran en un punto a 16 px.', d: () => box(BASE3 + wc() + `<g class="blink"><circle cx="29.5" cy="31.4" r="1.4" fill="var(--ink)"/><circle cx="34.5" cy="31.4" r="1.4" fill="var(--ink)"/></g>`) },
+    { id: '191', n: 'La e sólida', m: 'El círculo se vuelve la e: el nombre está en la pieza que agrega eUML.', w: 'Con la e escrita, el ícono y el nombre repiten la letra.', d: () => box(BASE3 + wc() + eGlyph(32, 32, 3.2, 'var(--ink)', 2)) },
+    { id: '192', n: 'Se redondea', m: 'La cuarta casilla empieza cuadrada y se vuelve círculo. Animada cuenta la idea: UML se vuelve eUML.', w: 'Quieta es igual a la 166; la diferencia vive en el movimiento.', d: () => box(BASE3 + `<rect x="26" y="26" width="12" height="12" rx="3.4" fill="var(--sheet)"><animate attributeName="rx" dur="3.6s" repeatCount="indefinite" keyTimes="0;0.2;0.45;0.75;1" values="3.4;3.4;6;6;3.4"/></rect>`) },
+    { id: '193', n: 'Paquete que se completa', m: 'La 187 con la pieza cayendo en su lugar: para la carga del editor.', w: 'Dos ideas juntas; mejor como animación de carga que como logo fijo.', d: () => flat(
+      `<path d="M0 10A6 6 0 0 1 6 4H18A5 5 0 0 1 22.6 7L23.6 9H42A6 6 0 0 1 48 15V40A8 8 0 0 1 40 48H8A8 8 0 0 1 0 40Z" fill="var(--ink)"/>`
+      + ws(10, 15, 12, 11) + ws(26, 15, 12, 11) + ws(10, 30, 12, 11) + `<g class="drop">${wc(32, 35.5, 6)}</g>`) },
+  ] },
+  { title: 'Planas', note: 'una tinta, para barra y favicon', items: [
+    { id: '160', n: 'La biblioteca', m: 'El ícono tal cual, con el trazo del sistema de íconos.', w: 'Se confunde con el botón de la biblioteca del propio editor.', d: () => flat(squares() + ci()) },
+    { id: '161', n: 'Tres y la e', m: 'Lo que ya existe va sólido; la extensión va abierta, lista para llenarse.', w: 'El peso se carga arriba a la izquierda.', d: () => flat(squares('k') + ci()) },
+    { id: '162', n: 'La e dentro', m: 'El círculo lleva la e: la pieza que agrega eUML se nombra sola.', w: 'A 16 px la e se vuelve un punto.', d: () => flat(squares() + ci('k') + eGlyph(36, 36, 4.6)) },
+    { id: '163', n: 'La pieza que piensa', m: 'Dos ojos en el círculo: la pieza nueva es la de IA. Enlaza con el nodo que piensa.', w: 'Se acerca a una carita; depende de que los ojos sean pequeños.', d: () => flat(squares() + ci('k') + eyes()) },
+    { id: '164', n: 'Conectados', m: 'Los huecos llevan conectores de la notación: llamada, evento y stream.', w: 'Las líneas cortas se pierden por debajo de 24 px.', d: () => flat(squares() + ci()
+      + `<path class="o" stroke-width="${SW * 0.75}" d="M21.5 12H26.5"/><path class="o" stroke-width="${SW * 0.75}" stroke-dasharray="1.6 2.2" d="M21.5 36H26"/><path class="o" stroke-width="${SW * 0.75}" stroke-dasharray="0.1 2.4" d="M36 21.5V26"/>`) },
+    { id: '165', n: 'Estereotipo', m: 'La cuarta pieza son las comillas ‹ ›, la marca de estereotipo de UML.', w: 'Más abstracta; hay que conocer UML para leerla.', d: () => flat(squares() + ci()
+      + `<path class="o" stroke-width="${SW * 0.85}" d="M34 32L30.5 36L34 40M38 32L41.5 36L38 40"/>`) },
+    { id: '166', n: 'Ícono de app', m: 'La retícula dentro del contenedor oscuro, como ícono de aplicación.', w: 'Cuesta más tinta en la barra; funciona mejor como avatar.', d: () => flat(`<rect class="k" x="0" y="0" width="48" height="48" rx="12" stroke-width="0"/>`
+      + C.map(([x, y]) => `<rect x="${8 + x * 0.66}" y="${8 + y * 0.66}" width="12" height="12" rx="3.4" fill="none" stroke="var(--sheet)" stroke-width="2.4"/>`).join('')
+      + `<circle cx="${8 + 36 * 0.66}" cy="${8 + 36 * 0.66}" r="6.4" fill="var(--sheet)"/>`) },
+    { id: '167', n: 'Seleccionada', m: 'El círculo con el recuadro de selección del editor: la pieza que estás dibujando.', w: 'Las asas se empastan en el favicon.', d: () => flat(squares() + ci('k', 7.5)
+      + `<rect x="26" y="26" width="20" height="20" fill="none" stroke="var(--ink)" stroke-width="1.4" stroke-dasharray="2 2"/>`
+      + [[26, 26], [46, 26], [26, 46], [46, 46]].map(([x, y]) => `<rect class="s" x="${x - 2.2}" y="${y - 2.2}" width="4.4" height="4.4" stroke-width="1.4"/>`).join('')) },
+    { id: '168', n: 'La ranura', m: 'La cuarta casilla queda punteada con la pieza adentro: hay un lugar para lo tuyo.', w: 'El punteado fino desaparece en chico.', d: () => flat(squares('k')
+      + `<rect x="27" y="27" width="18" height="18" rx="5" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="2.4 2.4"/>` + ci('o', 5)) },
+    { id: '169', n: 'Fuera de la retícula', m: 'El círculo se sale un poco de su casilla: la extensión empuja el borde del estándar.', w: 'Puede leerse como un error de alineación.', d: () => flat(squares() + `<circle class="k" cx="39" cy="39" r="9.5" stroke-width="${SW}"/>`) },
+  ] },
+  { title: 'Animadas', note: 'para el editor, la carga y redes', items: [
+    { id: '170', n: 'Encaja', m: 'La pieza cae en su lugar y rebota: el momento en que eUML se agrega.', w: 'El loop completo dura 3 s; en reposo se ve como la 161.', d: () => flat(squares('k') + `<g class="drop">${ci()}</g>`) },
+    { id: '171', n: 'La e viaja', m: 'Cada casilla se vuelve círculo por turnos: cualquier pieza puede extenderse.', w: 'En movimiento constante, distrae en la barra.', d: () => flat([[3, 3], [27, 3], [27, 27], [3, 27]].map(([x, y], i) =>
+      sqAnim(x, y, 'o', '4.8s', `${-4.8 + i * 1.2}s`, '0;0.08;0.25;0.33;1', '5;9;9;5;5')).join('')) },
+    { id: '172', n: 'Parpadea', m: 'La 163 con un parpadeo simple cada 4 s, como el nodo que piensa.', w: 'Lo animado vive solo en la pieza de IA; el resto queda quieto.', d: () => flat(squares() + ci('k') + eyes('blink')) },
+    { id: '173', n: 'Paquete', m: 'Un paquete sale del primer cuadro y viaja por los huecos hasta la e.', w: 'El recorrido es corto; a menos de 32 px casi no se ve.', d: () => flat(squares() + ci()
+      + `<path d="M21.5 12H24V36H26.5" fill="none" stroke="var(--ink)" stroke-width="1" stroke-dasharray="0.1 2.2" stroke-linecap="round"/>`
+      + `<circle r="2.3" fill="var(--ink)"><animateMotion dur="2.4s" repeatCount="indefinite" path="M12 12H24V36H36" keyPoints="0;1;1" keyTimes="0;0.7;1" calcMode="linear"/><animate attributeName="opacity" dur="2.4s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;0.68;0.72;1"/></circle>`) },
+    { id: '174', n: 'De cuadro a círculo', m: 'La cuarta casilla empieza cuadrada y se redondea: UML se vuelve eUML.', w: 'Necesita verse en movimiento para contar la idea.', d: () => flat(squares() + sqAnim(27, 27, 'k', '3.6s', '0s', '0;0.2;0.45;0.75;1', '5;5;9;9;5')) },
+    { id: '175', n: 'Onda', m: 'El círculo emite una onda: la pieza está viva, responde.', w: 'La onda sale del cuadro de 48; hay que dejarle margen.', d: () => flat(squares() + `<circle class="o ring" cx="36" cy="36" r="9.5" stroke-width="${SW * 0.6}"/>` + ci('k')) },
+  ] },
+  { title: 'Isométricas', note: 'con el kit de las láminas', items: [
+    { id: '176', n: 'Bloques', m: 'Tres bloques y un cilindro sobre la bandeja: las mismas piezas que las láminas.', w: 'Más detalle; pide trazo proporcional para aguantar a 16 px.', d: () => { const k = iso(); const s = k.box(0, 0, 48, 48, 3) + k.box(3, 3, 18, 18, 8, 3) + k.box(27, 3, 18, 18, 8, 3) + k.box(3, 27, 18, 18, 8, 3) + k.cyl(36, 36, 9, 8, 3); return { vb: k.vb(), inner: s }; } },
+    { id: '177', n: 'Teclado', m: 'Cuatro teclas; la redonda se presiona sola: la que agrega eUML es la que se usa.', w: 'Las teclas planas se leen menos como piezas de diagrama.', d: () => { const k = iso(); const s = k.box(0, 0, 48, 48, 4) + k.box(4, 4, 17, 17, 4, 4) + k.box(27, 4, 17, 17, 4, 4) + k.box(4, 27, 17, 17, 4, 4) + `<g class="press">${k.cyl(35.5, 35.5, 8.5, 4, 4)}</g>`; return { vb: k.vb(), inner: s }; } },
+    { id: '178', n: 'Flota', m: 'El cilindro flota sobre su casilla con su sombra: la pieza nueva todavía se está colocando.', w: 'Se lee mejor en grande; en la barra la sombra se pierde.', d: () => { const k = iso(); const s = k.box(0, 0, 48, 48, 3) + k.box(3, 3, 18, 18, 8, 3) + k.box(27, 3, 18, 18, 8, 3) + k.box(3, 27, 18, 18, 8, 3)
+      + (() => { const b = k.P(36, 36, 3); return `<ellipse class="sh hshadow" cx="${b[0]}" cy="${b[1]}" rx="${9 * 1.2247}" ry="${9 * 0.7071}"/>`; })() + `<g class="hover">${k.cyl(36, 36, 9, 8, 8)}</g>`; return { vb: k.vb(), inner: s }; } },
+    { id: '179', n: 'La torre', m: 'Sin bandeja y con el cilindro más alto: la pieza de IA sobresale del resto.', w: 'Rompe el cuadrado; deja aire arriba en la barra.', d: () => { const k = iso(); const s = k.box(3, 3, 18, 18, 9) + k.box(27, 3, 18, 18, 9) + k.box(3, 27, 18, 18, 9) + k.cyl(36, 36, 9, 17); return { vb: k.vb(), inner: s }; } },
+  ] },
+  { title: 'Con nombre', note: 'lockup para el sitio y documentos', items: [
+    { id: '180', n: 'Retícula y nombre', wide: true, lock: true, m: 'La 162 junto al nombre con e gris y UML en tinta, como el resto del sitio.', w: 'Repite la e; con la 161 o la 163 el lockup queda más limpio.', d: () => {
+      const icon = squares() + ci('k') + eGlyph(36, 36, 4.6);
+      return { vb: '0 0 168 48', inner: icon + `<text x="60" y="37" font-family="IBM Plex Sans Condensed, Arial Narrow, sans-serif" font-weight="700" font-size="38" fill="var(--ink)"><tspan fill="var(--ink-3)">e</tspan>UML</text>` };
+    } },
+  ] },
+];
+
+const svg = (v, size, extra = '') => {
+  const { vb, inner } = v.d();
+  const w = v.lock ? size * 3.5 : size;
+  return `<svg class="lg ${extra}" viewBox="${vb}" width="${w}" height="${size}" role="img" aria-label="Ficha ${v.id}">${inner}</svg>`;
+};
+document.getElementById('rounds').innerHTML = ROUNDS.map((r) => `
+  <section><h2>${r.title}<small>${r.note}</small></h2><div class="grid">${r.items.map((v) => `
+    <article class="card${v.wide ? ' wide' : ''}">
+      <div class="stage">${svg(v, 128, v.lock ? 'lock' : '')}</div>
+      <div class="sizes">${svg(v, 48)}${svg(v, 24)}${svg(v, 16)}<span class="inv">${svg(v, 24)}${svg(v, 16)}</span></div>
+      <div class="meta"><b><span>${v.id}</span>${v.n}</b><p>${v.m}</p><p><em>En contra:</em> ${v.w}</p></div>
+    </article>`).join('')}</div></section>`).join('');
+
+document.getElementById('theme').addEventListener('click', () => {
+  const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  r.dataset.theme = dark ? 'light' : 'dark';
+});
+</script>

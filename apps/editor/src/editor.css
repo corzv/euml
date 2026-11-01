@@ -21,6 +21,7 @@ body { background: var(--paper); color: var(--ink); font: 400 13px/1.4 var(--san
 .canvas[data-tool="select"] [data-edge], .canvas[data-tool="select"] [data-zone] { cursor: pointer; }
 .canvas[data-tool="connect"] [data-node] { cursor: crosshair; }
 .canvas [data-zone] rect.z { pointer-events: all; }
+.canvas .marquee { fill: color-mix(in srgb, var(--ink) 5%, transparent); stroke: var(--ink-2); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
 .canvas .draft { fill: var(--soft); stroke: var(--ink); stroke-dasharray: 5 4; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 
 /* Islas */
@@ -38,12 +39,13 @@ body { background: var(--paper); color: var(--ink); font: 400 13px/1.4 var(--san
 .tb { top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 4px; z-index: 2; }
 .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; flex: none; }
 .ed-hint { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); font-size: 11.5px; color: var(--ink-3); white-space: nowrap; pointer-events: none; margin: 0; }
-.tl { top: 12px; left: 12px; width: 300px; padding: 4px; display: flex; align-items: center; gap: 4px; z-index: 2; }
-.brand { display: flex; align-items: center; gap: 0; font: 700 17px var(--cond); color: var(--ink); text-decoration: none; padding: 0 4px; }
-.brand img { display: block; margin-right: 4px; }
-.brand span { color: var(--ink-3); }
+.tl { top: 12px; left: 12px; padding: 4px; display: flex; align-items: center; gap: 4px; z-index: 2; }
 .docname { font: 600 13px var(--sans); color: var(--ink); background: transparent; border: 0; padding: 6px 8px; border-radius: 6px; flex: 1; min-width: 0; width: auto; user-select: text; }
 .docname:hover, .docname:focus { background: var(--f1); outline: none; }
+.mname { display: grid; gap: 2px; padding: 4px 0 2px; }
+.mname small { margin: 0 8px; font: 500 10.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.mname .docname { box-shadow: inset 0 0 0 1px var(--line); }
+.mname .docname:focus { box-shadow: inset 0 0 0 1px var(--ink); }
 .tr { position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; z-index: 2; }
 .tr .isl, .bl .isl, .br .isl { position: static; }
 .tr .isl { padding: 1px; }
@@ -52,7 +54,31 @@ body { background: var(--paper); color: var(--ink); font: 400 13px/1.4 var(--san
 .pbtn.ghost { background: var(--sheet); color: var(--ink); border: 1px solid var(--line); }
 
 /* Biblioteca y propiedades */
-.lib { top: 64px; left: 12px; bottom: 64px; width: 300px; display: flex; flex-direction: column; z-index: 1; }
+/* Biblioteca (Library.tsx): el contorno es un SVG que sube a la derecha de la isla del menú; las pestañas van en esa parte. */
+.lib { position: absolute; top: 12px; left: 12px; bottom: 64px; width: 300px; display: flex; flex-direction: column; z-index: 1; pointer-events: none; }
+.lib-bg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; filter: drop-shadow(0 1px 1px var(--soft)) drop-shadow(0 8px 24px var(--soft)); }
+.lib-bg path { fill: var(--sheet); stroke: var(--line); stroke-width: 1; }
+.lib-tabs { position: relative; display: flex; align-items: center; gap: 2px; margin-left: var(--tabs-left, 0px); height: var(--tabs-h, 44px); padding: 0 6px; pointer-events: auto; }
+/* La pestaña elegida se marca suave, con el fondo del hover, para que "Todo" no parezca siempre activa. */
+.lib-tabs .ib[aria-pressed="true"] { background: var(--f1); color: var(--ink); }
+.lib-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 8px; pointer-events: auto; }
+.lib-body > .lib-top { margin: 10px 10px 0; }
+.lib-view { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--f1); flex: none; }
+.lib-view button { display: grid; place-items: center; width: 30px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); cursor: pointer; }
+.lib-view button[aria-pressed="true"] { background: var(--sheet); color: var(--ink); box-shadow: 0 1px 3px var(--soft); }
+.lib-view .uic { width: 16px; height: 16px; }
+.lib-grid.list { grid-template-columns: minmax(0, 1fr); }
+.lrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 8px; border: 0; border-radius: 6px; background: none; color: var(--ink); text-align: left; cursor: default; font: 400 12.5px var(--sans); }
+.lrow:hover { background: var(--f1); }
+.lrow > svg { width: 28px; height: 28px; flex: none; }
+.lrow span { display: grid; min-width: 0; }
+.lrow small { font: 400 10.5px var(--mono); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Pieza fija con doble clic: fondo marcado y candado en la esquina. */
+.li, .lrow, .lib-conns .prow { position: relative; }
+.li[aria-pressed="true"], .lrow[aria-pressed="true"] { background: var(--f2); }
+.li-lock { position: absolute; top: 4px; right: 4px; width: 12px !important; height: 12px !important; color: var(--ink-2); }
+.lib-conns { grid-column: 1 / -1; display: grid; gap: 1px; }
+.lib-csub { margin: 6px 8px 2px; font: 500 11px var(--sans); color: var(--ink-2); }
 .props { top: 64px; right: 12px; width: 300px; max-height: calc(100% - 140px); display: flex; flex-direction: column; z-index: 2; }
 .ph { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 4px 14px; font-weight: 600; font-size: 13.5px; }
 .ph .ib { width: 30px; height: 30px; }
@@ -63,7 +89,7 @@ body { background: var(--paper); color: var(--ink); font: 400 13px/1.4 var(--san
 .segc button:disabled { opacity: .4; cursor: default; }
 .segc button { flex: 1 1 auto; padding-inline: 6px; border: 0; background: none; border-radius: 6px; padding: 5px 0; font: 500 12px var(--sans); color: var(--ink-2); cursor: pointer; }
 .segc button[aria-pressed="true"] { background: var(--sheet); color: var(--ink); box-shadow: 0 1px 3px var(--soft); }
-.li { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; border-radius: 8px; padding: 7px 1px 6px; cursor: grab; color: var(--ink); font: 400 10px var(--sans); min-width: 0; }
+.li { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; border-radius: 8px; padding: 7px 1px 6px; cursor: default; color: var(--ink); font: 400 10px var(--sans); min-width: 0; }
 .li svg { width: 32px; height: 32px; }
 .li span { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; line-height: 1.2; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
 .li:hover { background: var(--f1); }
@@ -230,3 +256,76 @@ body { background: var(--paper); color: var(--ink); font: 400 13px/1.4 var(--san
 .sbtn:disabled { opacity: .45; cursor: default; background: var(--sheet); }
 .sbtn .uic.up { transform: rotate(180deg); }
 .hint.ord { margin: 0 0 0 auto; align-self: center; }
+
+/* Tooltips propios (tooltip.ts): mismos colores que el botón sólido. */
+.tip { position: fixed; z-index: 1000; pointer-events: none; max-width: 260px; padding: 5px 9px; border-radius: 6px; background: var(--ink); color: var(--sheet); font: 500 12px/1.35 var(--sans); box-shadow: 0 6px 18px var(--soft); }
+.tip[hidden] { display: none; }
+
+/* Selectores con ficha que se desliza (slide.ts). El botón elegido queda transparente y la ficha lleva su fondo. */
+.slides { position: relative; }
+.slides > button { position: relative; z-index: 1; }
+.slides > button[aria-pressed="true"] { background: transparent !important; box-shadow: none !important; }
+.slide-ind { position: absolute; left: 0; top: 0; border-radius: 6px; background: var(--sheet); box-shadow: 0 1px 3px var(--soft); pointer-events: none; z-index: 0; }
+.slides-on > .slide-ind { transition: transform .32s cubic-bezier(.3, .7, .2, 1), width .32s cubic-bezier(.3, .7, .2, 1), opacity .2s; }
+.lib-tabs > .slide-ind { border-radius: 8px; background: var(--f1); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .slides-on > .slide-ind { transition: none; } }
+
+/* Menú de clic derecho (ContextMenu.tsx). */
+.ctx { min-width: 240px; max-width: 280px; }
+.ctx-head { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 10px; align-items: center; padding: 6px 8px 4px; }
+.ctx-head > svg { width: 24px; height: 24px; grid-row: span 2; }
+.ctx-head b { font: 600 12.5px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctx-head small { font: 400 10.5px var(--mono); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctx-fields { display: grid; gap: 6px; padding: 4px 8px 6px; }
+.ctx-fields input { height: 30px !important; font-size: 12.5px !important; }
+.lay-front, .lay-forward { transform: rotate(180deg); }
+
+/* Renombrar en el lienzo (doble clic). */
+.ed .canvas .rename, .ed .canvas .rename:hover, .ed .canvas .rename:focus { width: auto; height: auto; padding: 0 2px; border: 0; background: transparent; box-shadow: none; }
+.canvas .rename { position: absolute; z-index: 3; transform: translate(-50%, -50%); margin: 0; padding: 0 2px; border: 0; border-radius: 2px; background: transparent; text-align: center; line-height: 1.2; field-sizing: content; min-width: 2ch; outline: none; resize: none; caret-color: var(--ink); user-select: text; -webkit-user-select: text; }
+.canvas .rename.left { transform: translate(-2px, -50%); text-align: left; }
+.canvas .rename.top { transform: translate(-50%, 0); }
+.canvas .rename::selection { background: color-mix(in srgb, var(--ink) 18%, transparent); }
+
+/* Vista al arrastrar desde la biblioteca: la pieza dibujada como en el lienzo, sin fondo ni recuadro. */
+.lib-ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .85; }
+.lib-ghost > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* Asas de los dobleces del conector elegido (Canvas.tsx). */
+.canvas .bends circle { cursor: move; }
+.canvas .bend { fill: var(--sheet); stroke: var(--ink); }
+.canvas .bend-mid { fill: var(--ink-3); stroke: var(--sheet); opacity: .8; }
+.canvas .bend-mid:hover { opacity: 1; fill: var(--ink); }
+
+/* Atributos y operaciones como lista (Members.tsx). */
+.mlist { gap: 2px; }
+.mhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.mhead > span { font: 500 11.5px var(--sans); color: var(--ink-2); }
+.mtext { border: 0; background: none; padding: 2px 6px; border-radius: 5px; font: 500 11px var(--sans); color: var(--ink-3); cursor: pointer; }
+.mtext:hover { background: var(--f1); color: var(--ink); }
+.mtext[aria-pressed="true"] { background: var(--f2); color: var(--ink); }
+.mrow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto minmax(0, .8fr) 26px; align-items: center; gap: 2px; padding: 1px 0; border-radius: 6px; }
+/* Operación en dos renglones: arriba el nombre, abajo (parámetros) : tipo, para que quepan sin apretarse. */
+.mrow.op { grid-template-columns: 22px auto minmax(0, 1fr) auto auto minmax(0, .7fr) 26px; row-gap: 0; }
+.mrow.op .mvis { grid-area: 1 / 1; }
+.mrow.op .mname { grid-area: 1 / 2 / 2 / 7; }
+.mrow.op .mbtn { grid-area: 1 / 7; }
+.mrow.op .po { grid-area: 2 / 2; padding-left: 4px; }
+.mrow.op .mparams { grid-area: 2 / 3; }
+.mrow.op .pc { grid-area: 2 / 4; }
+.mrow.op .pk { grid-area: 2 / 5; }
+.mrow.op .mtype { grid-area: 2 / 6; }
+.mrow:focus-within, .mrow:hover { background: var(--f1); }
+.mvis { width: 22px; height: 24px; border: 0; border-radius: 5px; background: none; font: 600 13px var(--mono); color: var(--ink); cursor: pointer; }
+.mvis:hover { background: var(--f2); }
+.mrow input { min-width: 0; width: 100%; height: 24px; border: 0; padding: 0 4px; border-radius: 4px; background: transparent; color: var(--ink); font: 400 12.5px var(--mono); outline: none; user-select: text; -webkit-user-select: text; }
+.mrow input::placeholder { color: var(--ink-3); }
+.mrow input:focus { background: var(--sheet); box-shadow: inset 0 0 0 1px var(--line); }
+.mrow input.und { text-decoration: underline; }
+.mrow input.abs { font-style: italic; }
+.mpunct { font: 400 12.5px var(--mono); color: var(--ink-3); }
+.mrow .mbtn { width: 26px; height: 24px; }
+.mrow .mbtn .uic { width: 14px; height: 14px; }
+.madd { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin-top: 2px; border: 0; background: none; padding: 4px 6px; border-radius: 6px; font: 500 12px var(--sans); color: var(--ink-2); cursor: pointer; }
+.madd:hover { background: var(--f1); color: var(--ink); }
+.madd .uic { width: 14px; height: 14px; }

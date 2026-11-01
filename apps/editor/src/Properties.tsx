@@ -10,6 +10,8 @@ import { Ic } from './icons';
 import { ElementGlyph, ZoneGlyph } from './Library';
 import { useEditor } from './store';
 import { PresentationPicker, Section, Select, Switch, type Option } from './ui';
+import { MemberList } from './Members';
+import { canonicalPresentation, presentationsFor, presentationsForAll } from './presentations';
 
 function Field({ label, value, onChange, placeholder, mono }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; mono?: boolean }) {
   return (
@@ -61,7 +63,7 @@ const EdgeGlyph = ({ type, w = 36, h = 12 }: { type: ConnectorType; w?: number; 
 );
 
 /** Tipos de conector con su trazo, agrupados en eUML y UML, como en el menú de la barra. */
-const CONNECTOR_OPTIONS: Option<ConnectorType>[] = CONNECTORS.map((t) => ({
+export const CONNECTOR_OPTIONS: Option<ConnectorType>[] = CONNECTORS.map((t) => ({
   value: t.type, label: t.name, group: t.uml ? 'UML' : 'eUML', glyph: <EdgeGlyph type={t.type} />,
 }));
 type Canvas = 'free' | 'sequence';
@@ -74,12 +76,13 @@ const CANVAS_HINT: Record<Canvas, string> = {
   sequence: 'Los participantes van en una fila con su línea de vida y los conectores son mensajes de arriba hacia abajo.',
 };
 
-const ZONE_OPTIONS: Option<ZoneKind>[] = ZONE_KINDS.map((k) => ({ value: k, label: ZONES[k], glyph: <ZoneGlyph kind={k} w={36} h={14} /> }));
+export const ZONE_OPTIONS: Option<ZoneKind>[] = ZONE_KINDS.map((k) => ({ value: k, label: ZONES[k], glyph: <ZoneGlyph kind={k} w={36} h={14} /> }));
 
 export function Properties() {
   const [tab, setTab] = useState<'props' | 'els'>('props');
   const doc = useEditor((s) => s.doc);
   const selection = useEditor((s) => s.selection);
+  const group = useEditor((s) => s.group);
   const legend = useEditor((s) => s.panels.legend);
   const { change, select, removeSelected, duplicate, set, panels } = useEditor.getState();
   const edit = (fn: Parameters<typeof change>[0]) => change(fn, false);
@@ -113,6 +116,50 @@ export function Properties() {
         {!zs.length && !ns.length && <p className="stats">El lienzo está vacío. Arrastra un elemento desde la biblioteca.</p>}
       </div>
     );
+  } else if (group) {
+    // Varias piezas elegidas con el recuadro: cuántas son y la opción de borrarlas juntas.
+    const n = group.nodes.length + group.zones.length + group.edges.length;
+    const parts = [[group.nodes.length, 'nodo', 'nodos'], [group.zones.length, 'zona', 'zonas'], [group.edges.length, 'conector', 'conectores']] as const;
+    body = (
+      <>
+        <Head glyph={<ElementGlyph stereotype="package" />} title={`${n} piezas elegidas`} sub={parts.filter(([k]) => k).map(([k, one, many]) => `${k} ${k === 1 ? one : many}`).join(', ')} />
+        {(() => {
+          // Presentación y trazo de todo lo elegido: si todos coinciden se marca la opción; si no, ninguna.
+          const st = useEditor.getState();
+          const nodes = group.nodes.filter((id) => elements[id] && elements[id]!.stereotype !== 'note' && presentationsFor(elements[id]!.stereotype).length > 1);
+          const choices = presentationsForAll(nodes.map((id) => elements[id]!.stereotype));
+          const own = nodes.map((id) => view.nodes[id]?.presentation);
+          const same = own.every((p) => p === own[0]);
+          const inherited = view.presentation ?? 'icon';
+          const routesOf = group.edges.map((id) => view.edges[id]?.route ?? 'auto');
+          const route = routesOf.every((r) => r === routesOf[0]) ? routesOf[0] : null;
+          return (
+            <>
+              {nodes.length > 0 && (
+                <Section title="Presentación">
+                  <Switch checked={own.every((p) => !p)} onChange={(follow) => st.setPresentationMany(nodes, follow ? undefined : (same && own[0]) || inherited)}>Igual que el diagrama</Switch>
+                  <PresentationPicker value={(same && own[0]) || inherited} muted={!same || !own[0]} options={choices} onChange={(p) => st.setPresentationMany(nodes, p)} />
+                  <p className="hint">{same ? `Se aplica a los ${nodes.length} nodos elegidos.` : 'Los nodos elegidos tienen presentaciones distintas; elige una para todos.'}</p>
+                </Section>
+              )}
+              {group.edges.length > 0 && view.kind !== 'sequence' && (
+                <Section title="Trazo">
+                  <div className="segc" role="group" aria-label="Trazo">
+                    <button type="button" aria-pressed={route === 'auto'} onClick={() => st.setRouteMany(group.edges, 'auto')}>Automático</button>
+                    <button type="button" aria-pressed={route === 'direct'} onClick={() => st.setRouteMany(group.edges, 'direct')}>Directo</button>
+                  </div>
+                  <p className="hint">{route ? `Se aplica a los ${group.edges.length} conectores elegidos.` : 'Hay conectores de los dos trazos; elige uno para todos.'}</p>
+                </Section>
+              )}
+            </>
+          );
+        })()}
+        <Section>
+          <p className="hint">Arrastra cualquiera de ellas para moverlas juntas. Mayúsculas y clic suma o quita una pieza.</p>
+          {actions(undefined, false)}
+        </Section>
+      </>
+    );
   } else if (!selection) {
     const mode = view.presentation ?? 'icon';
     body = (
@@ -143,10 +190,12 @@ export function Properties() {
     const own = view.nodes[id]?.presentation;
     const inherited = view.presentation ?? 'icon';
     const setOwn = (p: Presentation | undefined) => change((_, v) => { const n = v.nodes[id]; if (n) n.presentation = p; });
-    const appearance = def?.shape !== 'note' && (
+    // Solo las presentaciones que se ven distinto en este elemento; si hay una sola, no hay nada que elegir.
+    const choices = presentationsFor(el.stereotype);
+    const appearance = def?.shape !== 'note' && choices.length > 1 && (
       <Section title="Presentación">
-        <Switch checked={!own} onChange={(follow) => setOwn(follow ? undefined : inherited)}>Igual que el diagrama</Switch>
-        <PresentationPicker value={own ?? inherited} muted={!own} onChange={setOwn} />
+        <Switch checked={!own} onChange={(follow) => setOwn(follow ? undefined : canonicalPresentation(el.stereotype, inherited))}>Igual que el diagrama</Switch>
+        <PresentationPicker value={canonicalPresentation(el.stereotype, own ?? inherited)} muted={!own} options={choices} onChange={setOwn} />
         <p className="hint">{own ? PRESENTATION_HINT[own] : `Sigue al diagrama: ${PRESENTATION_NAMES[inherited].toLowerCase()}. Elige otra para cambiar solo este nodo.`}</p>
       </Section>
     );
@@ -174,11 +223,30 @@ export function Properties() {
         {appearance}
         {(def.compartments ?? []).length > 0 && (
           <Section title="Compartimentos">
-            {(def.compartments ?? []).map((k) => (
-              <Lines key={k} label={COMPARTMENT_NAMES[k]} value={el[k] ?? []} placeholder={PLACEHOLDER[k]}
-                onChange={(v) => edit((d) => { d.model.elements[id]![k] = v; })} />
-            ))}
-            <p className="hint">Uno por renglón. Se ven en las presentaciones UML.</p>
+            {(def.compartments ?? []).map((k) => {
+              const text = () => <Lines label="" value={el[k] ?? []} placeholder={PLACEHOLDER[k]} onChange={(v) => edit((d) => { d.model.elements[id]![k] = v; })} />;
+              if (k !== 'attributes' && k !== 'operations') return <Lines key={k} label={COMPARTMENT_NAMES[k]} value={el[k] ?? []} placeholder={PLACEHOLDER[k]} onChange={(v) => edit((d) => { d.model.elements[id]![k] = v; })} />;
+              return (
+                <MemberList key={k} label={COMPARTMENT_NAMES[k]} value={el[k] ?? []} operation={k === 'operations'} Text={text}
+                  onChange={(v) => edit((d) => { d.model.elements[id]![k] = v; })}
+                  toAssociation={(m, index) => {
+                    // El tipo nombra otra clase del diagrama: el atributo pasa a ser el extremo de una asociación dirigida.
+                    const typeName = m.type.replace(/[.*]$/, '').trim();
+                    const target = Object.entries(elements).find(([tid, e]) => tid !== id && e.name.trim() === typeName && symbolOf(e.stereotype)?.shape === 'classifier');
+                    if (!typeName || !target) return null;
+                    const many = /[(.*)]$/.exec(m.type)?.[1];
+                    return () => change((d) => {
+                      const list = d.model.elements[id]!.attributes ?? [];
+                      list.splice(index, 1);
+                      d.model.elements[id]!.attributes = list.length ? list : undefined;
+                      let n = Object.keys(d.model.connectors).length + 1;
+                      while (`c${n}` in d.model.connectors) n++;
+                      d.model.connectors[`c${n}`] = { type: 'navigation', from: id, to: target[0], toEnd: `${m.vis}${m.name}${many ? ` [${many}]` : ''}` };
+                    });
+                  }} />
+              );
+            })}
+            <p className="hint">Clic en el símbolo cambia la visibilidad (+ público, - privado, # protegido, ~ paquete). Enter agrega otro renglón.</p>
           </Section>
         )}
         <Section title="Notación">
@@ -233,6 +301,15 @@ export function Properties() {
           {def?.description && <p className="hint">{def.description}</p>}
           <Field label="Etiqueta" value={c.label ?? ''} placeholder={def?.keyword ?? 'en minúsculas'} onChange={(v) => edit((d) => { d.model.connectors[id]!.label = v || undefined; })} />
         </Section>
+        {view.kind !== 'sequence' && (
+          <Section title="Trazo">
+            <div className="segc" role="group" aria-label="Trazo">
+              <button type="button" aria-pressed={view.edges[id]?.route !== 'direct'} onClick={() => useEditor.getState().setRoute(id, 'auto')}>Automático</button>
+              <button type="button" aria-pressed={view.edges[id]?.route === 'direct'} onClick={() => useEditor.getState().setRoute(id, 'direct')}>Directo</button>
+            </div>
+            <p className="hint">{view.edges[id]?.route === 'direct' ? 'Línea recta hacia el elemento, sin importar dónde esté.' : 'Tramos horizontales y verticales que buscan su camino.'} Arrastra la línea para doblarla; doble clic en un doblez lo quita.</p>
+          </Section>
+        )}
         {view.kind === 'sequence' && (() => {
           // Orden de los mensajes: el mismo que usa el lienzo (order, y si falta, el de creación).
           const list = Object.entries(connectors).map(([k, x], i) => ({ k, x, i }))
@@ -265,8 +342,8 @@ export function Properties() {
         {actions(
           <>
             <button className="sbtn" type="button" onClick={() => change((d) => { const k = d.model.connectors[id]!; [k.from, k.to, k.fromEnd, k.toEnd] = [k.to, k.from, k.toEnd, k.fromEnd]; })}><Ic k="swap" />Invertir</button>
-            {Object.values(doc.views).some((v) => v.edges[id]) && (
-              <button className="sbtn" type="button" onClick={() => change((d) => { for (const v of Object.values(d.views)) delete v.edges[id]; })}><Ic k="connect" />Ruta automática</button>
+            {(view.edges[id]?.waypoints?.length || view.edges[id]?.label) && (
+              <button className="sbtn" type="button" onClick={() => useEditor.getState().clearBends(id)}><Ic k="connect" />Quitar dobleces</button>
             )}
           </>,
           false,

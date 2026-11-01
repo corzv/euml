@@ -1,34 +1,76 @@
 // De dónde sale el diagrama al abrir el editor, en este orden:
-// 1. `#d=...`: documento comprimido en la URL (links compartidos).
-// 2. `?patron=p-01`: un patrón publicado, que se descarga de la web (euml.dev/patrones/p-01.json).
+// 0. `?d=<id>`: un diagrama del hub (proyectos y sueltos guardados en este navegador, hub/workspace.ts).
+// 1. `#d=...`: documento comprimido en la URL (links compartidos). Se guarda como diagrama suelto.
+// Sin nada de esto en la URL se abre el hub en lugar del editor (main.tsx).
+// 2. `?pattern=p-01` (antes `?patron=`): un patrón publicado, que se descarga de la web (euml.dev/patterns/p-01.json).
+//    `?demo=acme`: la demo de la landing (el Asistente Acme, el mismo diagrama de ejemplo); no pisa lo guardado.
 // 3. Lo último que se editó en este navegador.
 // 4. El diagrama de ejemplo, que se puede borrar sin confirmación.
 import { decodeDocument, parseDocument, type EumlDocument } from '@euml/core';
 import exampleJson from './example.euml.json';
+import { loadDoc, useWorkspace } from './hub/workspace';
+
+/** El diagrama del hub que está abierto; el editor guarda ahí. Sin valor (la demo), no se guarda. */
+export let currentId: string | null = new URLSearchParams(location.search).get('d');
+/** URL del editor para un diagrama del hub, y del hub mismo. */
+export const editorHref = (id: string) => `${location.pathname}?d=${id}`;
+// Con ?s=inicio el hub se abre aunque todavía no haya nada guardado.
+export const hubHref = () => `${location.pathname}?s=inicio`;
+/**
+ * ¿Abre el editor o el hub? El editor, si la URL trae un diagrama (?d=, un patrón, la demo o un link compartido) o si
+ * todavía no hay nada guardado: quien llega por primera vez (el botón de la landing) empieza dibujando, no en un hub vacío.
+ */
+export const opensEditor = () => {
+  const p = new URLSearchParams(location.search);
+  if (p.has('d') || p.has('demo') || p.has('pattern') || p.has('patron') || new URLSearchParams(location.hash.slice(1)).has('d')) return true;
+  if (p.has('p') || p.has('s')) return false;
+  const ws = useWorkspace.getState();
+  return !ws.projects.length && !ws.diagrams.some((d) => !d.deletedAt);
+};
+/** Guarda un documento que llegó de fuera (patrón o link) como diagrama suelto y lo vuelve el abierto. */
+function adopt(doc: EumlDocument) {
+  const meta = useWorkspace.getState().createDiagram({ title: doc.title, doc });
+  currentId = meta.id;
+  return doc;
+}
 
 export type Origin = 'example' | 'pattern' | 'own';
 
-const STORAGE_KEY = 'euml.editor.doc';
 export const SITE_URL = import.meta.env.VITE_SITE_URL ?? 'https://euml.dev';
 // En desarrollo, mismo origen y proxy de Vite (vite.config.ts).
-const PATTERNS_URL = import.meta.env.DEV ? '/patrones' : `${SITE_URL}/patrones`;
+const PATTERNS_URL = import.meta.env.DEV ? '/patterns' : `${SITE_URL}/patterns`;
 
 export const example = () => parseDocument(exampleJson);
+/** Demo de la landing (`?demo=acme`): se explora y edita, pero nada se guarda en este navegador. */
+export const isDemo = new URLSearchParams(location.search).get('demo') === 'acme';
 
 export async function loadInitial(): Promise<{ doc: EumlDocument; origin: Origin; note?: string }> {
+  if (currentId) {
+    const doc = loadDoc(currentId);
+    if (doc) { useWorkspace.getState().opened(currentId); return { doc, origin: 'own' }; }
+    currentId = null;
+    return { ...fallback(), note: 'Ese diagrama ya no está en este navegador.' };
+  }
   const hash = new URLSearchParams(location.hash.slice(1)).get('d');
   if (hash) {
     try {
-      return { doc: await decodeDocument(hash), origin: 'own', note: 'Abriste una copia de un diagrama compartido.' };
+      return { doc: adopt(await decodeDocument(hash)), origin: 'own', note: 'Abriste una copia de un diagrama compartido; quedó en tus diagramas sueltos.' };
     } catch {
       return { ...fallback(), note: 'El link del diagrama está incompleto o dañado.' };
     }
   }
 
-  const patternId = new URLSearchParams(location.search).get('patron');
+  // La demo abre el ejemplo; se puede explorar y editar, y no reemplaza lo que la persona tenía guardado.
+  if (isDemo) {
+    return { doc: example(), origin: 'example', note: 'Demo: el Asistente Acme. Explóralo y edítalo; los cambios de la demo no se guardan.' };
+  }
+
+  // `?pattern=` es el nombre vigente; `?patron=` se acepta para que los enlaces anteriores sigan funcionando.
+  const params = new URLSearchParams(location.search);
+  const patternId = params.get('pattern') ?? params.get('patron');
   if (patternId) {
     const doc = await fetchPattern(patternId);
-    if (doc) return { doc, origin: 'pattern', note: `Patrón ${patternId.toUpperCase()} abierto. Tus cambios se guardan en este navegador.` };
+    if (doc) return { doc: adopt(doc), origin: 'own', note: `Patrón ${patternId.toUpperCase()} abierto como diagrama suelto. Tus cambios se guardan en este navegador.` };
     return { ...fallback(), note: `No se encontró el patrón ${patternId}.` };
   }
 
@@ -36,8 +78,7 @@ export async function loadInitial(): Promise<{ doc: EumlDocument; origin: Origin
 }
 
 function fallback(): { doc: EumlDocument; origin: Origin } {
-  const saved = readSaved();
-  return saved ? { doc: saved, origin: 'own' } : { doc: example(), origin: 'example' };
+  return { doc: example(), origin: 'example' };
 }
 
 async function fetchPattern(id: string): Promise<EumlDocument | null> {
@@ -50,19 +91,13 @@ async function fetchPattern(id: string): Promise<EumlDocument | null> {
   }
 }
 
-function readSaved(): EumlDocument | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? parseDocument(JSON.parse(raw)) : null;
-  } catch {
-    return null;
-  }
-}
-
+/** Guarda en el diagrama abierto del hub. Sin uno (primera vez, sobre el ejemplo), el primer cambio lo crea como suelto. */
 export function save(doc: EumlDocument) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(doc));
-  } catch {
-    // Sin almacenamiento (modo privado o lleno): el diagrama sigue en memoria.
+  if (isDemo) return;
+  if (!currentId) {
+    adopt(doc);
+    history.replaceState(null, '', editorHref(currentId!));
+    return;
   }
+  useWorkspace.getState().saveDoc(currentId, doc);
 }
