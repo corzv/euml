@@ -1,4 +1,4 @@
-// Estilos del diagrama, del kit (showcase/index.html). Todo va bajo svg.euml, con variables
+// Estilos del diagrama. Todo va bajo svg.euml, con variables
 // --euml-* y animaciones euml-*, para no chocar con los estilos de la página que lo use.
 export const DIAGRAM_CSS = `
 /* Valores por defecto con :where (especificidad cero): cualquier sitio los reemplaza con
@@ -94,7 +94,7 @@ svg.euml{font-family:var(--euml-sans)}
 .euml.nost .st{display:none}
 .euml.dim [data-node],.euml.dim [data-edge],.euml.dim [data-label],.euml.dim [data-edge-loop]{opacity:.14;transition:opacity .3s}
 .euml.dim .on{opacity:1}
-/* gestos por símbolo (doc/decisiones.md, sección 9), solo con la opción de movimiento */
+/* gestos por símbolo, solo con la opción de movimiento */
 .euml.gestures [class*="m-"]{transform-box:fill-box;transform-origin:center}
 .euml.gestures .m-bob{animation:euml-bob 1.4s ease-in-out infinite}
 .euml.gestures .m-l1,.euml.gestures .m-l2,.euml.gestures .m-l3{stroke-dasharray:34;animation:euml-draw 1.8s ease-out infinite}

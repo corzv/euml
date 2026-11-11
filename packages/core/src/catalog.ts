@@ -1,5 +1,4 @@
-// Catálogo del perfil eUML 0.3: cada símbolo es un estereotipo que extiende una metaclase de UML.
-// Fuente: doc/decisiones.md secciones 4 a 6.
+// Catálogo del perfil eUML 0.3: cada símbolo es un estereotipo que extiende una metaclase de UML.
 
 export type Metaclass =
   | 'Actor' | 'Node' | 'Artifact' | 'Component' | 'Package' | 'Interface' | 'Constraint'
@@ -20,7 +19,7 @@ export const KIND_NAMES: Record<Kind, string> = {
 
 /**
  * Tipos de diagrama. Sirven solo para filtrar la biblioteca: el lienzo acepta cualquier elemento en cualquier diagrama.
- * Los que todavía no tienen elementos propios llegan con las fases de doc/decisiones.md, sección 18.
+ * Los que todavía no tienen elementos propios llegarán en versiones siguientes.
  */
 export const DIAGRAM_TYPES = ['architecture', 'deployment', 'component', 'usecase', 'ai', 'class', 'sequence', 'activity', 'state', 'robustness'] as const;
 export type DiagramType = (typeof DIAGRAM_TYPES)[number];

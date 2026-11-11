@@ -1,5 +1,5 @@
-// Hub de diagramas (doc/decisiones.md, sección 25). Todas las páginas siguen el mismo esquema (la propuesta E de
-// showcase/hub-proyecto.html): cabecera con rótulo, título condensado y datos en mono; una barra con lo que falta y el
+// Hub de diagramas. Todas las páginas siguen el mismo esquema:
+// cabecera con rótulo, título condensado y datos en mono; una barra con lo que falta y el
 // modo (tarjetas o lista); pestañas cuando hay vistas; y el contenido, con selección múltiple y barra flotante.
 // Arriba la ruta, la búsqueda (Ctrl K), Nuevo y la cuenta; a la izquierda el espacio y los proyectos con su huella.
 // Todo vive en este navegador (workspace.ts) hasta que haya cuentas.

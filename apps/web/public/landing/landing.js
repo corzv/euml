@@ -1,4 +1,4 @@
-// Landing de eUML. Viene del prototipo aprobado en showcase/hero.html (oct 2026).
+// Landing de eUML.
 const NS = 'http://www.w3.org/2000/svg';
 const STEP = 24;
 const el = (tag, attrs, parent) => {
@@ -391,7 +391,7 @@ function herramienta2() {
 
 // 05 Planes: tres clases. Arriba de cada una su escena: un plano propio, un equipo alrededor del plano, la empresa con su servidor.
 const PLANS3 = [
-  // Planes definidos el 31 oct 2026 (doc/decisiones.md, sección 23). Sin opción anual.
+  // Planes. Sin opción anual.
   { n: 'Gratis', tag: '', price: '$0', per: 'para siempre', own: ['+ editor: completo', '+ descripciones: en cada pieza', '+ guardar: .euml en tu equipo', '+ nube: 3 diagramas', '+ exportar: solo .euml', '+ MCP: con tus diagramas en la nube'], inh: [], op: ['+ empezar()', 'btn ghost'] },
   { n: 'Pro Personal', tag: '{recomendado}', price: '$8', per: 'USD al mes', own: ['+ nube: ilimitada', '+ exportar: PNG, SVG, PDF', '+ documentación: MD, HTML, PDF', '+ MCP: sin límite'], inh: ['^ todo lo de Gratis'], op: ['+ suscribirse()', 'btn'], rec: true },
   { n: 'Team', tag: '', price: '$12', per: 'USD por usuario al mes', own: ['+ usuarios: desde 2', '+ compartir: diagramas', '+ edición: en tiempo real', '+ comentarios: en el diagrama', '+ documentación: publicada y viva'], inh: ['^ todo lo de Pro Personal'], op: ['+ crearEquipo()', 'btn ghost'] },

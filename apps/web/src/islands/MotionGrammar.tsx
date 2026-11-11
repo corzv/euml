@@ -1,4 +1,4 @@
-// Gramática de movimiento (doc/decisiones.md, sección 9): el gesto de cada símbolo y el paquete de cada conector.
+// Gramática de movimiento: el gesto de cada símbolo y el paquete de cada conector.
 import { useEffect, useState } from 'react';
 import { CONNECTORS, SYMBOLS } from '@euml/core';
 import { EdgePath, Icon, Packets, useClock } from '@euml/react';

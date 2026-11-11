@@ -1,5 +1,5 @@
 // Geometría del diagrama: caja de cada nodo, enrutado ortogonal de conectores y límites del lienzo.
-// El enrutado sigue al prototipo (showcase/index.html): cada conector sale por el lado que mira
+// Enrutado: cada conector sale por el lado que mira
 // al otro nodo; los que comparten lado se reparten en puertos, y los que salen de un mismo nodo
 // con el mismo tipo se agrupan en un tronco con un punto de unión.
 import { memberDisplay, symbolOf, type Connector, type ConnectorType, type Element, type EumlDocument, type Presentation, type View } from '@euml/core';
@@ -45,7 +45,7 @@ export function textLines(el: Element, mode: Presentation = 'icon'): { cls: stri
 }
 
 // Cajas UML: renglones de 16, 6 de margen arriba y abajo de cada compartimento y 10 a los lados,
-// las mismas proporciones que showcase/uml-catalogo.html. El ancho sale del texto más largo.
+// las proporciones del catálogo UML. El ancho sale del texto más largo.
 const BOX = { line: 16, pad: 6, side: 10, minW: 120, empty: 10, base: 12, glyph: 24, minH: 52 };
 const CHAR = { cnm: 7.4, ckw: 6.1, cmb: 6.3, cht: 6.4 };
 /** Profundidad de la caja 3D de un nodo y alto de la pestaña de un paquete. */

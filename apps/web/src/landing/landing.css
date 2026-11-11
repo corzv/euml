@@ -1,10 +1,9 @@
-/* Landing de eUML. Viene del prototipo aprobado en showcase/hero.html (oct 2026). */
+/* Landing de eUML. */
 /* Variables propias de la landing (los tokens de color vienen de @euml/tokens): tono de las cotas del nombre y reposo del diagrama. */
 :root{--fc-dim:var(--ink-2);--rest:.34}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fc-dim:var(--ink-3);--rest:.3}}
 :root[data-theme="dark"]{--fc-dim:var(--ink-3);--rest:.3}
 
- --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--cond:"IBM Plex Sans Condensed","IBM Plex Sans","Arial Narrow",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;color-scheme:light;--fc-dim:var(--ink-2);--rest:.34}
 svg.euml{--euml-paper:var(--paper);--euml-sheet:var(--sheet);--euml-ink:var(--ink);--euml-ink-2:var(--ink-2);--euml-ink-3:var(--ink-3);--euml-f1:var(--f1);--euml-f2:var(--f2);--euml-f3:var(--f3);--euml-zone:var(--zone);--euml-line:var(--line);--euml-shadow:var(--shadow);--euml-soft:var(--soft);--euml-grid:var(--grid);--euml-sans:var(--sans);--euml-cond:var(--cond);--euml-mono:var(--mono)}
 /* Valores por defecto con :where (especificidad cero): cualquier sitio los reemplaza con
    svg.euml { --euml-ink: ...; }. Tema claro, oscuro según el sistema, o fijo con data-theme. */
@@ -96,7 +95,7 @@ svg.euml{font-family:var(--euml-sans)}
 .euml.nost .st{display:none}
 .euml.dim [data-node],.euml.dim [data-edge],.euml.dim [data-label],.euml.dim [data-edge-loop]{opacity:.14;transition:opacity .3s}
 .euml.dim .on{opacity:1}
-/* gestos por símbolo (doc/decisiones.md, sección 9), solo con la opción de movimiento */
+/* gestos por símbolo, solo con la opción de movimiento */
 .euml.gestures [class*="m-"]{transform-box:fill-box;transform-origin:center}
 .euml.gestures .m-bob{animation:euml-bob 1.4s ease-in-out infinite}
 .euml.gestures .m-l1,.euml.gestures .m-l2,.euml.gestures .m-l3{stroke-dasharray:34;animation:euml-draw 1.8s ease-out infinite}

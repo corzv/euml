@@ -1,4 +1,4 @@
-// Editor eUML con interfaz estilo Excalidraw: islas flotantes sobre el lienzo (doc/decisiones.md, sección 7).
+// Editor eUML con interfaz estilo Excalidraw: islas flotantes sobre el lienzo.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CONNECTORS, encodeDocument, parseDocument, toNotation, ZONE_KINDS, ZONES, emptyDocument } from '@euml/core';
 import { bounds, exportSvg } from '@euml/svg';
@@ -182,7 +182,7 @@ export function App() {
   }, [picked]);
   const zoomBy = (f: number) => { const el = box.current!; zoomAt(ed().camera, f, el.clientWidth / 2, el.clientHeight / 2); };
 
-  // Teclado (doc/decisiones.md, sección 7).
+  // Teclado.
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input, textarea, select') || confirm) return;

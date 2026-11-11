@@ -1,4 +1,4 @@
-// Movimiento opcional (doc/decisiones.md, sección 9): paquetes que recorren los conectores.
+// Movimiento opcional: paquetes que recorren los conectores.
 // Cada tipo de conector tiene su paquete; sale del trazo, sin color ni brillos.
 import { mainView, type ConnectorType, type EumlDocument, type View } from '@euml/core';
 import { routes, type Point } from './geometry';

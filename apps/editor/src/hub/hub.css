@@ -1,4 +1,4 @@
-/* Hub de diagramas (Hub.tsx), con el sistema de la propuesta E (showcase/hub-proyecto.html) en todas las páginas:
+/* Hub de diagramas (Hub.tsx), el mismo sistema en todas las páginas:
    tinta de 1.5 px en lo que separa zonas y en las piezas, esquinas casi rectas (4 px), sombra plana desplazada solo en
    lo elegido y en lo que flota, rótulos en mono, títulos condensados. Márgenes de 8 en 8; el contenido a 24 px. */
 .hub {
