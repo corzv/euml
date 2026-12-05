@@ -1,0 +1,351 @@
+// Diálogos de la cuenta y avisos de la nube, comunes al hub y al editor:
+// entrar o crear cuenta, nueva contraseña, planes, crear equipo, aceptar una invitación y el aviso flotante.
+// <CloudLayer /> los monta una vez y escucha lo que piden el almacén (eventos euml:cloud) y la URL
+// (?invite=, ?upgrade=, ?billing=).
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { cloudEnabled, supabase } from './client';
+import { messageOf } from './errors';
+import { api, lastSignIn, PLAN_NAMES, ROLE_NAMES, useSession, type Role } from './session';
+import { useWorkspace, type CloudNotice } from '../hub/workspace';
+import './cloud.css';
+
+// ---------------------------------------------------------------- cómo se piden desde cualquier parte
+
+type Open = { dialog: 'auth'; email?: string; note?: string } | { dialog: 'upgrade'; reason?: 'limit' | 'export' | 'docs' } | { dialog: 'team' };
+const OPEN = 'euml:open';
+const ask = (o: Open) => dispatchEvent(new CustomEvent<Open>(OPEN, { detail: o }));
+export const openAuth = (note?: string) => ask({ dialog: 'auth', note });
+export const openUpgrade = (reason?: 'limit' | 'export' | 'docs') => ask({ dialog: 'upgrade', reason });
+export const openTeam = () => ask({ dialog: 'team' });
+export const toast = (text: string) => dispatchEvent(new CustomEvent('euml:toast', { detail: text }));
+
+// Lo que se quería hacer antes de iniciar sesión (pagar Pro, crear equipo, aceptar invitación) se retoma al volver.
+type Intent = { kind: 'pro' } | { kind: 'team' } | { kind: 'invite'; token: string };
+const INTENT = 'euml.intent';
+const remember = (i: Intent) => { try { sessionStorage.setItem(INTENT, JSON.stringify(i)); } catch { /* nada */ } };
+const recall = (): Intent | null => { try { const v = sessionStorage.getItem(INTENT); sessionStorage.removeItem(INTENT); return v ? JSON.parse(v) : null; } catch { return null; } };
+
+/** Abre Checkout de Stripe para el plan. Sin sesión, primero pide entrar. */
+export async function startCheckout(plan: 'pro' | 'team', workspaceId?: string, seats?: number) {
+  const s = useSession.getState();
+  if (!s.user) { remember({ kind: plan }); openAuth(plan === 'pro' ? 'Entra para activar Pro Personal.' : 'Entra para crear tu equipo.'); return; }
+  const ws = workspaceId ?? s.workspaces.find((w) => w.kind === 'personal')?.id;
+  const { url } = await api<{ url: string }>('/billing/checkout', { workspaceId: ws, plan, seats });
+  location.href = url;
+}
+export async function openPortal(workspaceId: string) {
+  const { url } = await api<{ url: string }>('/billing/portal', { workspaceId });
+  location.href = url;
+}
+
+const dropParam = (...names: string[]) => {
+  const u = new URL(location.href);
+  for (const n of names) u.searchParams.delete(n);
+  history.replaceState(null, '', u);
+};
+
+// ---------------------------------------------------------------- piezas
+
+function Dialog({ onClose, children, wide, label }: { onClose: () => void; children: ReactNode; wide?: boolean; label: string }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  }, [onClose]);
+  return (
+    <div className="cdlg-back" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={wide ? 'cdlg wide' : 'cdlg'} role="dialog" aria-modal="true" aria-label={label}>
+        <button type="button" className="x" aria-label="Cerrar" onClick={onClose}>×</button>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const GitHubMark = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" /></svg>
+);
+const GoogleMark = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.39a4.6 4.6 0 0 1-2 3.02v2.5h3.23c1.9-1.75 2.98-4.32 2.98-7.33ZM12 22c2.7 0 4.96-.9 6.62-2.43l-3.23-2.5c-.9.6-2.04.96-3.39.96-2.6 0-4.81-1.76-5.6-4.12H3.07v2.58A10 10 0 0 0 12 22Zm-5.6-8.09a6 6 0 0 1 0-3.82V7.51H3.07a10 10 0 0 0 0 8.98l3.33-2.58ZM12 5.96c1.47 0 2.79.5 3.83 1.5l2.86-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.93 5.51l3.33 2.58C7.19 7.72 9.4 5.96 12 5.96Z" /></svg>
+);
+
+// ---------------------------------------------------------------- entrar o crear cuenta
+
+function AuthDialog({ onClose, email: initial = '', note }: { onClose: () => void; email?: string; note?: string }) {
+  const s = useSession();
+  const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in');
+  const [email, setEmail] = useState(initial), [password, setPassword] = useState(''), [name, setName] = useState('');
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [ok, setOk] = useState('');
+  const last = lastSignIn();
+  const lastTag = <span className="clast">Último uso</span>;
+  useEffect(() => { if (s.user) onClose(); }, [s.user, onClose]);
+
+  const run = (fn: () => Promise<unknown>) => async (e?: FormEvent) => {
+    e?.preventDefault();
+    setBusy(true); setErr(''); setOk('');
+    try { await fn(); } catch (x) { setErr(messageOf(x)); } finally { setBusy(false); }
+  };
+  const submit = run(async () => {
+    if (mode === 'reset') { await s.resetPassword(email); setOk('Te enviamos un enlace para crear una contraseña nueva.'); return; }
+    if (mode === 'in') { await s.signInEmail(email, password); return; }
+    if (password.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.');
+    const r = await s.signUpEmail(email, password, name);
+    if (r === 'confirm-email') setOk('Revisa tu correo: te enviamos un enlace para confirmar la cuenta.');
+  });
+
+  return (
+    <Dialog onClose={onClose} label="Iniciar sesión">
+      <span className="kick">Tu cuenta de eUML</span>
+      <h2>{mode === 'up' ? 'Crea tu cuenta' : mode === 'reset' ? 'Recupera tu contraseña' : 'Entra a eUML'}</h2>
+      <p>{note ?? 'Guarda tus diagramas en la nube y ábrelos desde cualquier computadora.'}</p>
+      {mode !== 'reset' && (
+        <>
+          <div className="crow">
+            <button type="button" className="cbtn ghost cfull" disabled={busy} onClick={run(() => s.signInWith('github'))}><GitHubMark />Continuar con GitHub{last === 'github' && lastTag}</button>
+            <button type="button" className="cbtn ghost cfull" disabled={busy} onClick={run(() => s.signInWith('google'))}><GoogleMark />Continuar con Google{last === 'google' && lastTag}</button>
+          </div>
+          <div className="csep">o con tu correo</div>
+          <div className="ctabs" role="group" aria-label="Entrar o crear cuenta">
+            <button type="button" aria-pressed={mode === 'in'} onClick={() => setMode('in')}>Entrar</button>
+            <button type="button" aria-pressed={mode === 'up'} onClick={() => setMode('up')}>Crear cuenta</button>
+          </div>
+        </>
+      )}
+      <form className="cfield" style={{ gap: 10 }} onSubmit={submit}>
+        {mode === 'up' && <label className="cfield"><span>Nombre</span><input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Cómo te llamas" /></label>}
+        <label className="cfield"><span>Correo</span><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" /></label>
+        {mode !== 'reset' && <label className="cfield"><span>Contraseña</span><input type="password" required minLength={mode === 'up' ? 8 : undefined} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === 'up' ? 'Al menos 8 caracteres' : ''} /></label>}
+        {err && <div className="cmsg err" role="alert">{err}</div>}
+        {ok && <div className="cmsg ok" role="status">{ok}</div>}
+        <button type="submit" className="cbtn cfull" disabled={busy}>{busy ? 'Un momento…' : mode === 'up' ? 'Crear cuenta' : mode === 'reset' ? 'Enviar enlace' : 'Entrar'}{last === 'email' && mode === 'in' && lastTag}</button>
+      </form>
+      <div className="crow" style={{ justifyContent: 'space-between' }}>
+        {mode === 'reset'
+          ? <button type="button" className="clink" onClick={() => setMode('in')}>Volver a entrar</button>
+          : <button type="button" className="clink" onClick={() => setMode('reset')}>¿Olvidaste tu contraseña?</button>}
+        <small style={{ color: 'var(--ink-3)' }}>Sin cuenta también puedes dibujar.</small>
+      </div>
+    </Dialog>
+  );
+}
+
+function NewPasswordDialog() {
+  const s = useSession();
+  const [password, setPassword] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const save = async (e: FormEvent) => {
+    e.preventDefault(); setBusy(true); setErr('');
+    try { await s.updatePassword(password); toast('Listo, tu contraseña cambió.'); } catch (x) { setErr(messageOf(x)); } finally { setBusy(false); }
+  };
+  return (
+    <Dialog onClose={() => useSession.setState({ recovery: false })} label="Contraseña nueva">
+      <span className="kick">Recuperar acceso</span>
+      <h2>Elige una contraseña nueva</h2>
+      <form className="cfield" style={{ gap: 10 }} onSubmit={save}>
+        <label className="cfield"><span>Contraseña nueva</span><input type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+        {err && <div className="cmsg err" role="alert">{err}</div>}
+        <button type="submit" className="cbtn cfull" disabled={busy}>Guardar contraseña</button>
+      </form>
+    </Dialog>
+  );
+}
+
+// ---------------------------------------------------------------- planes
+
+const REASONS = {
+  limit: 'El plan Gratis guarda hasta 3 diagramas en la nube. Tus archivos .euml no tienen límite.',
+  export: 'Exportar como PNG, SVG o PDF es de Pro Personal y Team. En Gratis exportas el archivo .euml.',
+  docs: 'La documentación generada es de Pro Personal y Team.',
+};
+
+function UpgradeDialog({ onClose, reason }: { onClose: () => void; reason?: keyof typeof REASONS }) {
+  const s = useSession();
+  const cur = s.current();
+  const [busy, setBusy] = useState(''), [err, setErr] = useState('');
+  const go = (plan: 'pro' | 'team') => async () => {
+    if (plan === 'team') { onClose(); openTeam(); return; }
+    setBusy(plan); setErr('');
+    try { await startCheckout('pro'); } catch (x) { setErr(messageOf(x)); setBusy(''); }
+  };
+  const personalPaid = s.workspaces.find((w) => w.kind === 'personal')?.plan === 'pro';
+  return (
+    <Dialog onClose={onClose} wide label="Planes">
+      <span className="kick">{cur ? `Plan actual: ${PLAN_NAMES[cur.plan]}` : 'Sin cuenta'}</span>
+      <h2>Más espacio para tus planos</h2>
+      <p>{reason ? REASONS[reason] : 'Cada plan hereda todo lo del anterior. Pagas mes a mes y cancelas cuando quieras.'}</p>
+      <div className="cplans">
+        <div className="cplan"><small>«plan»</small><b>Gratis</b><span className="price">$0</span>
+          <ul><li>Editor completo</li><li>3 diagramas en la nube</li><li>Exportar .euml</li></ul></div>
+        <div className="cplan rec"><small>«plan»</small><b>Pro Personal</b><span className="price">$8<em>USD al mes</em></span>
+          <ul><li>Diagramas ilimitados</li><li>PNG, SVG y PDF</li><li>Documentación generada</li></ul>
+          <button type="button" className="cbtn cfull" disabled={!!busy || personalPaid} onClick={go('pro')}>{personalPaid ? 'Ya lo tienes' : busy === 'pro' ? 'Abriendo pago…' : 'Elegir Pro'}</button></div>
+        <div className="cplan"><small>«plan»</small><b>Team</b><span className="price">$12<em>USD por persona</em></span>
+          <ul><li>Todo lo de Pro</li><li>Espacios compartidos</li><li>Invitaciones y roles</li></ul>
+          <button type="button" className="cbtn ghost cfull" disabled={!!busy} onClick={go('team')}>Crear un equipo</button></div>
+      </div>
+      {err && <div className="cmsg err" role="alert">{err}</div>}
+      <small style={{ color: 'var(--ink-3)' }}>Precios en dólares estadounidenses. El cobro lo procesa Stripe.</small>
+    </Dialog>
+  );
+}
+
+function TeamDialog({ onClose }: { onClose: () => void }) {
+  const s = useSession();
+  const [name, setName] = useState(''), [seats, setSeats] = useState(2), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const create = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!s.user) { remember({ kind: 'team' }); onClose(); openAuth('Entra para crear tu equipo.'); return; }
+    setBusy(true); setErr('');
+    try {
+      const id = await s.createTeam(name);
+      await startCheckout('team', id, seats);
+    } catch (x) { setErr(messageOf(x)); setBusy(false); }
+  };
+  return (
+    <Dialog onClose={onClose} label="Crear un equipo">
+      <span className="kick">Plan Team</span>
+      <h2>Crea un equipo</h2>
+      <p>Un espacio compartido con sus propios proyectos. Pagas por persona, desde 2, y cambias los asientos cuando quieras.</p>
+      <form className="cfield" style={{ gap: 10 }} onSubmit={create}>
+        <label className="cfield"><span>Nombre del equipo</span><input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="Plataforma Acme" /></label>
+        <label className="cfield"><span>Personas (asientos)</span><input type="number" min={2} max={500} value={seats} onChange={(e) => setSeats(Math.max(2, Number(e.target.value) || 2))} /></label>
+        <div className="cmsg ok">{seats} × $12 USD = <b>${seats * 12} USD al mes</b></div>
+        {err && <div className="cmsg err" role="alert">{err}</div>}
+        <button type="submit" className="cbtn cfull" disabled={busy || !name.trim()}>{busy ? 'Abriendo pago…' : 'Crear equipo y continuar al pago'}</button>
+      </form>
+    </Dialog>
+  );
+}
+
+// ---------------------------------------------------------------- invitación
+
+function InviteDialog({ token, onClose }: { token: string; onClose: () => void }) {
+  const s = useSession();
+  const [info, setInfo] = useState<{ workspace_name: string; invited_by_name: string | null; email: string; role: Role; expired: boolean } | null | 'missing'>(null);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  useEffect(() => {
+    void supabase!.rpc('invitation_preview', { invite_token: token }).then(({ data }) => setInfo((data as never[])?.[0] ?? 'missing'));
+  }, [token]);
+  const accept = async () => {
+    setBusy(true); setErr('');
+    try {
+      const { data, error } = await supabase!.rpc('accept_invitation', { invite_token: token });
+      if (error) throw error;
+      await s.reload();
+      await s.switchTo(data as string);
+      toast(`Ya eres parte de ${typeof info === 'object' && info ? info.workspace_name : 'el equipo'}.`);
+      onClose();
+    } catch (x) { setErr(messageOf(x)); setBusy(false); }
+  };
+  const close = () => { dropParam('invite'); onClose(); };
+  return (
+    <Dialog onClose={close} label="Invitación">
+      <span className="kick">Invitación a un equipo</span>
+      {info === null ? <p>Buscando la invitación…</p>
+        : info === 'missing' ? <><h2>Esa invitación no existe</h2><p>Revisa el enlace o pide uno nuevo a quien te invitó.</p></>
+        : info.expired ? <><h2>La invitación ya no es válida</h2><p>Se usó o venció. Pide una nueva a {info.invited_by_name ?? 'quien te invitó'}.</p></>
+        : (
+          <>
+            <h2>{info.workspace_name}</h2>
+            <p>{info.invited_by_name ?? 'Alguien'} te invitó como <b>{ROLE_NAMES[info.role].toLowerCase()}</b>. La invitación es para <b>{info.email}</b>.</p>
+            {err && <div className="cmsg err" role="alert">{err}</div>}
+            {s.user
+              ? <button type="button" className="cbtn cfull" disabled={busy} onClick={accept}>{busy ? 'Entrando…' : 'Aceptar y entrar al equipo'}</button>
+              : <button type="button" className="cbtn cfull" onClick={() => { remember({ kind: 'invite', token }); openAuth(`Entra o crea tu cuenta con ${info.email} para unirte.`); }}>Entrar para aceptar</button>}
+          </>
+        )}
+    </Dialog>
+  );
+}
+
+// ---------------------------------------------------------------- anfitrión
+
+export function CloudLayer() {
+  const s = useSession();
+  const [open, setOpen] = useState<Open | null>(null);
+  const [note, setNote] = useState<{ text: string; action?: [string, () => void] } | null>(null);
+  const [invite, setInvite] = useState<string | null>(() => new URLSearchParams(location.search).get('invite'));
+
+  useEffect(() => {
+    const onOpen = (e: Event) => setOpen((e as CustomEvent<Open>).detail);
+    const onToast = (e: Event) => setNote({ text: (e as CustomEvent<string>).detail });
+    const onCloud = (e: Event) => {
+      const n = (e as CustomEvent<CloudNotice>).detail;
+      if (n.kind === 'limit') setOpen({ dialog: 'upgrade', reason: 'limit' });
+      else if (n.kind === 'readonly') setNote({ text: 'Tienes acceso de lectura en este espacio: no puedes cambiar nada.' });
+      else setNote({ text: `No se pudo guardar en la nube: ${n.message}` });
+    };
+    addEventListener(OPEN, onOpen); addEventListener('euml:toast', onToast); addEventListener('euml:cloud', onCloud);
+    return () => { removeEventListener(OPEN, onOpen); removeEventListener('euml:toast', onToast); removeEventListener('euml:cloud', onCloud); };
+  }, []);
+
+  // Los avisos informativos se van solos; los que piden una decisión (tienen botón) esperan a que se cierren.
+  useEffect(() => { if (!note || note.action) return; const t = setTimeout(() => setNote(null), 6000); return () => clearTimeout(t); }, [note]);
+
+  // Lo que llega por la URL: la vuelta de Stripe y los enlaces de la página de precios.
+  useEffect(() => {
+    if (!s.ready || !cloudEnabled) return;
+    const q = new URLSearchParams(location.search);
+    const billing = q.get('billing'), upgrade = q.get('upgrade');
+    if (billing) {
+      dropParam('billing');
+      if (billing === 'success') {
+        setNote({ text: 'Pago recibido. Activando tu plan…' });
+        // El webhook de Stripe tarda unos segundos: se vuelve a leer hasta ver el plan nuevo.
+        let tries = 0;
+        const tick = async () => {
+          await s.reload().catch(() => {});
+          if (useSession.getState().current()?.plan !== 'free' || ++tries > 8) { setNote({ text: `Listo: tu plan es ${PLAN_NAMES[useSession.getState().current()?.plan ?? 'free']}.` }); return; }
+          setTimeout(tick, 2000);
+        };
+        void tick();
+      }
+    }
+    if (upgrade === 'pro' || upgrade === 'team') { dropParam('upgrade'); setOpen(upgrade === 'team' ? { dialog: 'team' } : { dialog: 'upgrade' }); }
+  }, [s.ready]);
+
+  // Al entrar con diagramas guardados sin cuenta en este navegador, se ofrece subirlos (una vez por sesión del navegador).
+  useEffect(() => {
+    const u = s.user, ws = s.current();
+    if (!u || !ws) return;
+    const n = useWorkspace.getState().localCount(), key = `euml.offered-upload.${u.id}`;
+    try { if (!n || sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { return; }
+    setNote({
+      text: `Tienes ${n} ${n === 1 ? 'diagrama guardado' : 'diagramas guardados'} en este navegador sin cuenta.`,
+      action: ['Subirlos a la nube', () => {
+        setNote({ text: 'Subiendo…' });
+        void useWorkspace.getState().uploadLocal()
+          .then((r) => setNote({ text: r.skipped ? `Subiste ${r.uploaded}; ${r.skipped} no ${r.skipped === 1 ? 'cupo' : 'cupieron'} en el plan Gratis (3 en la nube). Con Pro subes el resto.` : `Subiste ${r.uploaded} ${r.uploaded === 1 ? 'diagrama' : 'diagramas'} a ${ws.name}.` }))
+          .catch((x) => setNote({ text: messageOf(x) }));
+      }],
+    });
+  }, [s.user?.id, s.currentId]);
+
+  // Al entrar, se retoma lo que se había pedido antes.
+  useEffect(() => {
+    if (!s.user || !s.workspaces.length) return;
+    const i = recall();
+    if (!i) return;
+    if (i.kind === 'pro') void startCheckout('pro').catch((x) => setNote({ text: messageOf(x) }));
+    else if (i.kind === 'team') setOpen({ dialog: 'team' });
+    else setInvite(i.token);
+  }, [s.user?.id, s.workspaces.length]);
+
+  if (!cloudEnabled) return null;
+  const close = () => setOpen(null);
+  return (
+    <>
+      {open?.dialog === 'auth' && <AuthDialog onClose={close} email={open.email} note={open.note} />}
+      {open?.dialog === 'upgrade' && <UpgradeDialog onClose={close} reason={open.reason} />}
+      {open?.dialog === 'team' && <TeamDialog onClose={close} />}
+      {invite && !open && <InviteDialog token={invite} onClose={() => { dropParam('invite'); setInvite(null); }} />}
+      {s.recovery && <NewPasswordDialog />}
+      {note && (
+        <div className="ctoast" role="status">
+          <span>{note.text}</span>
+          {note.action && <button type="button" className="ctoast-b" onClick={note.action[1]}>{note.action[0]}</button>}
+          <button type="button" className={note.action ? 'ctoast-b ghost' : 'ctoast-b'} aria-label="Cerrar aviso" onClick={() => setNote(null)}>{note.action ? 'Ahora no' : 'Cerrar'}</button>
+        </div>
+      )}
+    </>
+  );
+}

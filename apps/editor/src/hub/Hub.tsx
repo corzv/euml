@@ -2,7 +2,7 @@
 // cabecera con rótulo, título condensado y datos en mono; una barra con lo que falta y el
 // modo (tarjetas o lista); pestañas cuando hay vistas; y el contenido, con selección múltiple y barra flotante.
 // Arriba la ruta, la búsqueda (Ctrl K), Nuevo y la cuenta; a la izquierda el espacio y los proyectos con su huella.
-// Todo vive en este navegador (workspace.ts) hasta que haya cuentas.
+// Sin sesión todo vive en este navegador; con sesión, en el espacio de la nube abierto (workspace.ts y cloud/).
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
 import { emptyDocument, parseDocument, type DiagramType } from '@euml/core';
 import { Diagram } from '@euml/react';
@@ -14,21 +14,27 @@ import { FRAMEWORKS, AI_VIEW, frameworkOf, type Framework, type ViewDef } from '
 import { avatarUri, useAccount } from './account';
 import { emptyDiagramScene, emptyProjectsScene, emptySlotScene, IsoArt, projectScene, trashScene } from './scenes';
 import { newTitleOf, TYPE_NAMES, TypeArt } from './types';
-import { diagramTypeOf, loadDoc, relatedDiagrams, sharedElements, useWorkspace, viewFor, type DiagramMeta, type Project } from './workspace';
+import { diagramTypeOf, flushSync, loadDoc, relatedDiagrams, sharedElements, useWorkspace, viewFor, type DiagramMeta, type Project } from './workspace';
+import { cloudEnabled } from '../cloud/client';
+import { CloudLayer, openAuth, openTeam, openUpgrade } from '../cloud/CloudUI';
+import { CloudSettings } from '../cloud/Settings';
+import { PLAN_NAMES, ROLE_NAMES, useSession } from '../cloud/session';
 import './hub.css';
 
 // ---------------------------------------------------------------- navegación y utilidades
 
 /** En un proyecto, sin vista son todas las pestañas. */
-type Route = { page: 'home' } | { page: 'project'; id: string; view?: string } | { page: 'loose' } | { page: 'trash' } | { page: 'config' };
+type Route = { page: 'home' } | { page: 'project'; id: string; view?: string } | { page: 'loose' } | { page: 'trash' } | { page: 'settings' };
+// Las rutas van en inglés (?s=home, loose, trash, settings). Los valores en español de antes siguen abriendo lo mismo.
+const LEGACY_S: Record<string, string> = { inicio: 'home', sueltos: 'loose', papelera: 'trash', config: 'settings' };
 const readRoute = (): Route => {
   const q = new URLSearchParams(location.search);
   if (q.get('p')) return { page: 'project', id: q.get('p')!, view: q.get('v') ?? undefined };
-  const s = q.get('s');
-  return s === 'sueltos' ? { page: 'loose' } : s === 'papelera' ? { page: 'trash' } : s === 'config' ? { page: 'config' } : { page: 'home' };
+  const raw = q.get('s') ?? '', s = LEGACY_S[raw] ?? raw;
+  return s === 'loose' ? { page: 'loose' } : s === 'trash' ? { page: 'trash' } : s === 'settings' ? { page: 'settings' } : { page: 'home' };
 };
 const hrefOf = (r: Route) =>
-  r.page === 'project' ? `?p=${r.id}${r.view ? `&v=${r.view}` : ''}` : r.page === 'loose' ? '?s=sueltos' : r.page === 'trash' ? '?s=papelera' : r.page === 'config' ? '?s=config' : '?s=inicio';
+  r.page === 'project' ? `?p=${r.id}${r.view ? `&v=${r.view}` : ''}` : r.page === 'loose' ? '?s=loose' : r.page === 'trash' ? '?s=trash' : r.page === 'settings' ? '?s=settings' : '?s=home';
 function useRoute() {
   const [route, setRoute] = useState(readRoute);
   useEffect(() => { const on = () => setRoute(readRoute()); addEventListener('popstate', on); return () => removeEventListener('popstate', on); }, []);
@@ -45,7 +51,8 @@ const ago = (t?: number) => {
   if (s < 86400 * 7) return `hace ${Math.round(s / 86400)} días`;
   return new Date(t).toLocaleDateString('es', { day: 'numeric', month: 'short' });
 };
-const open = (id: string) => { location.href = editorHref(id); };
+// Antes de ir al editor se sube lo pendiente (un diagrama recién creado debe existir en la nube al abrirlo).
+const open = (id: string) => { void flushSync().then(() => { location.href = editorHref(id); }); };
 const DRAG = 'application/x-euml-diagram';
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } } };
@@ -143,6 +150,7 @@ const confirmDelete = (p: Project) => {
 // ---------------------------------------------------------------- pantalla
 
 export function Hub() {
+  const session = useSession();
   const ws = useWorkspace();
   const [route, go] = useRoute();
   const [q, setQ] = useState('');
@@ -187,18 +195,18 @@ export function Hub() {
   const view = project && route.page === 'project' ? project.views.find((v) => v.key === route.view) : undefined;
   const crumbs: [string, Route | null][] = route.page === 'project' && project
     ? [[project.name, view ? { page: 'project', id: project.id } : null], ...(view ? [[view.name, null] as [string, null]] : [])]
-    : route.page === 'loose' ? [['Diagramas sueltos', null]] : route.page === 'trash' ? [['Papelera', null]] : route.page === 'config' ? [['Configuración', null]] : [];
+    : route.page === 'loose' ? [['Diagramas sueltos', null]] : route.page === 'trash' ? [['Papelera', null]] : route.page === 'settings' ? [['Configuración', null]] : [];
 
   return (
     <Ctx.Provider value={ctx}>
       <div className="hub">
         <header className="hbar">
-          <a className="hlogo" href="?s=inicio" onClick={(e) => { e.preventDefault(); go({ page: 'home' }); }} aria-label="eUML, inicio">
+          <a className="hlogo" href="?s=home" onClick={(e) => { e.preventDefault(); go({ page: 'home' }); }} aria-label="eUML, inicio">
             <svg className="hmark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="var(--ink)" /><g fill="none" stroke="var(--sheet)" strokeWidth="2.4" strokeLinejoin="round"><rect x="10" y="10" width="12" height="12" rx="3.4" /><rect x="26" y="10" width="12" height="12" rx="3.4" /><rect x="10" y="26" width="12" height="12" rx="3.4" /></g><circle cx="32" cy="32" r="6.4" fill="var(--sheet)" /></svg>
             <b><span>e</span>UML</b>
           </a>
           <nav className="crumbs" aria-label="Ruta">
-            <button type="button" onClick={() => go({ page: 'home' })}>Personal</button>
+            <button type="button" onClick={() => go({ page: 'home' })}>{session.current()?.name ?? 'Personal'}</button>
             {crumbs.map(([label, to], i) => (
               <span key={i}><i>/</i>{to ? <button type="button" onClick={() => go(to)}>{label}</button> : <b>{label}</b>}</span>
             ))}
@@ -259,7 +267,7 @@ export function Hub() {
               : <div className="epage"><Empty scene={emptySlotScene()} label="Hueco vacío" title="Ese proyecto ya no existe" text="Puede que se haya borrado. Sus diagramas están en la papelera." action={['Ir al inicio', () => go({ page: 'home' })]} /></div>)}
             {route.page === 'loose' && <LoosePage list={loose} newLoose={newLoose} />}
             {route.page === 'trash' && <TrashPage list={trash} />}
-            {route.page === 'config' && <ConfigPage />}
+            {route.page === 'settings' && <ConfigPage />}
           </main>
         </div>
 
@@ -276,6 +284,7 @@ export function Hub() {
           </div>
         )}
         {moving && <MoveDialog ids={moving} onClose={() => setMoving(null)} />}
+        <CloudLayer />
         {wizard && <NewProject onClose={() => setWizard(false)} onCreated={(p) => { setWizard(false); go({ page: 'project', id: p.id }); }} />}
       </div>
     </Ctx.Provider>
@@ -285,46 +294,64 @@ export function Hub() {
 // ---------------------------------------------------------------- cuenta y espacio de trabajo
 
 function AccountMenu({ go }: { go: (r: Route) => void }) {
-  const acc = useAccount();
+  const acc = useAccount(), session = useSession();
   const [openMenu, setOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeChoice>(readTheme());
   useEffect(() => applyTheme(theme), [theme]);
   const label = THEMES.find(([t]) => t === theme)![1];
+  const cur = session.current();
+  const where = !cloudEnabled ? 'Plan Gratis, guardado en este navegador'
+    : session.user ? `${session.user.email} · ${cur ? PLAN_NAMES[cur.plan] : 'Gratis'}` : 'Sin cuenta: guardado en este navegador';
   return (
     <div className="hwrap">
       <button type="button" className="havatar" aria-label="Cuenta" aria-expanded={openMenu} onClick={() => setOpen(!openMenu)}><img src={avatarUri(acc.seed)} alt="" /></button>
       {openMenu && (
         <div className="hfloat hmenu right acc" onMouseLeave={() => setOpen(false)}>
-          <div className="acchead"><span className="havatar big"><img src={avatarUri(acc.seed)} alt="" /></span><span><b>{acc.name || 'Tu cuenta'}</b><small>Plan Gratis, guardado en este navegador</small></span></div>
+          <div className="acchead"><span className="havatar big"><img src={avatarUri(acc.seed)} alt="" /></span><span><b>{acc.name || 'Tu cuenta'}</b><small>{where}</small></span></div>
           <hr />
-          <button type="button" onClick={() => { setOpen(false); go({ page: 'config' }); }}><Ic k="properties" /><span><b>Configuración</b></span></button>
+          <button type="button" onClick={() => { setOpen(false); go({ page: 'settings' }); }}><Ic k="properties" /><span><b>Configuración</b></span></button>
           <button type="button" onClick={() => setTheme(nextTheme(theme))}><Ic k={theme === 'hour' ? 'clock' : 'theme'} /><span><b>Tema</b><small>{label[0]!.toUpperCase() + label.slice(1)}</small></span></button>
+          {cloudEnabled && cur?.plan === 'free' && session.user && <button type="button" onClick={() => { setOpen(false); openUpgrade(); }}><Ic k="plus" /><span><b>Mejorar el plan</b><small>Diagramas ilimitados, PNG, SVG y PDF</small></span></button>}
           <button type="button" onClick={() => { location.href = SITE_URL; }}><Ic k="home" /><span><b>Ir al sitio de eUML</b></span></button>
           <hr />
-          <button type="button" disabled><Ic k="link" /><span><b>Iniciar sesión</b><small>Pronto: tus diagramas en la nube</small></span></button>
+          {!cloudEnabled
+            ? <button type="button" disabled><Ic k="link" /><span><b>Iniciar sesión</b><small>Pronto: tus diagramas en la nube</small></span></button>
+            : session.user
+              ? <button type="button" onClick={() => { setOpen(false); void session.signOut(); }}><Ic k="link" /><span><b>Cerrar sesión</b><small>Tus diagramas siguen en la nube</small></span></button>
+              : <button type="button" onClick={() => { setOpen(false); openAuth(); }}><Ic k="link" /><span><b>Iniciar sesión</b><small>Tus diagramas en la nube, en cualquier computadora</small></span></button>}
         </div>
       )}
     </div>
   );
 }
 
-/** Espacio de trabajo como en Teams: Personal ahora, los equipos del plan Team después. */
+/** Espacios: este navegador sin cuenta; con cuenta, Personal y los equipos, cada uno con su plan. */
 function SpaceSwitcher({ go }: { go: (r: Route) => void }) {
+  const session = useSession();
   const [openMenu, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const at = openMenu ? btn.current?.getBoundingClientRect() : undefined;
+  const cur = session.current();
+  const letter = (name: string) => name.trim()[0]?.toUpperCase() ?? 'P';
+  const sub = (w: { kind: string; plan: keyof typeof PLAN_NAMES; role: keyof typeof ROLE_NAMES }) => `${PLAN_NAMES[w.plan]}${w.kind === 'team' ? ` · ${ROLE_NAMES[w.role]}` : ''}`;
   return (
     <div className="hwrap space">
       <button ref={btn} type="button" className="hspace" aria-expanded={openMenu} onClick={() => setOpen(!openMenu)}>
-        <span className="sq">P</span><span><b>Personal</b><small>Plan Gratis</small></span><Ic k="chevron-down" />
+        <span className="sq">{letter(cur?.name ?? 'Personal')}</span><span><b>{cur?.name ?? 'Personal'}</b><small>{cur ? sub(cur) : session.user || !cloudEnabled ? 'Plan Gratis' : 'En este navegador'}</small></span><Ic k="chevron-down" />
       </button>
       {openMenu && (
         <div className="hfloat hmenu wide" style={at ? { left: at.left, top: at.bottom + 6, width: at.width } : undefined} onMouseLeave={() => setOpen(false)}>
           <h6 className="msec">Espacios</h6>
-          <button type="button" className="on" onClick={() => setOpen(false)}><span className="sq">P</span><span><b>Personal</b><small>Solo tú</small></span><Ic k="check" /></button>
-          <button type="button" disabled><span className="sq ghost"><Ic k="plus" /></span><span><b>Crear un equipo</b><small>Proyectos compartidos con el plan Team</small></span></button>
+          {session.user ? session.workspaces.map((w) => (
+            <button key={w.id} type="button" className={w.id === cur?.id ? 'on' : ''} onClick={() => { setOpen(false); void session.switchTo(w.id).then(() => go({ page: 'home' })); }}>
+              <span className="sq">{letter(w.name)}</span><span><b>{w.name}</b><small>{w.kind === 'personal' ? `Solo tú · ${PLAN_NAMES[w.plan]}` : sub(w)}</small></span>{w.id === cur?.id && <Ic k="check" />}
+            </button>
+          )) : <button type="button" className="on" onClick={() => setOpen(false)}><span className="sq">P</span><span><b>Personal</b><small>En este navegador</small></span><Ic k="check" /></button>}
+          {cloudEnabled
+            ? <button type="button" onClick={() => { setOpen(false); session.user ? openTeam() : openAuth('Entra para crear un equipo.'); }}><span className="sq ghost"><Ic k="plus" /></span><span><b>Crear un equipo</b><small>Proyectos compartidos con el plan Team</small></span></button>
+            : <button type="button" disabled><span className="sq ghost"><Ic k="plus" /></span><span><b>Crear un equipo</b><small>Proyectos compartidos con el plan Team</small></span></button>}
           <hr />
-          <button type="button" onClick={() => { setOpen(false); go({ page: 'config' }); }}><Ic k="properties" /><span><b>Configuración del espacio</b></span></button>
+          <button type="button" onClick={() => { setOpen(false); go({ page: 'settings' }); }}><Ic k="properties" /><span><b>Configuración del espacio</b></span></button>
         </div>
       )}
     </div>
@@ -761,7 +788,8 @@ function TrashPage({ list }: { list: DiagramMeta[] }) {
 }
 
 function ConfigPage() {
-  const acc = useAccount(), ws = useWorkspace();
+  const acc = useAccount(), ws = useWorkspace(), session = useSession();
+  const inCloud = !!session.user && !!session.current();
   const [theme, setTheme] = useState<ThemeChoice>(readTheme());
   useEffect(() => applyTheme(theme), [theme]);
   const [tips, setTips] = useState(() => store.get('euml.hub.suggest') !== 'off');
@@ -774,14 +802,15 @@ function ConfigPage() {
   };
   return (
     <div className="epage">
-      <PageHead kick="Cuenta y preferencias" title={<h1>Configuración</h1>} chips={['guardado en este navegador']} />
-      <InfoBar>Todo vive en este navegador hasta que haya inicio de sesión. Descarga un respaldo de vez en cuando.</InfoBar>
+      <PageHead kick="Cuenta y preferencias" title={<h1>Configuración</h1>} chips={[inCloud ? `en la nube · ${session.current()!.name}` : 'guardado en este navegador']} />
+      {!inCloud && <InfoBar>{cloudEnabled ? 'Sin cuenta, todo vive en este navegador. Inicia sesión para guardar en la nube, o descarga un respaldo de vez en cuando.' : 'Todo vive en este navegador hasta que haya inicio de sesión. Descarga un respaldo de vez en cuando.'}</InfoBar>}
       <div className="ebody cfgs">
         <section className="cfg">
           <h2>Cuenta</h2>
           <div className="cfgrow"><span className="havatar big"><img src={avatarUri(acc.seed)} alt="" /></span><span><b>Nombre</b><small>Así te saluda el inicio.</small></span><input className="hinput" value={acc.name} placeholder="Tu nombre" onChange={(e) => acc.set({ name: e.target.value })} aria-label="Nombre" /></div>
-          <div className="cfgrow"><span><b>Plan</b><small>Gratis. Pro Personal y Team llegan con el inicio de sesión.</small></span><a className="hbtn ghost" href={`${SITE_URL}/pricing`}>Ver planes</a></div>
+          {!cloudEnabled && <div className="cfgrow"><span><b>Plan</b><small>Gratis. Pro Personal y Team llegan con el inicio de sesión.</small></span><a className="hbtn ghost" href={`${SITE_URL}/pricing`}>Ver planes</a></div>}
         </section>
+        <CloudSettings />
         <section className="cfg">
           <h2>Preferencias</h2>
           <div className="cfgrow"><span><b>Tema</b><small>También se cambia desde la cuenta.</small></span>

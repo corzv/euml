@@ -8,14 +8,14 @@
 // 4. El diagrama de ejemplo, que se puede borrar sin confirmación.
 import { decodeDocument, parseDocument, type EumlDocument } from '@euml/core';
 import exampleJson from './example.euml.json';
-import { loadDoc, useWorkspace } from './hub/workspace';
+import { BlockedError, currentScope, loadDoc, useWorkspace } from './hub/workspace';
 
 /** El diagrama del hub que está abierto; el editor guarda ahí. Sin valor (la demo), no se guarda. */
 export let currentId: string | null = new URLSearchParams(location.search).get('d');
 /** URL del editor para un diagrama del hub, y del hub mismo. */
 export const editorHref = (id: string) => `${location.pathname}?d=${id}`;
-// Con ?s=inicio el hub se abre aunque todavía no haya nada guardado.
-export const hubHref = () => `${location.pathname}?s=inicio`;
+// Con ?s=home el hub se abre aunque todavía no haya nada guardado.
+export const hubHref = () => `${location.pathname}?s=home`;
 /**
  * ¿Abre el editor o el hub? El editor, si la URL trae un diagrama (?d=, un patrón, la demo o un link compartido) o si
  * todavía no hay nada guardado: quien llega por primera vez (el botón de la landing) empieza dibujando, no en un hub vacío.
@@ -29,8 +29,14 @@ export const opensEditor = () => {
 };
 /** Guarda un documento que llegó de fuera (patrón o link) como diagrama suelto y lo vuelve el abierto. */
 function adopt(doc: EumlDocument) {
-  const meta = useWorkspace.getState().createDiagram({ title: doc.title, doc });
-  currentId = meta.id;
+  try {
+    const meta = useWorkspace.getState().createDiagram({ title: doc.title, doc });
+    currentId = meta.id;
+  } catch (e) {
+    // Sin lugar en el plan (o sin permiso): se abre igual, pero sin guardar; el aviso ya salió.
+    if (!(e instanceof BlockedError)) throw e;
+    currentId = null;
+  }
   return doc;
 }
 
@@ -46,6 +52,8 @@ export const isDemo = new URLSearchParams(location.search).get('demo') === 'acme
 
 export async function loadInitial(): Promise<{ doc: EumlDocument; origin: Origin; note?: string }> {
   if (currentId) {
+    // En la nube, un diagrama que todavía no está en la caché de este navegador se trae antes de abrir.
+    if (!loadDoc(currentId) && currentScope().kind === 'cloud') await useWorkspace.getState().pull().catch(() => {});
     const doc = loadDoc(currentId);
     if (doc) { useWorkspace.getState().opened(currentId); return { doc, origin: 'own' }; }
     currentId = null;
@@ -92,11 +100,14 @@ async function fetchPattern(id: string): Promise<EumlDocument | null> {
 }
 
 /** Guarda en el diagrama abierto del hub. Sin uno (primera vez, sobre el ejemplo), el primer cambio lo crea como suelto. */
+// Si el plan no dejó crearlo, se sigue editando sin guardar y no se vuelve a intentar en cada cambio.
+let blocked = false;
 export function save(doc: EumlDocument) {
-  if (isDemo) return;
+  if (isDemo || blocked) return;
   if (!currentId) {
     adopt(doc);
-    history.replaceState(null, '', editorHref(currentId!));
+    if (!currentId) { blocked = true; return; }
+    history.replaceState(null, '', editorHref(currentId));
     return;
   }
   useWorkspace.getState().saveDoc(currentId, doc);

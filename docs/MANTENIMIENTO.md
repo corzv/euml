@@ -34,12 +34,53 @@ Node 22.22 o posterior (`.nvmrc`). Astro va fijo en 7.4.1 por esa versión de No
 
 ## Variables de entorno
 
-Cada app tiene su `.env.example`. El sitio y el editor se enlazan entre sí por URL, porque viven en dominios distintos:
+Cada app lee su `.env` (`apps/web/.env` y `apps/editor/.env`). Ningún `.env` se sube al repositorio, con ninguna variación de nombre:
+las variables que lleva cada uno están en esta tabla, y en producción se cargan en cada proyecto de Vercel.
+El sitio y el editor se enlazan entre sí por URL, porque viven en dominios distintos:
 
 | App | Variable | Local | Producción |
 |---|---|---|---|
 | web | `PUBLIC_EDITOR_URL` | `http://localhost:5173` | `https://app.euml.dev` |
 | editor | `VITE_SITE_URL` | `http://localhost:4321` | `https://euml.dev` |
+| editor | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | proyecto de Supabase | el mismo |
+| editor (servidor) | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | proyecto de Supabase | el mismo |
+| editor (servidor) | `STRIPE_SECRET_KEY` | `sk_test_…` | `sk_live_…` al cobrar de verdad |
+| editor (servidor) | `STRIPE_WEBHOOK_SECRET` | el de `stripe listen` | el de `stripe-setup.mjs --webhook` |
+| editor (servidor) | `APP_URL`, `ALLOWED_ORIGINS` | `http://localhost:5173` | `https://app.euml.dev`, `https://app.euml.dev,https://euml.dev` |
+
+Lo que lleva `VITE_` termina en el navegador: solo valores públicos. Las llaves de servicio y de Stripe van sin prefijo y solo
+las lee la función `/api`. Sin las variables de Supabase el editor funciona como antes, todo en el navegador y sin cuentas.
+
+## Cuentas, planes y cobro
+
+- **Base de datos** (Supabase): `supabase/migrations/`. Tablas en inglés con RLS; el plan vive en cada espacio de trabajo
+  (`workspaces.plan`: `free`, `pro`, `team`) y solo lo escribe el webhook de Stripe. Gratis guarda 3 diagramas en la nube
+  (lo hace cumplir un trigger), Team invita sin pasar de sus asientos.
+- **API** (`apps/editor/server/`, una sola función de Vercel en `apps/editor/api/[...path].ts`): `POST /api/billing/checkout`,
+  `/billing/portal`, `/billing/seats`, `/stripe/webhook`, `/keys`; `/api/mcp` reservada. Usa `Request`/`Response` de la API web.
+  En local la atiende el mismo `pnpm dev` (plugin en `apps/editor/vite.config.ts`).
+- **Editor** (`apps/editor/src/cloud/`): sesión (GitHub, Google, correo y contraseña), espacios, diálogos de planes y equipos.
+  El hub sigue usando `hub/workspace.ts`; con sesión es la caché del espacio de la nube y sube cada cambio en orden.
+
+Aplicar la migración a la base (pide la contraseña de la base al enlazar):
+
+```bash
+npx supabase login
+npx supabase link --project-ref <ref>
+npx supabase db push
+```
+
+Stripe (productos, precios y portal; se puede repetir sin duplicar):
+
+```bash
+cd apps/editor
+node --env-file=.env scripts/stripe-setup.mjs
+stripe listen --forward-to localhost:5173/api/stripe/webhook     # en local; copia el whsec_ a STRIPE_WEBHOOK_SECRET
+node --env-file=.env scripts/stripe-setup.mjs --webhook https://app.euml.dev/api/stripe/webhook   # producción
+```
+
+En Supabase → Authentication: activar GitHub y Google (callback `https://<ref>.supabase.co/auth/v1/callback`), correo con
+contraseña, y en URL Configuration poner `https://app.euml.dev` como Site URL y `http://localhost:5173/**` en Redirect URLs.
 
 ## Desplegar
 
@@ -49,6 +90,9 @@ Dos proyectos de Vercel conectados a este mismo repositorio. En cada uno, el **R
 |---|---|---|
 | web | `apps/web` | `euml.dev` |
 | editor | `apps/editor` | `app.euml.dev` |
+
+El plan Hobby de Vercel es solo para uso no comercial: para cobrar con Stripe en vivo hace falta Pro (o mover la función
+`/api`, que no depende de Vercel, a otro proveedor).
 
 Indexación: el sitio genera `sitemap.xml`, `robots.txt` y `llms.txt`. El editor no se indexa (`<meta name="robots" content="noindex">` en `apps/editor/index.html`).
 

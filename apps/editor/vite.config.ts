@@ -1,11 +1,42 @@
-// Editor: SPA estática, sin servidor. Se despliega aparte de la web (app.euml.dev).
-import { defineConfig, loadEnv } from 'vite';
+// Editor: SPA estática (app.euml.dev) más la API en /api (una función de Vercel, server/router.ts).
+import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
+import type { IncomingMessage } from 'node:http';
+
+/** En desarrollo, /api lo atiende el mismo enrutador que en Vercel, con las variables de .env. */
+function devApi(): Plugin {
+  const body = (req: IncomingMessage) => new Promise<Buffer>((ok, fail) => {
+    const parts: Buffer[] = [];
+    req.on('data', (c: Buffer) => parts.push(c)).on('end', () => ok(Buffer.concat(parts))).on('error', fail);
+  });
+  return {
+    name: 'euml-dev-api',
+    configureServer(server: ViteDevServer) {
+      server.middlewares.use(async (req, res, next) => {
+        if (!req.url?.startsWith('/api/')) return next();
+        try {
+          const { handle } = (await server.ssrLoadModule('/server/router.ts')) as { handle: (r: Request) => Promise<Response> };
+          const headers = new Headers();
+          for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v);
+          const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
+          const out = await handle(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers, body: hasBody ? new Uint8Array(await body(req)) : undefined }));
+          res.statusCode = out.status;
+          out.headers.forEach((v, k) => res.setHeader(k, v));
+          res.end(Buffer.from(await out.arrayBuffer()));
+        } catch (e) {
+          next(e);
+        }
+      });
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.');
+  // Las variables del servidor (sin VITE_) quedan en process.env solo para la API de desarrollo; no llegan al navegador.
+  Object.assign(process.env, loadEnv(mode, '.', ''));
   return {
-    plugins: [react()],
+    plugins: [react(), devApi()],
     // En desarrollo los patrones se piden por el mismo origen y Vite los reenvía al dev server de la web;
     // en producción se piden directo a euml.dev, que responde con CORS (apps/web/vercel.json).
     server: {

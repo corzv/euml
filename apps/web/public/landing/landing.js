@@ -435,7 +435,7 @@ function planes3() {
       <div class="pl-h"><small>«plan»</small><b>${p.n}</b><em>${p.tag || '&nbsp;'}</em></div>
       <div class="pl-p"><b>${p.price}</b><span>${p.per}</span></div>
       <ul class="pl-a">${p.inh.map((a) => `<li class="inh">${a}</li>`).join('')}${p.own.map((a) => `<li>${a.replace(/^(\+ [^:]+:)/, '<b>$1</b>')}</li>`).join('')}</ul>
-      <div class="pl-o"><code>operaciones</code><a class="${p.op[1]}" href="${k === 0 ? EUML.editor : '#'}">${p.op[0]}</a></div></article>`).join('')
+      <div class="pl-o"><code>operaciones</code><a class="${p.op[1]}" href="${k === 0 ? EUML.editor : `${EUML.editor}/?upgrade=${k === 1 ? 'pro' : 'team'}`}">${p.op[0]}</a></div></article>`).join('')
     + '<div class="plnote">Todos los planes usan el mismo formato: un archivo .euml guardado en tu equipo se abre en cualquiera de ellos.</div><svg class="plinks" aria-hidden="true"></svg>';
   const links = box.querySelector('.plinks');
   const draw = () => {

@@ -1,0 +1,78 @@
+/* Diálogos de la cuenta (entrar, planes, equipos, invitaciones) y los avisos de la nube. Sirven en el hub y en el editor,
+   por eso traen sus propias medidas; usan las variables de @euml/tokens. Los botones van dentro de .cdlg para ganarle a
+   ".hub button { color: inherit }" sin depender del orden de las hojas; ojo con nombres que ya usa el hub (.block). */
+.cdlg-back { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--paper) 60%, transparent); backdrop-filter: blur(3px); animation: cdlg-fade .18s ease-out; }
+.cdlg { position: relative; width: min(440px, 100%); max-height: calc(100vh - 32px); overflow: auto; display: grid; gap: 14px; padding: 24px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--sheet); box-shadow: 6px 6px 0 var(--f2); color: var(--ink); font: 400 14px/1.5 var(--sans); animation: cdlg-in .26s cubic-bezier(.22, 1, .36, 1); }
+.cdlg.wide { width: min(720px, 100%); }
+.cdlg h2 { margin: 0; font: 700 26px/1.1 var(--cond); letter-spacing: -.01em; }
+.cdlg p { margin: 0; color: var(--ink-2); }
+.cdlg .kick { font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.cdlg .x { position: absolute; right: 12px; top: 12px; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: none; color: var(--ink-2); cursor: pointer; font-size: 18px; line-height: 1; }
+.cdlg .x:hover { background: var(--f1); color: var(--ink); }
+@keyframes cdlg-fade { from { opacity: 0; } }
+@keyframes cdlg-in { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+@media (prefers-reduced-motion: reduce) { .cdlg-back, .cdlg { animation: none; } }
+
+.cdlg .cbtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1.5px solid var(--ink); border-radius: 5px; background: var(--ink); color: var(--paper); font: 600 14px var(--sans); cursor: pointer; text-decoration: none; box-shadow: 0 3px 0 var(--f3); transition: transform .1s, box-shadow .1s; }
+.cdlg .cbtn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--f3); }
+.cdlg .cbtn:disabled { opacity: .45; cursor: default; transform: none; }
+.cdlg .cbtn.ghost { background: var(--sheet); color: var(--ink); }
+.cdlg .cbtn.ghost:hover { background: var(--f1); }
+.cdlg .cbtn.sm { height: 30px; padding: 0 10px; font-size: 12.5px; box-shadow: none; }
+.cdlg .cbtn.cfull { width: 100%; }
+.cdlg .cbtn svg { width: 18px; height: 18px; flex: none; }
+/* "Último uso": la etiqueta sobre el método con el que se entró la última vez en este navegador, montada en el borde del botón */
+.cdlg .cbtn { position: relative; }
+.clast { position: absolute; top: -9px; right: 12px; padding: 2px 8px; border-radius: 999px; background: var(--ink); color: var(--paper); font: 500 10.5px/1.3 var(--mono); letter-spacing: .02em; box-shadow: 0 0 0 2px var(--sheet); pointer-events: none; animation: clast-in .35s cubic-bezier(.22, 1, .36, 1) .15s backwards; }
+.cdlg .cbtn:not(.ghost) .clast { background: var(--sheet); color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
+@keyframes clast-in { from { opacity: 0; transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .clast { animation: none; } }
+.cdlg .cdlg .cbtn:focus-visible, .cfield input:focus-visible, .cfield select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.cfield { display: grid; gap: 5px; }
+.cfield > span { font: 500 12px var(--sans); color: var(--ink-2); }
+.cfield input, .cfield select { height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--sheet); color: var(--ink); font: 400 14px var(--sans); box-sizing: border-box; width: 100%; }
+.cfield input:focus, .cfield select:focus { border-color: var(--ink); outline: none; }
+.crow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.crow.end { justify-content: flex-end; }
+.csep { display: flex; align-items: center; gap: 10px; font: 400 11px var(--mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+.csep::before, .csep::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
+.clink { border: 0; padding: 0; background: none; color: var(--ink); font: 500 13px var(--sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.cmsg { padding: 10px 12px; border-radius: 5px; font-size: 13px; }
+.cmsg.err { background: color-mix(in srgb, var(--ink) 6%, var(--sheet)); border: 1px dashed var(--ink-3); color: var(--ink); }
+.cmsg.ok { background: var(--f1); color: var(--ink); }
+.ctabs { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); }
+.ctabs button { flex: 1; height: 32px; border: 0; border-radius: 5px; background: none; color: var(--ink-2); font: 500 13px var(--sans); cursor: pointer; }
+.ctabs button[aria-pressed="true"] { background: var(--sheet); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
+
+/* Planes, como las clases de la página de precios */
+.cplans { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.cplan { display: grid; align-content: start; gap: 6px; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--sheet); }
+.cplan.rec { border-color: var(--ink); box-shadow: 4px 4px 0 var(--f2); }
+.cplan small { font: 400 11px var(--mono); color: var(--ink-3); }
+.cplan b { font: 700 20px var(--cond); }
+.cplan .price { font: 700 28px/1 var(--cond); }
+.cplan .price em { font: 400 12px var(--sans); font-style: normal; color: var(--ink-3); margin-left: 4px; }
+.cplan ul { margin: 4px 0 8px; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.cplan li::before { content: "+ "; font-family: var(--mono); color: var(--ink-3); }
+
+/* Aviso flotante */
+.ctoast { position: fixed; left: 50%; bottom: 20px; z-index: 90; translate: -50% 0; max-width: min(520px, calc(100vw - 32px)); display: flex; gap: 12px; align-items: center; padding: 10px 12px 10px 16px; border-radius: 9px; background: var(--ink); color: var(--paper); font: 400 13.5px/1.4 var(--sans); box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .5); animation: cdlg-in .26s cubic-bezier(.22, 1, .36, 1); }
+.ctoast .ctoast-b { border: 0; border-radius: 6px; padding: 5px 10px; background: var(--paper); color: var(--ink); font: 600 12.5px var(--sans); cursor: pointer; flex: none; }
+.ctoast .ctoast-b.ghost { background: none; color: var(--paper); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--paper) 40%, transparent); }
+
+/* Secciones de Configuración (cuenta, plan, equipo, llaves) */
+.cusage { display: grid; gap: 6px; min-width: 180px; }
+.cusage .bar { height: 6px; border-radius: 3px; background: var(--f1); overflow: hidden; }
+.cusage .bar i { display: block; height: 100%; background: var(--ink); border-radius: 3px; }
+.cusage small { font: 400 11.5px var(--mono); color: var(--ink-3); }
+.cpeople { display: grid; }
+.cperson { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--f1); }
+.cperson img { width: 32px; height: 32px; border-radius: 50%; }
+.cperson b { display: block; font-weight: 600; font-size: 13.5px; }
+.cperson small { color: var(--ink-3); font-size: 12px; }
+.cperson select { height: 30px; border: 1px solid var(--line); border-radius: 5px; background: var(--sheet); color: var(--ink); font-size: 12.5px; padding: 0 6px; }
+.cperson.ghost { opacity: .7; }
+.cperson.ghost .dot { width: 32px; height: 32px; border-radius: 50%; border: 1.5px dashed var(--ink-3); }
+.ccode { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px dashed var(--ink-3); border-radius: 5px; font: 400 12px var(--mono); word-break: break-all; }
+.ccode span { flex: 1; }

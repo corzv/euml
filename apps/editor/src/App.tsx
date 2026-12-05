@@ -9,7 +9,10 @@ import { Library, ZoneGlyph } from './Library';
 import { ContextMenu } from './ContextMenu';
 import { Properties } from './Properties';
 import { currentId, editorHref, example, hubHref, isDemo, loadInitial, save, SITE_URL } from './load';
-import { useWorkspace } from './hub/workspace';
+import { BlockedError, flushSync, useWorkspace } from './hub/workspace';
+import { cloudEnabled } from './cloud/client';
+import { CloudLayer, openUpgrade } from './cloud/CloudUI';
+import { isPaid } from './cloud/session';
 import { useEditor, type Tool } from './store';
 import { applyTheme, nextTheme, readTheme, THEMES, type ThemeChoice } from './theme';
 
@@ -112,13 +115,21 @@ export function App() {
   const newDiagram = () => {
     const ws = useWorkspace.getState(), meta = ws.diagrams.find((m) => m.id === currentId);
     const n = ws.createDiagram({ title: 'Diagrama sin título', projectId: meta?.projectId, viewKey: meta?.viewKey, doc: emptyDocument('Diagrama sin título') });
-    location.href = editorHref(n.id);
+    void flushSync().then(() => { location.href = editorHref(n.id); });
   };
 
-  const saveSvg = () =>
+  // Exportar imágenes es de Pro Personal y Team (la página de precios); el archivo .euml se exporta en cualquier plan.
+  const imagesAllowed = () => { if (!cloudEnabled || isPaid()) return true; openUpgrade('export'); return false; };
+
+  const saveSvg = () => {
+    if (!imagesAllowed()) return;
     download(`${fileName(ed().doc.title)}.svg`, new Blob([exportSvg(ed().doc)], { type: 'image/svg+xml' }));
+  };
+
+  const proTag = cloudEnabled && !isPaid() ? 'Pro y Team. ' : '';
 
   const exportPng = async () => {
+    if (!imagesAllowed()) return;
     const svg = exportSvg(ed().doc);
     const vb = /viewBox="([^"]+)"/.exec(svg)![1]!.split(' ').map(Number);
     const scale = 2;
@@ -156,9 +167,10 @@ export function App() {
       const doc = parseDocument(JSON.parse(await file.text()));
       // El archivo se agrega como diagrama nuevo (suelto) y se abre; el actual no se toca.
       const n = useWorkspace.getState().createDiagram({ title: doc.title, doc });
+      await flushSync();
       location.href = editorHref(n.id);
-    } catch {
-      ed().notify('Ese archivo no es un diagrama eUML válido.');
+    } catch (e) {
+      if (!(e instanceof BlockedError)) ed().notify('Ese archivo no es un diagrama eUML válido.');
     }
   };
 
@@ -298,7 +310,7 @@ export function App() {
               {prow('example', <Ic k="undo" />, 'Restaurar ejemplo', () => { closePop(); ask('¿Volver al diagrama de ejemplo? El actual se reemplaza.', () => { ed().load(example(), 'example'); requestAnimationFrame(fit); }); })}
               {prow('clear', <Ic k="trash" />, 'Vaciar lienzo', () => { closePop(); clear(); })}
               <hr />
-              {prow('hub', <Ic k="catalog" />, 'Mis proyectos y diagramas', () => { location.href = hubHref(); })}
+              {prow('hub', <Ic k="catalog" />, 'Mis proyectos y diagramas', () => { void flushSync().then(() => { location.href = hubHref(); }); })}
               {prow('home', <Ic k="home" />, 'Ir al sitio de eUML', () => { location.href = SITE_URL; })}
             </>
           )}
@@ -329,8 +341,8 @@ export function App() {
           )}
           {pop.kind === 'export' && (
             <>
-              {prow('svg', <Ic k="download" />, <span>Imagen SVG<small>Limpia, sin cuadrícula y con su leyenda.</small></span>, () => { closePop(); saveSvg(); })}
-              {prow('png', <Ic k="download" />, <span>Imagen PNG<small>Al doble de resolución, fondo blanco.</small></span>, () => { closePop(); exportPng(); })}
+              {prow('svg', <Ic k="download" />, <span>Imagen SVG<small>{proTag}Limpia, sin cuadrícula y con su leyenda.</small></span>, () => { closePop(); saveSvg(); })}
+              {prow('png', <Ic k="download" />, <span>Imagen PNG<small>{proTag}Al doble de resolución, fondo blanco.</small></span>, () => { closePop(); exportPng(); })}
               {prow('json', <Ic k="file" />, <span>Archivo eUML<small>Para volver a abrirlo en el editor.</small></span>, () => { closePop(); exportJson(); })}
               <hr />
               {prow('notation', <Ic k="code" />, <span>Copiar notación eUML<small>Texto para tu asistente de IA.</small></span>, () => { closePop(); copyNotation(); })}
@@ -355,6 +367,7 @@ export function App() {
         </div>
       )}
       {s.toast && <div className="toast" role="status">{s.toast}</div>}
+      <CloudLayer />
     </div>
   );
 }

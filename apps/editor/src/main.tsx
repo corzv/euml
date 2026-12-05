@@ -5,7 +5,8 @@ import '@euml/tokens/tokens.css';
 import './editor.css';
 import { App } from './App';
 import { Hub } from './hub/Hub';
-import { migrateLegacy } from './hub/workspace';
+import { hasPendingSync, migrateLegacy } from './hub/workspace';
+import { useSession } from './cloud/session';
 import { opensEditor } from './load';
 import { installTooltips } from './tooltip';
 import { installSlides } from './slide';
@@ -19,9 +20,15 @@ addEventListener('contextmenu', (e) => { if (!(e.target as HTMLElement).closest?
 // Lo que el editor guardaba antes (un solo diagrama) pasa a ser un diagrama suelto del hub.
 migrateLegacy();
 
-// Con un diagrama en la URL (?d=, un patrón, la demo o un link compartido) se abre el editor; si no, el hub.
-createRoot(document.getElementById('root')!).render(
+// Si quedan cambios por subir a la nube, el navegador pregunta antes de cerrar la pestaña.
+addEventListener('beforeunload', (e) => { if (hasPendingSync()) e.preventDefault(); });
+
+// Primero se sabe si hay sesión (y se abre su espacio de la nube); sin red o sin nube, a los 4 s sigue con lo local.
+// Con un diagrama en la URL (?d=, un patrón, la demo o un link compartido) se abre el editor; si no, el hub
+// (también con ?invite=, para aceptar una invitación).
+const start = () => createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {opensEditor() ? <App /> : <Hub />}
+    {opensEditor() && !new URLSearchParams(location.search).has('invite') ? <App /> : <Hub />}
   </StrictMode>,
 );
+void Promise.race([useSession.getState().init(), new Promise((ok) => setTimeout(ok, 4000))]).finally(start);
