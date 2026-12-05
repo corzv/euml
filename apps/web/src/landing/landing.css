@@ -1127,3 +1127,39 @@ svg.euml [data-node]{cursor:pointer}
 /* Texto solo para lectores de pantalla y buscadores. */
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .sec-head .more{color:var(--ink);font-weight:500;text-underline-offset:3px;white-space:nowrap}
+
+/* Sección del editor: encabezado de lámina con su cajetín, números sobre la maqueta y lista de partes. */
+.ed-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:28px 64px;align-items:end;margin:8px 0 36px}
+.ed-ttl h2{font:700 clamp(34px,4.4vw,52px)/1.02 var(--cond);letter-spacing:-.015em;margin:12px 0 16px;max-width:16ch;text-wrap:balance}
+.ed-ttl p{color:var(--ink-2);font-size:16.5px;line-height:1.6;margin:0 0 24px;max-width:54ch;text-wrap:pretty}
+.ed-block{display:grid;grid-template-columns:1fr 1fr;margin:0;border:1.5px solid var(--ink);border-radius:4px;background:var(--sheet);box-shadow:4px 4px 0 var(--f2)}
+.ed-block > div{padding:9px 14px 10px;border-top:1px solid var(--line)}
+.ed-block > div:nth-child(even){border-right:1px solid var(--line)}
+.ed-block > .wide{grid-column:1/-1;border-top:0;border-bottom:1.5px solid var(--ink);padding:12px 14px}
+.ed-block dt{font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.ed-block dd{margin:3px 0 0;font:500 14px var(--sans);color:var(--ink)}
+.ed-block .wide dd{font:700 22px/1.1 var(--cond)}
+.ed-block > div:nth-child(2){border-top:0}.ed-block > div:nth-child(3){border-top:0}
+/* Números de la maqueta: círculos en tinta, sobre cada parte. */
+.ed-mock .bal{position:absolute;z-index:3;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font:600 11.5px var(--mono);font-style:normal;box-shadow:0 0 0 3px var(--sheet);transition:transform .2s,box-shadow .2s;pointer-events:none}
+.ed-mock .em-tools,.ed-mock .em-act{position:relative}
+.em-lib > .bal{top:-11px;right:-11px}
+.em-props > .bal{top:-11px;left:-11px}
+.em-tools > .bal{top:-11px;left:-11px}
+.em-act > .bal{top:-11px;left:-11px}
+.ed-mock > .bal-zone{left:39.5%;top:20.5%}
+/* Lista de partes, con regla en tinta arriba como la de una lámina. */
+.ed-parts{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1.5px solid var(--ink)}
+.ed-parts li{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-content:start;padding:18px 18px 4px 0}
+.ed-parts li + li{padding-left:18px;border-left:1px solid var(--line)}
+.ed-parts .kn{grid-row:1/4;width:24px;height:24px;font-size:11.5px}
+.ed-parts small{font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);padding-top:4px}
+.ed-parts b{font:700 19px/1.15 var(--cond);margin:4px 0 6px}
+.ed-parts p{grid-column:2;margin:0;font-size:14px;line-height:1.55;color:var(--ink-2);text-wrap:pretty}
+.ed-parts li .kn{transition:background .2s,color .2s}
+.ed-parts li:hover .kn{background:var(--ink);color:var(--paper)}
+#producto:has(.ed-parts [data-k="1"]:hover) .bal[data-k="1"],#producto:has(.ed-parts [data-k="2"]:hover) .bal[data-k="2"],#producto:has(.ed-parts [data-k="3"]:hover) .bal[data-k="3"],#producto:has(.ed-parts [data-k="4"]:hover) .bal[data-k="4"],#producto:has(.ed-parts [data-k="5"]:hover) .bal[data-k="5"]{transform:scale(1.35);box-shadow:0 0 0 3px var(--sheet),0 0 0 5px var(--ink)}
+@media (max-width:1100px){.ed-parts{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:8px}.ed-parts li:nth-child(4){border-left:0;padding-left:0}}
+@media (max-width:1000px){.ed-head{grid-template-columns:1fr}.ed-block{max-width:460px}.ed-mock > .bal-zone{display:none}}
+@media (max-width:640px){.ed-parts{grid-template-columns:1fr}.ed-parts li,.ed-parts li + li{padding:16px 0 4px;border-left:0}.ed-parts li + li{border-top:1px solid var(--line)}}
+@media (prefers-reduced-motion:reduce){.ed-mock .bal{transition:none}}

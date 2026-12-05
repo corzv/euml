@@ -1,20 +1,135 @@
 ---
-// Especificación del perfil eUML: fundamentos, anatomía, símbolos, zonas, conectores, leyenda, notación y movimiento.
+// Especificación del perfil eUML: fundamentos, anatomía, presentaciones, símbolos (del perfil, de IA y de UML 2.5), zonas,
+// conectores, leyenda, tipos de diagrama, el archivo .euml, notación textual, movimiento y el perfil con sus metaclases.
 import Base from '../layouts/Base.astro';
 import MotionGrammar from '../islands/MotionGrammar';
 import { Diagram, EdgePath, Icon, Legend } from '@euml/react';
 import {
-  CONNECTORS, SYMBOLS, ZONE_FACETS, ZONE_INFO, ZONE_KINDS, ZONES, parseDocument,
-  type ConnectorType, type EumlDocument, type ZoneKind,
+  CONNECTORS, DIAGRAM_NAMES, DIAGRAM_TYPES, EUML_VERSION, PRESENTATION_NAMES, PRESENTATIONS, SYMBOLS, ZONE_FACETS, ZONE_INFO, ZONE_KINDS, ZONES,
+  parseDocument, symbolOf, type ConnectorType, type EumlDocument, type SymbolDef, type ZoneKind,
 } from '@euml/core';
 import { patternById } from '@euml/patterns';
 import { highlightNotation, notation } from '../lib/patterns';
-import { connectorHref, symbolHref } from '../lib/spec';
+import { connectorHref, symbolDoc, symbolHref } from '../lib/spec';
+import logoRaw from '../components/logo-grid.svg?raw';
 
-// Esta página documenta el perfil eUML; las cajas y relaciones del estándar UML van en su propia sección más adelante.
+// El logo del sitio, en chico, para la cabeza del riel (como en la barra del editor).
+const logoSvg = (px: number) => logoRaw.replace(/<!--[\s\S]*?-->\s*/, '').replace(/<title>[\s\S]*?<\/title>/, '')
+  .replace(/ width="[\d.]+" height="[\d.]+"/, ` width="${px}" height="${px}"`).replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true"');
+
+// Actor y paquete son de UML pero se dibujan con ícono, así que van con los nodos clásicos; las cajas de UML tienen su sección.
 const classic = SYMBOLS.filter((s) => s.origin === 'euml' || s.stereotype === 'actor' || s.stereotype === 'package');
 const ai = SYMBOLS.filter((s) => s.ai);
 const PROFILE = CONNECTORS.filter((c) => !c.uml);
+const UML_RELATIONS = CONNECTORS.filter((c) => c.uml);
+const profileZones = ZONE_KINDS.filter((k) => ZONE_FACETS[k].origin !== 'uml');
+const umlZones = ZONE_KINDS.filter((k) => ZONE_FACETS[k].origin === 'uml');
+
+// Elementos de UML 2.5, agrupados por el diagrama donde se usan, con contenido de ejemplo para que se vea la forma real.
+const UML_GROUPS: [string, string, string[]][] = [
+  ['Clases', 'Cajas de clasificador con sus compartimentos y la visibilidad de cada miembro.', ['class', 'interface', 'enumeration', 'datatype', 'object']],
+  ['Casos de uso y robustez', 'Lo que el sistema ofrece a sus actores y las tres piezas del análisis de robustez.', ['usecase', 'boundary', 'control', 'entity']],
+  ['Actividad y estados', 'Los pasos de un flujo y las situaciones de un objeto, con sus nodos de control.', ['action', 'objectnode', 'state', 'initial', 'final', 'flowfinal', 'decision', 'fork', 'history']],
+  ['Anotación', 'Sirve en cualquier diagrama.', ['note']],
+];
+const UML_SAMPLE: Record<string, { name: string; attributes?: string[]; operations?: string[]; literals?: string[]; activities?: string[]; abstract?: boolean }> = {
+  class: { name: 'Pedido', attributes: ['- id: UUID', '- total: Money'], operations: ['+ pagar(): Recibo'] },
+  interface: { name: 'Pagos', operations: ['+ cobrar(m: Money): Recibo'] },
+  enumeration: { name: 'Estado', literals: ['PENDIENTE', 'PAGADO'] },
+  datatype: { name: 'Money', attributes: ['monto: Decimal', 'moneda: String'] },
+  object: { name: 'p1: Pedido', attributes: ['total = 120 MXN'] },
+  usecase: { name: 'Pagar pedido' },
+  boundary: { name: 'checkout' },
+  control: { name: 'cobrar' },
+  entity: { name: 'pedido' },
+  action: { name: 'Validar pago' },
+  objectnode: { name: 'Pedido [pagado]' },
+  state: { name: 'Pendiente', activities: ['entry / avisar'] },
+  note: { name: 'Se cobra al confirmar' },
+};
+const umlDoc = (s: SymbolDef): EumlDocument => {
+  const { name, ...rest } = UML_SAMPLE[s.stereotype] ?? { name: '' };
+  return parseDocument({
+    euml: EUML_VERSION,
+    title: s.name,
+    model: { elements: { n: { stereotype: s.stereotype, name, ...rest } } },
+    views: { main: { name: 'Principal', presentation: s.shape === 'icon' ? 'icon' : 'none', nodes: { n: { x: 0, y: 0, size: s.shape === 'icon' ? 48 : undefined } } } },
+  });
+};
+
+// Presentaciones: el mismo agente en las cuatro formas que UML permite para un estereotipo.
+const agentDef = symbolOf('ai:agent')!;
+const PRES_TEXT: Record<(typeof PRESENTATIONS)[number], string> = {
+  icon: 'El ícono del estereotipo. Es la forma por defecto.',
+  decoration: 'La caja de la metaclase, con el estereotipo escrito y su ícono pequeño en la esquina.',
+  label: 'La caja de la metaclase con el estereotipo escrito sobre el nombre.',
+  none: 'La caja de la metaclase sola, como la dibujaría cualquier herramienta de UML.',
+};
+
+// Tipos de diagrama: qué elementos y zonas ofrece la biblioteca en cada uno.
+const diagramRows = DIAGRAM_TYPES.map((d) => ({
+  d,
+  symbols: SYMBOLS.filter((s) => s.diagrams.includes(d)),
+  zones: ZONE_KINDS.filter((k) => ZONE_FACETS[k].diagrams.includes(d)),
+}));
+
+// El archivo .euml: un ejemplo mínimo y la referencia de sus campos, tomada del esquema de @euml/core.
+const fileDoc = {
+  euml: EUML_VERSION,
+  title: 'Agente con tools',
+  model: {
+    elements: {
+      agente: { stereotype: 'ai:agent', name: 'agente', notes: ['loop ReAct'] },
+      buscar: { stereotype: 'ai:tool', name: 'buscar' },
+    },
+    connectors: { c1: { type: 'tool', from: 'agente', to: 'buscar', label: 'tool_use' } },
+    zones: { z1: { kind: 'loop', title: 'agent loop', contains: ['agente', 'buscar'] } },
+  },
+  views: {
+    main: {
+      name: 'Principal',
+      nodes: { agente: { x: 120, y: 100 }, buscar: { x: 320, y: 100 } },
+      edges: {},
+      zones: { z1: { x: 40, y: 30, w: 380, h: 160 } },
+    },
+  },
+};
+parseDocument(fileDoc); // si el ejemplo deja de ser válido, el build falla aquí.
+const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// JSON compacto: del tercer nivel hacia adentro cada objeto va en una línea, así el ejemplo cabe junto a su referencia.
+const compact = (v: unknown, pad = '', depth = 0): string => {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v);
+  const arr = Array.isArray(v);
+  const items = arr ? (v as unknown[]).map((x) => compact(x, pad + '  ', depth + 1)) : Object.entries(v as object).map(([k, x]) => `${JSON.stringify(k)}: ${compact(x, pad + '  ', depth + 1)}`);
+  if (!items.length) return arr ? '[]' : '{}';
+  if (depth >= 3 || arr) return arr ? `[${items.join(', ')}]` : `{ ${items.join(', ')} }`;
+  return `{\n${items.map((i) => `${pad}  ${i}`).join(',\n')}\n${pad}}`;
+};
+const fileJson = compact(fileDoc).split('\n')
+  .map((l) => `<span class="ln">${esc(l).replace(/^(\s*)("[\w.]+")(:)/, '$1<span class="k">$2</span>$3') || ' '}</span>`).join('');
+// Referencia del archivo: un renglón por bloque, con sus campos. Sale del esquema de @euml/core.
+const FILE_ROWS: [string, string, string[], string][] = [
+  ['raíz', 'Documento', ['euml', 'title', 'model', 'views'], `La versión de la notación (hoy ${EUML_VERSION}), el título y las dos mitades del archivo.`],
+  ['model', 'Elementos', ['stereotype', 'name', 'host', 'notes', 'loop', 'attributes', 'operations', 'literals', 'abstract', 'activities', 'destroy'], 'Cada pieza: su símbolo y nombre, hasta dos notas y, en las cajas de UML, sus miembros, uno por renglón.'],
+  ['model', 'Conectores', ['type', 'from', 'to', 'label', 'fromEnd', 'toEnd', 'order'], 'Cómo se hablan dos piezas: tipo, extremos y etiqueta; multiplicidad o rol en cada punta y el orden en una secuencia.'],
+  ['model', 'Zonas', ['kind', 'title', 'subtitle', 'contains'], 'Agrupan por capa. contains lista elementos y otras zonas, así se anidan.'],
+  ['views', 'Vista', ['kind', 'presentation', 'nodes', 'edges', 'zones', 'order'], 'Dónde y cómo se dibuja: posiciones, dobleces y etiquetas de los conectores, presentación y orden de capas. kind es free o sequence.'],
+];
+
+// Perfil: cada metaclase de UML 2.5 con los estereotipos que la extienden.
+const metaclasses = [...new Set(SYMBOLS.map((s) => s.extends))]
+  .map((m) => ({ m, list: SYMBOLS.filter((s) => s.extends === m) }))
+  .sort((a, b) => b.list.length - a.list.length || a.m.localeCompare(b.m));
+
+const TOC: [string, string][] = [
+  ['fundamentos', 'Fundamentos'], ['anatomia', 'Anatomía'], ['presentaciones', 'Presentaciones'], ['clasicos', 'Nodos clásicos'],
+  ['ia', 'Nodos de IA'], ['uml', 'Elementos de UML'], ['zonas', 'Zonas'], ['conectores', 'Conectores'], ['leyenda', 'Leyenda'],
+  ['diagramas', 'Tipos de diagrama'], ['archivo', 'Archivo .euml'], ['notacion', 'Notación textual'], ['movimiento', 'Movimiento'], ['perfil', 'Perfil y metaclases'],
+];
+const clause = (id: string) => String(TOC.findIndex(([t]) => t === id) + 1).padStart(2, '0');
+// Cada lámina lleva su número de figura, como en un plano: sección y orden.
+const umlFig = new Map(UML_GROUPS.flatMap(([, , ids]) => ids).map((id, i) => [id, i + 1]));
+const zoneFig = (k: ZoneKind) => [...profileZones, ...umlZones].indexOf(k) + 1;
 
 // Cada zona con dos nodos adentro, como en el kit.
 const ZONE_DEMO: Partial<Record<ZoneKind, [string, string, string, string, ConnectorType]>> = {
@@ -24,9 +139,14 @@ const ZONE_DEMO: Partial<Record<ZoneKind, [string, string, string, string, Conne
   private: ['queue', 'colas', 'storage', 'archivos', 'event'],
   trust: ['client:web', 'formulario', 'ai:guardrail', 'validación', 'sync'],
   loop: ['ai:agent', 'agente', 'ai:tool', 'tools', 'tool'],
+  subject: ['usecase', 'Comprar', 'usecase', 'Pagar', 'include'],
+  partition: ['action', 'Pedir', 'action', 'Pagar', 'flow'],
+  composite: ['state', 'Pendiente', 'state', 'Pagado', 'transition'],
+  fragment: ['component', 'api', 'component', 'pagos', 'sync'],
 };
 const zoneDoc = (k: ZoneKind): EumlDocument => {
   const [s1, n1, s2, n2, type] = ZONE_DEMO[k]!;
+  const uml = ZONE_FACETS[k].origin === 'uml';
   return parseDocument({
     euml: '0.3',
     title: ZONES[k],
@@ -35,7 +155,13 @@ const zoneDoc = (k: ZoneKind): EumlDocument => {
       connectors: { c: { type, from: 'a', to: 'b' } },
       zones: { z: { kind: k, title: ZONE_INFO[k].title, subtitle: ZONE_INFO[k].subtitle, contains: ['a', 'b'] } },
     },
-    views: { main: { name: 'Principal', nodes: { a: { x: 100, y: 96, size: 36 }, b: { x: 210, y: 96, size: 36 } }, zones: { z: { x: 8, y: 8, w: 284, h: 160 } } } },
+    // Las zonas de UML agrupan cajas de UML: se dibujan sin ícono, como en su diagrama, y las cajas piden más aire.
+    views: { main: uml ? {
+      name: 'Principal', presentation: 'none',
+      nodes: { a: { x: 96, y: 104 }, b: { x: 296, y: 104 } }, zones: { z: { x: 8, y: 8, w: 380, h: 168 } },
+    } : {
+      name: 'Principal', nodes: { a: { x: 100, y: 96, size: 36 }, b: { x: 210, y: 96, size: 36 } }, zones: { z: { x: 8, y: 8, w: 284, h: 160 } },
+    } },
   });
 };
 
@@ -61,21 +187,36 @@ const sample = patternById('p-01')!;
 import { breadcrumbs } from '../lib/seo';
 ---
 
-<Base jsonLd={[breadcrumbs([['Especificación', '/specification']])]} title="Especificación | eUML" description="La notación eUML completa: símbolos clásicos y de IA, zonas, conectores, leyenda, notación textual y movimiento.">
+<Base jsonLd={[breadcrumbs([['Especificación', '/specification']])]} title="Especificación | eUML" description="La notación eUML completa: símbolos clásicos, de IA y de UML 2.5, zonas, conectores, leyenda, tipos de diagrama, el archivo .euml, notación textual, movimiento y las metaclases del perfil.">
   <main>
-    <section class="s intro">
+    <nav class="drail" aria-label="Secciones de la especificación" data-drail>
+      <a class="dr-head" href="#top" aria-label="Ir al inicio de la especificación"><span class="dr-ico" set:html={logoSvg(24)} /><span class="dr-lab"><small>eUML {EUML_VERSION}</small><b>Especificación</b></span></a>
+      <ol class="dr-list" data-dr-list>
+        {TOC.map(([id, t], k) => (
+          <li style={`--i:${k}`}><a href={`#${id}`} data-dr><small>{String(k + 1).padStart(2, '0')}</small><span class="dr-lab">{t}</span></a></li>
+        ))}
+        <li class="dr-mark" aria-hidden="true" data-dr-mark></li>
+      </ol>
+      <button class="dr-pill" type="button" aria-expanded="false" data-dr-pill><span class="dr-ico" set:html={logoSvg(20)} /><small data-dr-num>01</small><b data-dr-now>Secciones</b><i aria-hidden="true"></i></button>
+    </nav>
+    <section class="s intro" id="top">
       <div class="wrap">
         <header class="sh">
-          <span class="clause">eUML 0.3</span>
+          <span class="clause">eUML {EUML_VERSION}</span>
           <h2>Especificación</h2>
           <p>
             eUML funciona como un perfil de UML: cada símbolo es un estereotipo que extiende una metaclase existente.
             Esta página es la referencia de la notación; los diagramas que ves están dibujados con el mismo motor que el editor.
           </p>
         </header>
+        <dl class="summary">
+          <div><dt>símbolos</dt><dd>{SYMBOLS.length}</dd><span>{classic.length} clásicos, {ai.length} de IA y {SYMBOLS.length - classic.length - ai.length} cajas de UML</span></div>
+          <div><dt>conectores</dt><dd>{CONNECTORS.length}</dd><span>{PROFILE.length} del perfil y {UML_RELATIONS.length} relaciones de UML</span></div>
+          <div><dt>zonas</dt><dd>{ZONE_KINDS.length}</dd><span>{profileZones.length} del perfil y {umlZones.length} de UML</span></div>
+          <div><dt>metaclases</dt><dd>{metaclasses.length}</dd><span>de UML 2.5, extendidas por estereotipos</span></div>
+        </dl>
         <nav class="toc" aria-label="Secciones">
-          {[['fundamentos', 'Fundamentos'], ['anatomia', 'Anatomía'], ['clasicos', 'Nodos clásicos'], ['ia', 'Nodos de IA'], ['zonas', 'Zonas'],
-            ['conectores', 'Conectores'], ['leyenda', 'Leyenda'], ['notacion', 'Notación textual'], ['movimiento', 'Movimiento']].map(([id, t], k) => (
+          {TOC.map(([id, t], k) => (
             <a href={`#${id}`}><small>{String(k + 1).padStart(2, '0')}</small>{t}</a>
           ))}
         </nav>
@@ -84,7 +225,7 @@ import { breadcrumbs } from '../lib/seo';
 
     <section class="s" id="fundamentos">
       <div class="wrap">
-        <header class="sh"><span class="clause">01</span><h2>Fundamentos</h2><p>eUML es monocromo a propósito. El significado lo cargan la forma, el tipo de trazo y el estereotipo, así un diagrama se lee igual impreso, en pantalla o en un post.</p></header>
+        <header class="sh"><span class="clause">{clause('fundamentos')}</span><h2>Fundamentos</h2><p>eUML es monocromo a propósito. El significado lo cargan la forma, el tipo de trazo y el estereotipo, así un diagrama se lee igual impreso, en pantalla o en un post.</p></header>
         <div class="found">
           <div class="panel">
             <h3>Color</h3>
@@ -119,7 +260,7 @@ import { breadcrumbs } from '../lib/seo';
 
     <section class="s" id="anatomia">
       <div class="wrap">
-        <header class="sh"><span class="clause">02</span><h2>Anatomía de un nodo</h2><p>Todos los símbolos comparten la misma estructura, sean clásicos o de IA. Lo que distingue a un símbolo de IA es su ícono y el prefijo ai: de su estereotipo, nada más.</p></header>
+        <header class="sh"><span class="clause">{clause('anatomia')}</span><h2>Anatomía de un nodo</h2><p>Todos los símbolos comparten la misma estructura, sean clásicos o de IA. Lo que distingue a un símbolo de IA es su ícono y el prefijo ai: de su estereotipo, nada más.</p></header>
         <div class="anat">
           <div class="anat-dg"><Diagram doc={anatomy} embedStyles={false} /></div>
           <ol class="parts">
@@ -134,12 +275,27 @@ import { breadcrumbs } from '../lib/seo';
       </div>
     </section>
 
-    {[['clasicos', '03', 'Nodos clásicos', 'Lo que ya existe en UML de componentes y despliegue, redibujado para leerse rápido. Cada símbolo es un estereotipo que extiende una metaclase de UML, igual que un perfil oficial.', classic],
-      ['ia', '04', 'Nodos de IA', 'Conceptos que UML no puede expresar hoy sin abusar de «component». Se dibujan igual que los clásicos y se reconocen por su ícono y por el espacio de nombres ai: en el estereotipo.', ai]].map(([id, clause, title, text, list]) => (
+    <section class="s" id="presentaciones">
+      <div class="wrap">
+        <header class="sh"><span class="clause">{clause('presentaciones')}</span><h2>Presentaciones</h2><p>UML permite mostrar un estereotipo de cuatro formas, y eUML las admite todas. La vista elige una y cada nodo puede cambiarla; el modelo no cambia, así que el mismo diagrama sirve para un plano de arquitectura o para una herramienta de UML clásica.</p></header>
+        <div class="pres">
+          {PRESENTATIONS.map((p, i) => (
+            <figure>
+              <div class="fplate pv"><span class="fig">fig. {clause('presentaciones')}.{i + 1}</span><Diagram doc={symbolDoc(agentDef, p)} embedStyles={false} /></div>
+              <figcaption><b>{PRESENTATION_NAMES[p]}</b><code>{p}</code><span>{PRES_TEXT[p]}</span></figcaption>
+            </figure>
+          ))}
+        </div>
+        <p class="note">Las cajas de UML, como clases y estados, se dibujan igual en las cuatro presentaciones.</p>
+      </div>
+    </section>
+
+    {[['clasicos', clause('clasicos'), 'Nodos clásicos', 'Lo que ya existe en UML de componentes y despliegue, redibujado para leerse rápido. Cada símbolo es un estereotipo que extiende una metaclase de UML, igual que un perfil oficial.', classic],
+      ['ia', clause('ia'), 'Nodos de IA', 'Conceptos que UML no puede expresar hoy sin abusar de «component». Se dibujan igual que los clásicos y se reconocen por su ícono y por el espacio de nombres ai: en el estereotipo.', ai]].map(([id, clause, title, text, list]) => (
       <section class="s" id={id as string}>
         <div class="wrap">
           <header class="sh"><span class="clause">{clause}</span><h2>{title}</h2><p>{text}</p></header>
-          <div class="grid">
+          <div class="grid" data-fill="card">
             {(list as typeof SYMBOLS).map((s) => (
               <a class="card" href={symbolHref(s)}>
                 <div class="gl"><Icon id={s.icon} className="glyph" /></div>
@@ -154,29 +310,56 @@ import { breadcrumbs } from '../lib/seo';
       </section>
     ))}
 
+    <section class="s" id="uml">
+      <div class="wrap">
+        <header class="sh"><span class="clause">{clause('uml')}</span><h2>Elementos de UML 2.5</h2><p>Las cajas y nodos del estándar, para que un mismo archivo lleve la arquitectura y el diseño detallado. No son estereotipos nuevos: cada uno es la metaclase de UML tal cual, dibujada con el trazo de eUML.</p></header>
+        {UML_GROUPS.map(([group, text, ids]) => (
+          <div class="cgroup">
+            <div class="ghead"><h3>{group}</h3><p>{text}</p></div>
+            <div class="ugrid" data-fill="plate">
+              {ids.map((id) => symbolOf(id)!).map((s) => (
+                <a class="ucard" href={symbolHref(s)}>
+                  <div class="fplate uv"><span class="fig">fig. {clause('uml')}.{umlFig.get(s.stereotype)}</span><Diagram doc={umlDoc(s)} embedStyles={false} /></div>
+                  <h3>{s.name}</h3>
+                  <p class="ds">{s.description}</p>
+                  <p class="mt"><span>{s.extends}</span><span>{s.diagrams.length === DIAGRAM_TYPES.length ? 'todos los diagramas' : s.diagrams.map((d) => DIAGRAM_NAMES[d].toLowerCase()).join(', ')}</span></p>
+                </a>
+              ))}
+            </div>
+          </div>
+        ))}
+        <p class="note">Actor y paquete también son de UML; como se dibujan con ícono, están en los nodos clásicos.</p>
+      </div>
+    </section>
+
     <section class="s" id="zonas">
       <div class="wrap">
-        <header class="sh"><span class="clause">05</span><h2>Zonas</h2><p>Contenedores para agrupar por capa. Se anidan: una plataforma contiene proveedores, que contienen repositorios, que contienen servicios.</p></header>
-        <div class="zgrid">
-          {ZONE_KINDS.filter((k) => ZONE_FACETS[k].origin !== 'uml').map((k) => (
-            <div class="zcard">
-              <Diagram doc={zoneDoc(k)} embedStyles={false} />
-              <h3>{ZONES[k]}</h3>
-              <p>{ZONE_INFO[k].description}</p>
+        <header class="sh"><span class="clause">{clause('zonas')}</span><h2>Zonas</h2><p>Contenedores para agrupar por capa. Se anidan: una plataforma contiene proveedores, que contienen repositorios, que contienen servicios.</p></header>
+        {[['Del perfil', profileZones], ['De UML 2.5', umlZones]].map(([group, kinds]) => (
+          <div class="cgroup">
+            <h3>{group}</h3>
+            <div class="zgrid" data-fill="plate">
+              {(kinds as ZoneKind[]).map((k) => (
+                <div class="zcard fplate-host">
+                  <div class="fplate zv"><span class="fig">fig. {clause('zonas')}.{zoneFig(k)}</span><Diagram doc={zoneDoc(k)} embedStyles={false} /></div>
+                  <h3>{ZONES[k]}</h3>
+                  <p>{ZONE_INFO[k].description}</p>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
     </section>
 
     <section class="s" id="conectores">
       <div class="wrap">
-        <header class="sh"><span class="clause">06</span><h2>Conectores</h2><p>La etiqueta va sobre la línea, sin fondo, en minúsculas y con el protocolo o la acción. En tramos verticales va a la derecha. La flecha apunta hacia quien recibe.</p></header>
-        {[['Flujo', false], ['IA', true]].map(([group, isAi]) => (
+        <header class="sh"><span class="clause">{clause('conectores')}</span><h2>Conectores</h2><p>La etiqueta va sobre la línea, sin fondo, en minúsculas y con el protocolo o la acción. En tramos verticales va a la derecha. La flecha apunta hacia quien recibe.</p></header>
+        {([['Flujo', PROFILE.filter((c) => !c.ai)], ['IA', PROFILE.filter((c) => c.ai)], ['Relaciones de UML 2.5', UML_RELATIONS]] as const).map(([group, list]) => (
           <div class="cgroup">
             <h3>{group}</h3>
-            <div class="clist">
-              {PROFILE.filter((c) => c.ai === isAi).map((c) => (
+            <div class="clist" data-fill="row">
+              {list.map((c) => (
                 <a class="crow" href={connectorHref(c)}>
                   <svg class="euml" viewBox="0 0 150 44" aria-hidden="true">
                     <EdgePath type={c.type} points={[[6, 26], [144, 26]]} />
@@ -193,7 +376,7 @@ import { breadcrumbs } from '../lib/seo';
 
     <section class="s" id="leyenda">
       <div class="wrap">
-        <header class="sh"><span class="clause">07</span><h2>Leyenda</h2><p>Todo diagrama eUML lleva su recuadro «Key». El editor lo genera solo, con únicamente los elementos que aparecen en el lienzo.</p></header>
+        <header class="sh"><span class="clause">{clause('leyenda')}</span><h2>Leyenda</h2><p>Todo diagrama eUML lleva su recuadro «Key». El editor lo genera solo, con únicamente los elementos que aparecen en el lienzo.</p></header>
         <div class="keywrap">
           <div class="prose">
             <p><b>Por qué es obligatoria.</b> Un diagrama por capas mezcla protocolos, colas y llamadas a modelos en el mismo plano. Sin leyenda, un punteado puede significar cualquier cosa.</p>
@@ -205,9 +388,57 @@ import { breadcrumbs } from '../lib/seo';
       </div>
     </section>
 
+    <section class="s" id="diagramas">
+      <div class="wrap">
+        <header class="sh"><span class="clause">{clause('diagramas')}</span><h2>Tipos de diagrama</h2><p>El tipo de diagrama solo filtra la biblioteca para que tengas a la mano lo que usas: el lienzo acepta cualquier elemento en cualquier diagrama. La secuencia es la única con un lienzo propio, con los participantes en fila y los mensajes en orden.</p></header>
+        <div class="tbl">
+          <table class="dtab">
+            <thead><tr><th>Diagrama</th><th>Elementos</th><th>Zonas</th></tr></thead>
+            <tbody>
+              {diagramRows.map(({ d, symbols, zones }) => (
+                <tr>
+                  <td><b>{DIAGRAM_NAMES[d]}</b><code>{d}</code></td>
+                  <td>
+                    <div class="dicons">
+                      {symbols.map((s) => <a href={symbolHref(s)} title={`${s.name} «${s.stereotype}»`}><Icon id={s.icon} className="glyph" /></a>)}
+                    </div>
+                    <small>{symbols.length} {symbols.length === 1 ? 'elemento' : 'elementos'}</small>
+                  </td>
+                  <td>{zones.length ? zones.map((k) => ZONES[k]).join(', ') : <span class="none">sin zonas propias</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="s" id="archivo">
+      <div class="wrap">
+        <header class="sh"><span class="clause">{clause('archivo')}</span><h2>El archivo .euml</h2><p>Un diagrama es un archivo JSON que separa el modelo de sus vistas. El modelo dice qué existe y cómo se relaciona; la vista dice dónde se dibuja. Así el mismo elemento puede aparecer en más de un diagrama, y la notación textual sale del modelo sin cargar posiciones.</p></header>
+        <div class="filewrap">
+          <div class="halves">
+            <div class="half"><small>model</small><b>Qué existe</b><p>Elementos, conectores y zonas, con sus nombres y relaciones. De aquí sale la notación textual.</p></div>
+            <i aria-hidden="true">+</i>
+            <div class="half"><small>views</small><b>Dónde se dibuja</b><p>Posición de cada nodo, ruta de cada conector y presentación. Un mismo modelo puede tener varias vistas.</p></div>
+          </div>
+          <div class="codeblk filecode"><div class="ch"><span>agente-con-tools.euml</span><span>JSON</span></div><pre class="hlc" set:html={fileJson} /></div>
+          <div class="frows">
+            {FILE_ROWS.map(([half, name, fields, text]) => (
+              <div class="frow">
+                <div class="fk"><small>{half}</small><b>{name}</b></div>
+                <div><div class="fchips">{fields.map((f) => <code>{f}</code>)}</div><p>{text}</p></div>
+              </div>
+            ))}
+            <p class="note">Los ids llevan letras, números, guiones o guion bajo. El esquema completo está en <code>@euml/core</code> y el editor valida cada archivo al abrirlo.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="s" id="notacion">
       <div class="wrap">
-        <header class="sh"><span class="clause">08</span><h2>Notación textual</h2><p>La misma arquitectura en texto, para que un asistente de IA la lea o la modifique. El editor la usa para importar y exportar; no guarda posiciones.</p></header>
+        <header class="sh"><span class="clause">{clause('notacion')}</span><h2>Notación textual</h2><p>La misma arquitectura en texto, para que un asistente de IA la lea o la modifique. El editor la usa para importar y exportar; no guarda posiciones.</p></header>
         <div class="keywrap">
           <div class="prose">
             <p><b>Elementos.</b> Una línea por elemento: su estereotipo y su id.</p>
@@ -221,12 +452,85 @@ import { breadcrumbs } from '../lib/seo';
 
     <section class="s" id="movimiento">
       <div class="wrap">
-        <header class="sh"><span class="clause">09</span><h2>Movimiento</h2><p>El movimiento sale del mismo trazo, sin color ni brillos, y siempre es opcional: se activa por capas y respeta la preferencia de reducir movimiento.</p></header>
+        <header class="sh"><span class="clause">{clause('movimiento')}</span><h2>Movimiento</h2><p>El movimiento sale del mismo trazo, sin color ni brillos, y siempre es opcional: se activa por capas y respeta la preferencia de reducir movimiento.</p></header>
         <MotionGrammar client:visible />
+      </div>
+    </section>
+
+    <section class="s" id="perfil">
+      <div class="wrap">
+        <header class="sh"><span class="clause">{clause('perfil')}</span><h2>Perfil y metaclases</h2><p>eUML no es un lenguaje nuevo. Es un perfil de UML 2.5: cada símbolo es un estereotipo que extiende una metaclase existente, y una herramienta que no conoce el perfil lee cada elemento como su metaclase base. Esta tabla es la definición del perfil.</p></header>
+        <div class="tbl">
+          <table class="mtab">
+            <thead><tr><th>Metaclase de UML 2.5</th><th>Estereotipos y elementos que la usan</th></tr></thead>
+            <tbody>
+              {metaclasses.map(({ m, list }) => (
+                <tr>
+                  <td><b>{m}</b><small>{list.length}</small></td>
+                  <td><div class="chips">{list.map((s) => (
+                    <a href={symbolHref(s)} class:list={[s.origin]}><Icon id={s.icon} className="glyph" />{s.origin === 'uml' ? s.name : `«${s.stereotype}»`}</a>
+                  ))}</div></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div class="rules">
+          <div><h3>Espacios de nombres</h3><p>Los estereotipos de IA llevan el prefijo <code>ai:</code>; los de clientes y usuarios, <code>client:</code> y <code>actor:</code>. Los elementos de UML usan su nombre sin estereotipo.</p></div>
+          <div><h3>Versión</h3><p>Esta es la versión {EUML_VERSION}, un borrador. Cada archivo declara su versión en el campo <code>euml</code>; los cambios que rompan archivos existentes subirán la versión.</p></div>
+          <div><h3>Licencia</h3><p>La especificación se publica con licencia CC BY 4.0 y las librerías <code>@euml/*</code> con MIT. El nombre y el logo de eUML no están cubiertos por esas licencias.</p></div>
+        </div>
       </div>
     </section>
   </main>
 </Base>
+
+<script>
+  import { watchGhosts } from '../lib/ghosts';
+
+  // Riel de secciones: marca la sección activa (la última cuyo inicio cruzó el 35 % de la pantalla) y mueve la marca a su fila.
+  // En escritorio se abre al pasar el cursor o con el teclado (CSS); en pantallas angostas es una píldora que abre la lista.
+  const rail = document.querySelector<HTMLElement>('[data-drail]');
+  if (rail) {
+    const links = [...rail.querySelectorAll<HTMLAnchorElement>('[data-dr]')];
+    const mark = rail.querySelector<HTMLElement>('[data-dr-mark]')!;
+    const pill = rail.querySelector<HTMLButtonElement>('[data-dr-pill]')!;
+    const num = rail.querySelector<HTMLElement>('[data-dr-num]')!;
+    const now = rail.querySelector<HTMLElement>('[data-dr-now]')!;
+    const targets = links.map((a) => document.getElementById(a.hash.slice(1)));
+    let active = -2, ticking = false;
+    const place = () => {
+      const li = links[active]?.parentElement;
+      if (li) mark.style.transform = `translateY(${li.offsetTop + li.offsetHeight / 2 - mark.offsetHeight / 2}px)`;
+    };
+    const update = () => {
+      ticking = false;
+      const line = window.innerHeight * 0.35;
+      let i = -1;
+      targets.forEach((t, k) => { if (t && t.getBoundingClientRect().top <= line) i = k; });
+      if (i === active) return;
+      active = i;
+      links.forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
+      rail.classList.toggle('has-active', i >= 0);
+      num.textContent = i >= 0 ? links[i].querySelector('small')!.textContent : '';
+      now.textContent = i >= 0 ? links[i].querySelector('.dr-lab')!.textContent : 'Secciones';
+      place();
+    };
+    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', () => { place(); onScroll(); }, { passive: true });
+    update();
+
+    // la lista estaba oculta: al abrirla se vuelve a medir dónde va la marca
+    const open = (on: boolean) => { rail.classList.toggle('is-open', on); pill.setAttribute('aria-expanded', String(on)); if (on) place(); };
+    pill.addEventListener('click', () => open(!rail.classList.contains('is-open')));
+    rail.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+    document.addEventListener('pointerdown', (e) => { if (!rail.contains(e.target as Node)) open(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && rail.classList.contains('is-open')) { open(false); pill.focus(); } });
+  }
+
+  watchGhosts();
+</script>
 
 <style>
   .intro { border-top: 0; padding-bottom: 24px; }
@@ -267,8 +571,9 @@ import { breadcrumbs } from '../lib/seo';
   .card .ds { font-size: 13.5px; line-height: 1.45; margin: 4px 0 8px; flex: 1; }
   .card .mt { display: flex; justify-content: space-between; border-top: 1px dashed var(--line); padding-top: 8px; margin: 0; font: 400 11px var(--mono); color: var(--ink-3); }
   .zgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-  .zcard { background: var(--sheet); border: 1.5px solid var(--line); border-radius: 6px; padding: 14px; min-width: 0; }
-  .zcard :global(svg) { margin-bottom: 10px; }
+  .zcard { background: var(--sheet); border: 1.5px solid var(--line); border-radius: 6px; overflow: hidden; min-width: 0; padding-bottom: 16px; }
+  .zv { height: 200px; padding: 28px 22px 18px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .zcard h3, .zcard p { padding-inline: 16px; }
   .zcard p { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-2); }
   .cgroup { margin-bottom: 28px; }
   .cgroup > h3 { font: 600 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 10px; }
@@ -300,4 +605,146 @@ import { breadcrumbs } from '../lib/seo';
   /* Tarjetas y filas enlazan a la ficha de cada símbolo y conector. */
   a.card, a.crow { color: inherit; text-decoration: none; }
   a.card:hover h3, a.crow:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Resumen del perfil, bajo la introducción. */
+  .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 22px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--sheet); box-shadow: 4px 4px 0 var(--f2); }
+  .summary > div { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 10px; padding: 12px 16px; min-width: 0; }
+  .summary > div + div { border-left: 1px solid var(--line); }
+  .summary dt { grid-column: 1 / -1; font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .summary dd { margin: 0; font: 700 34px/1 var(--cond); }
+  .summary span { font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
+
+  /* Presentaciones. */
+  .pres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .pres figure { margin: 0; border: 1.5px solid var(--line); border-radius: 6px; background: var(--sheet); overflow: hidden; min-width: 0; }
+  .pv { height: 170px; padding: 26px 18px 18px; border-bottom: 1px solid var(--line); }
+  .pres figcaption { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: baseline; padding: 12px 14px 14px; border-top: 1px solid var(--line); }
+  .pres figcaption b { font: 600 14px var(--sans); }
+  .pres figcaption code { font-size: 11px; color: var(--ink-3); justify-self: end; }
+  .pres figcaption span { grid-column: 1 / -1; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+
+  /* Elementos de UML. */
+  .ghead { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+  .ghead h3 { margin: 0 !important; }
+  .ghead p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+  .ugrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+  .ucard { display: flex; flex-direction: column; gap: 4px; background: var(--sheet); border: 1.5px solid var(--line); border-radius: 6px; overflow: hidden; color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; min-width: 0; }
+  .ucard:hover { border-color: var(--ink); transform: translateY(-2px); }
+  .ucard:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+  .uv { height: 150px; padding: 26px 18px 16px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .ucard h3, .ucard p { padding-inline: 16px; }
+  .ucard .ds { font-size: 13.5px; line-height: 1.45; margin: 0 0 8px; flex: 1; color: var(--ink-2); }
+  .ucard .mt span + span { text-align: right; }
+  .ucard .mt { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; border-top: 1px dashed var(--line); padding-block: 8px 12px; margin: 0 16px; padding-inline: 0; font: 400 11px var(--mono); color: var(--ink-3); }
+
+  /* Tablas: tipos de diagrama y metaclases. */
+  .tbl { overflow-x: auto; border: 1.5px solid var(--line); border-radius: 6px; background: var(--sheet); }
+  .tbl table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tbl th { text-align: left; font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 12px 16px; border-bottom: 1.5px solid var(--ink); }
+  .tbl td { padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .tbl td b { display: block; font: 600 14.5px var(--sans); color: var(--ink); }
+  .tbl td code { font-size: 11px; color: var(--ink-3); }
+  .dtab td:first-child { width: 170px; }
+  .dtab td:last-child { width: 30%; }
+  .dicons { display: flex; flex-wrap: wrap; gap: 4px; }
+  .dicons a { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 5px; transition: background .15s; }
+  .dicons a:hover { background: var(--f1); }
+  .dicons :global(svg.glyph) { width: 26px; height: 26px; }
+  .dtab small, .mtab small { font: 400 11px var(--mono); color: var(--ink-3); }
+  .zgrid { --ghost-h: 200px; }
+  .none { color: var(--ink-3); }
+  .mtab td:first-child { width: 220px; }
+  .mtab td:first-child b { display: inline; margin-right: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips a { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 5px; border: 1px solid var(--line); border-radius: 5px; font: 400 12.5px var(--mono); color: var(--ink); text-decoration: none; background: var(--paper); transition: border-color .15s; }
+  .chips a.uml { font-family: var(--sans); }
+  .chips a:hover { border-color: var(--ink); }
+  .chips :global(svg.glyph) { width: 20px; height: 20px; }
+  .rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin-top: 28px; }
+  .rules h3 { font: 700 20px var(--cond); margin: 0 0 6px; }
+  .rules p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+
+  /* Archivo .euml: las dos mitades arriba, la referencia en renglones y el ejemplo al lado. */
+  .filewrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); grid-template-areas: "halves code" "rows code"; gap: 22px 32px; align-items: start; }
+  .halves { grid-area: halves; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+  .halves > i { font: 400 18px var(--mono); font-style: normal; color: var(--ink-3); }
+  .half { display: grid; gap: 2px; padding: 14px 16px; background: var(--sheet); border: 1.5px solid var(--ink); border-radius: 6px; box-shadow: 3px 3px 0 var(--f2); height: 100%; }
+  .half small { font: 500 11px var(--mono); color: var(--ink-3); }
+  .half b { font: 700 20px/1.15 var(--cond); }
+  .half p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+  .filecode { grid-area: code; position: sticky; top: 84px; }
+  .filecode pre { font-size: 11.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* un renglón largo se parte con sangría francesa: la continuación queda a la derecha de su inicio */
+  .filecode :global(.ln) { padding-left: calc(3.2em + 4ch); text-indent: -4ch; }
+  .filecode :global(.k) { font-weight: 600; }
+  .frows { grid-area: rows; border-top: 1.5px solid var(--ink); }
+  .frow { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+  .fk { display: grid; align-content: start; gap: 1px; }
+  .fk small { font: 500 10.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .fk b { font: 600 14.5px var(--sans); }
+  .fchips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  .fchips code { font-size: 11.5px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--sheet); color: var(--ink); }
+  .frow p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+
+  /* Láminas: la vista previa va sobre un fondo liso con marcas de corte en las esquinas y su número de figura,
+     como una lámina de un plano. Sin cuadrícula. */
+  .none { display: inline-block; font: 400 11.5px var(--mono); color: var(--ink-3); border: 1px dashed var(--line); border-radius: 4px; padding: 2px 8px; }
+
+  /* Riel de secciones, a la izquierda: un panel flotante como los del editor. Cerrado es una columna de números;
+     al pasar el cursor o con el teclado se abre hacia la derecha con los nombres. Solo cambia el ancho: el alto y las
+     filas no se mueven, así abrir y cerrar es un solo gesto. Angosto: una píldora abajo que abre la lista. */
+  .drail { --rw: 50px; --ease: cubic-bezier(.22, 1, .36, 1); position: fixed; z-index: 30; background: var(--sheet); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 4px 18px -8px rgba(0, 0, 0, .22); color: var(--ink-2); font-size: 13px; }
+  .drail a { color: inherit; text-decoration: none; }
+  .dr-lab { white-space: nowrap; }
+  .dr-ico { flex: none; display: grid; place-items: center; }
+  .dr-ico :global(svg) { display: block; border-radius: 6px; }
+  .dr-head { display: flex; align-items: center; height: 50px; margin: 0 6px 6px; border-bottom: 1px solid var(--line); }
+  .dr-head .dr-ico { width: calc(var(--rw) - 12px); }
+  .dr-head .dr-lab { display: grid; line-height: 1.15; }
+  .dr-head small { font: 400 10.5px var(--mono); color: var(--ink-3); }
+  .dr-head b { font: 700 15px var(--cond); color: var(--ink); }
+  .dr-list { list-style: none; margin: 0; padding: 0; position: relative; }
+  .dr-list a { position: relative; display: flex; align-items: center; height: 28px; margin-inline: 6px; border-radius: 8px; transition: background-color .2s, color .2s; }
+  .dr-list small { flex: none; width: calc(var(--rw) - 12px); text-align: center; font: 400 11px var(--mono); color: var(--ink-3); transition: color .2s; }
+  .dr-list a:hover { color: var(--ink); background: var(--f1); }
+  .dr-list a:hover small, .dr-list a[aria-current] small { color: var(--ink); }
+  .dr-list a[aria-current] { color: var(--ink); font-weight: 600; }
+  .dr-list a[aria-current] small { font-weight: 600; }
+  /* la marca de la sección activa: una barra que se desliza con su propia curva */
+  .dr-mark { position: absolute; left: 0; top: 0; width: 3px; height: 16px; border-radius: 0 2px 2px 0; background: var(--ink); opacity: 0; transition: transform .5s var(--ease), opacity .25s; pointer-events: none; will-change: transform; }
+  .drail.has-active .dr-mark { opacity: 1; }
+  .dr-pill { display: none; }
+
+  @media (min-width: 1360px) {
+    .drail { left: 16px; top: 50%; translate: 0 -50%; width: var(--rw); padding-bottom: 6px; overflow: hidden;
+      /* al cerrar espera un respiro (por si el cursor solo salió de paso) y se recoge junto con los nombres; al abrir, nada */
+      transition: width .3s var(--ease) .05s, box-shadow .3s var(--ease) .05s; }
+    .drail:is(:hover, :focus-within) { width: 232px; box-shadow: 0 14px 34px -14px rgba(0, 0, 0, .32); transition: width .38s var(--ease), box-shadow .3s var(--ease); }
+    /* los nombres: al cerrar se van de una; al abrir entran en cascada, apenas detrás del ancho */
+    .drail .dr-lab { opacity: 0; translate: -8px 0; transition: opacity .14s .03s, translate .2s var(--ease); }
+    .drail:is(:hover, :focus-within) .dr-lab { opacity: 1; translate: 0 0; transition: opacity .28s var(--ease) calc(30ms + var(--i, 0) * 10ms), translate .4s var(--ease) calc(30ms + var(--i, 0) * 10ms); }
+    .drail .dr-head .dr-lab { --i: 0; }
+  }
+  @media (max-width: 1359px) {
+    .drail { left: 14px; bottom: 14px; padding: 4px; }
+    .dr-head, .dr-list { display: none; }
+    .dr-pill { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px 0 6px; border-radius: 10px; cursor: pointer; font-size: 13px; color: var(--ink); transition: background-color .2s; }
+    .dr-pill small { font: 400 11px var(--mono); color: var(--ink-3); }
+    .dr-pill small:empty { display: none; }
+    .dr-pill b { font-weight: 600; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dr-pill i { width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: -135deg; translate: 0 2px; margin-left: 2px; transition: rotate .3s var(--ease), translate .3s var(--ease); }
+    .dr-pill:hover { background: var(--f1); }
+    .dr-pill:focus-visible { box-shadow: 0 0 0 2px var(--ink); }
+    .drail.is-open .dr-pill i { rotate: 45deg; translate: 0 -2px; }
+    /* la lista sube desde la píldora */
+    .drail.is-open .dr-list { display: block; width: min(260px, 80vw); max-height: min(62vh, 420px); overflow: auto; padding: 4px 0 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); transform-origin: bottom left; animation: dr-up .32s var(--ease); }
+    .drail.is-open .dr-list small { width: 36px; }
+    @keyframes dr-up { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+  }
+  @media (prefers-reduced-motion: reduce) { .drail, .drail .dr-lab, .dr-mark, .dr-pill i { transition: none !important; } .drail.is-open .dr-list { animation: none; } }
+
+  @media (max-width: 1000px) { .pres { grid-template-columns: repeat(2, minmax(0, 1fr)); } .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .summary > div:nth-child(3) { border-left: 0; } .summary > div:nth-child(n + 3) { border-top: 1px solid var(--line); } .rules { grid-template-columns: 1fr; } .filewrap { grid-template-columns: 1fr; grid-template-areas: "halves" "code" "rows"; } .filecode { position: static; } }
+  @media (max-width: 600px) { .pres, .summary { grid-template-columns: 1fr; } .summary > div + div { border-left: 0; border-top: 1px solid var(--line); } .frow { grid-template-columns: 1fr; gap: 6px; } .halves { grid-template-columns: 1fr; } .halves > i { display: none; } .dtab td:first-child, .mtab td:first-child { width: auto; } }
 </style>

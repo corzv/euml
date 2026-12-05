@@ -34,17 +34,18 @@ const demoFigure = `<figure class="prod-win ed-mock">
   <a class="pw-dg" href="${editor}/?demo=acme" aria-label="Abrir el Asistente Acme en el editor">${stringify(paint(demo, { legend: true, title: demo.title, legendAt: legendSpot(demo) }))}</a>
   <div class="em-top" aria-hidden="true">
     <div class="em-pill em-file">${ui('menu')}<span class="em-logo">${logoSvg}<b><span>e</span>UML</b></span><span class="em-t">${demo.title}</span></div>
-    <div class="em-pill em-tools"><span>${ui('lock')}</span><i></i><span>${ui('hand')}</span><span class="on">${ui('select')}</span><span>${ui('connect')}</span><span>${ui('zone')}</span><i></i><span class="on">${ui('library')}</span><span>${ui('motion')}</span></div>
-    <div class="em-act"><span class="em-btn">${ui('download')}Exportar</span><span class="em-btn dk">Compartir</span></div>
+    <div class="em-pill em-tools"><i class="bal" data-k="2">2</i><span>${ui('lock')}</span><i></i><span>${ui('hand')}</span><span class="on">${ui('select')}</span><span>${ui('connect')}</span><span>${ui('zone')}</span><i></i><span class="on">${ui('library')}</span><span>${ui('motion')}</span></div>
+    <div class="em-act"><i class="bal" data-k="5">5</i><span class="em-btn">${ui('download')}Exportar</span><span class="em-btn dk">Compartir</span></div>
   </div>
-  <aside class="em-lib" aria-hidden="true"><header><b>Biblioteca</b>${ui('close')}</header><span class="em-search">${ui('search')}Buscar elementos</span>
+  <aside class="em-lib" aria-hidden="true"><i class="bal" data-k="1">1</i><header><b>Biblioteca</b>${ui('close')}</header><span class="em-search">${ui('search')}Buscar elementos</span>
     <small>Agentes e IA <em>12</em></small><div class="em-grid">${libItems.map(([id, n]) => `<span>${sym(id)}<em>${n}</em></span>`).join('')}</div>
     <p class="em-foot">Arrastra al lienzo o haz clic para agregar al centro.</p></aside>
-  <aside class="em-props" aria-hidden="true"><div class="em-tabs"><span class="on">Propiedades</span><span>Elementos</span></div>
+  <aside class="em-props" aria-hidden="true"><i class="bal" data-k="4">4</i><div class="em-tabs"><span class="on">Propiedades</span><span>Elementos</span></div>
     <div class="em-card">${sym('agent')}<div><b>${agent.name}</b><small>«${agent.stereotype}»</small></div></div>
     <label>Nombre</label><span class="em-in">${agent.name}</span>
     <label>Notas</label><span class="em-in">${(agent.notes ?? []).join(', ')}</span>
     <label>Presentación</label><div class="em-pres"><span class="on">${sym('agent')}</span><span><i></i></span><span><i></i></span><span><i></i></span></div></aside>
+  <i class="bal bal-zone" data-k="3" aria-hidden="true">3</i>
   <a class="em-toast" href="${editor}/?demo=acme"><span>Esta es una demo del editor.</span><b>Ábrela y edítala</b></a>
   <div class="em-zoom" aria-hidden="true"><span>${ui('minus')}<b>64%</b>${ui('plus')}</span><span>${ui('undo')}${ui('redo')}</span></div>
 </figure>`;

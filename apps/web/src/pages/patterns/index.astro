@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Ui from '../../components/Ui.astro';
-import { Diagram } from '@euml/react';
+import { Diagram, Icon } from '@euml/react';
 import { allPatterns, categoryLabel } from '../../lib/patterns';
 import { editorUrl } from '../../editor-link';
 import '../../landing/landing.css';
@@ -12,6 +12,11 @@ const categories = [...new Set(all.map((p) => p.category))];
 const editor = editorUrl();
 // Portada del hub: la lámina animada que antes vivía en la landing.
 const lamina = laminaRaw.replace(/<!--[\s\S]*?-->\s*/, '').replaceAll('__EDITOR__', editor);
+// Los clásicos que vienen después (los mismos que anuncia la portada): ocupan su lugar en la rejilla como tarjetas
+// punteadas, en vez de una línea suelta.
+const NEXT = ['Cola de trabajos', 'API gateway', 'CQRS', 'Event sourcing'];
+// Cada categoría con el símbolo de la notación que mejor la cuenta: el filtro habla el mismo idioma que los diagramas.
+const CAT_ICON: Record<string, string> = { agentes: 'agent', 'recuperación': 'rag', 'multi-agente': 'router', control: 'guard', memoria: 'memory', calidad: 'judge' };
 import { breadcrumbs } from '../../lib/seo';
 ---
 
@@ -19,34 +24,64 @@ import { breadcrumbs } from '../../lib/seo';
   <main class="wrap cat">
     <section class="pat-hero"><Fragment set:html={lamina} /></section>
     <div class="all-h">
-      <h2>Todos los patrones</h2>
-      <p>Arquitecturas que se repiten, cada una con su diagrama, cuándo usarla y su notación lista para un asistente de IA.</p>
+      <div>
+        <h2>Todos los patrones</h2>
+        <p>Arquitecturas que se repiten, cada una con su diagrama, cuándo usarla y su notación lista para un asistente de IA.</p>
+      </div>
+      <dl class="tally">
+        <div><dt>publicados</dt><dd>{all.length}</dd></div>
+        <div><dt>categorías</dt><dd>{categories.length}</dd></div>
+        <div class="soon"><dt>por venir</dt><dd>{NEXT.length}</dd></div>
+      </dl>
     </div>
     <div class="cat-tools">
-      <div class="chips" id="chips">
-        <button class="chip" type="button" data-cat="" aria-pressed="true">Todos<small>{all.length}</small></button>
+      <div class="cats" id="chips" role="toolbar" aria-label="Filtrar por categoría">
+        <span class="cats-ind" aria-hidden="true"></span>
+        <button class="cbtn" type="button" data-cat="" aria-pressed="true"><span class="ci"><Ui name="library" /></span><span>Todos</span><small>{all.length}</small></button>
+        <i class="cats-sep" aria-hidden="true"></i>
         {categories.map((c) => (
-          <button class="chip" type="button" data-cat={c} aria-pressed="false">
-            {categoryLabel(c)}<small>{all.filter((p) => p.category === c).length}</small>
+          <button class="cbtn" type="button" data-cat={c} aria-pressed="false">
+            <span class="ci">{CAT_ICON[c] && <Icon id={CAT_ICON[c]} className="glyph" />}</span><span>{categoryLabel(c)}</span><small>{all.filter((p) => p.category === c).length}</small>
           </button>
         ))}
       </div>
-      <label class="search">
-        <Ui name="search" />
-        <input id="q" type="search" placeholder="Buscar patrones" aria-label="Buscar patrones" />
-      </label>
+      <div class="tools-r">
+        <span class="count" id="count" aria-live="polite">{all.length} patrones</span>
+        <label class="search">
+          <Ui name="search" />
+          <input id="q" type="search" placeholder="Buscar patrones" aria-label="Buscar patrones" />
+          <kbd>/</kbd>
+        </label>
+      </div>
     </div>
-    <div class="cgrid" id="grid">
+    <div class="cgrid" id="grid" data-fill="plate">
       {all.map((p) => (
         <a class="ce" href={`/patterns/${p.id}`} data-cat={p.category} data-q={`${p.title} ${p.text.summary} ${p.category}`.toLowerCase()}>
-          <div class="th"><Diagram doc={p.doc} hideLabels embedStyles={false} /></div>
-          <div class="meta"><span>{p.id}</span><span>{categoryLabel(p.category)}</span></div>
-          <b>{p.title}</b>
-          <span class="ds">{p.text.summary}</span>
+          <div class="fplate pth"><span class="fig">{p.id.toUpperCase()}</span><Diagram doc={p.doc} hideLabels embedStyles={false} /></div>
+          <div class="cbody">
+            <small class="meta">{categoryLabel(p.category)}</small>
+            <b>{p.title}</b>
+            <span class="ds">{p.text.summary}</span>
+            <span class="go">Ver el patrón<i aria-hidden="true">→</i></span>
+          </div>
         </a>
       ))}
+      {NEXT.map((t) => (
+        <div class="ce soon" data-next data-q={`${t} clásico`.toLowerCase()} aria-label={`${t}, patrón clásico por venir`}>
+          <div class="pth nx"><span class="fig">por venir</span><i class="g1"></i><i class="g2"></i><i class="g3"></i></div>
+          <div class="cbody">
+            <small class="meta">Clásico</small>
+            <b>{t}</b>
+            <span class="ds">Llega después de los de IA, con su escena, sus pasos y su diagrama.</span>
+          </div>
+        </div>
+      ))}
     </div>
-    <p class="cempty" id="empty" hidden>Ningún patrón coincide con la búsqueda.</p>
+    <div class="empty" id="empty" hidden>
+      <span class="e-node"><span><Ui name="search" /></span></span>
+      <p id="empty-t">Ningún patrón coincide con la búsqueda.</p>
+      <button type="button" id="clear">Limpiar filtros</button>
+    </div>
   </main>
   <script is:inline define:vars={{ editor }}>
     window.EUML = { editor };
@@ -58,27 +93,106 @@ import { breadcrumbs } from '../../lib/seo';
   .cat { padding-block: 48px 72px; }
   /* Portada: la lámina de patrones; el catálogo completo va debajo, separado por la línea fina de las secciones. */
   .pat-hero { padding-bottom: 56px; margin-bottom: 48px; border-bottom: 1px solid var(--line); }
-  .all-h { margin-bottom: 22px; }
-  .all-h h2 { font: 700 clamp(26px, 3vw, 34px)/1.1 var(--cond); margin: 0 0 6px; }
+  .all-h { display: flex; align-items: end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 26px; }
+  .all-h h2 { font: 700 clamp(30px, 3.6vw, 42px)/1.05 var(--cond); margin: 0 0 8px; letter-spacing: -.01em; }
   .all-h p { margin: 0; color: var(--ink-2); max-width: 60ch; }
-  .cat-tools { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 0 0 34px; }
-  .cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 40px 30px; }
-  .ce { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink); min-width: 0; }
-  .ce .th { height: 190px; display: flex; align-items: center; justify-content: center; border-bottom: 1.5px solid var(--ink); padding: 12px 8px 16px; margin-bottom: 10px; border-radius: 8px 8px 0 0; transition: background .15s; }
-  .ce:hover .th { background: var(--f1); }
-  .ce .th > :global(svg) { width: 100%; height: 100%; min-height: 0; }
-  .ce .meta { display: flex; gap: 14px; font: 400 11px var(--mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; }
-  .ce b { font: 700 22px/1.15 var(--cond); }
-  .ce:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
-  .ce .ds { font-size: 13.5px; color: var(--ink-2); line-height: 1.5; }
-  .cempty { color: var(--ink-2); font-size: 14px; }
+  /* cifras del catálogo en una ficha, como el cajetín de un plano */
+  .tally { display: flex; margin: 0; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--sheet); box-shadow: 3px 3px 0 var(--f2); }
+  .tally div { padding: 8px 16px 9px; min-width: 96px; }
+  .tally div + div { border-left: 1px solid var(--line); }
+  .tally dt { font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .tally dd { margin: 2px 0 0; font: 700 26px/1 var(--cond); }
+  .tally .soon dd { color: var(--ink-3); }
+  .cat-tools { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 0 0 22px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .tools-r { display: flex; align-items: center; gap: 14px; }
+  /* Filtro por categoría: una barra flotante como la de herramientas del editor. Cada categoría lleva el símbolo de la
+     notación que la representa; la elegida se marca con una pieza en tinta que se desliza hasta ella. */
+  .cats { --ease: cubic-bezier(.22, 1, .36, 1); position: relative; min-width: 0; flex: 0 1 auto; display: flex; align-items: center; gap: 2px; padding: 4px; background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 10px -6px rgba(0, 0, 0, .25); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .cats::-webkit-scrollbar { display: none; }
+  .cats-ind { position: absolute; left: 0; top: 4px; bottom: 4px; width: 0; border-radius: 8px; background: var(--ink); box-shadow: 0 2px 0 var(--f3); pointer-events: none; }
+  .cats.ready .cats-ind { transition: transform .36s var(--ease), width .36s var(--ease); }
+  /* si no cabe, la barra se desliza y sus bordes se desvanecen para avisarlo */
+  .cats.over { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .cats.over.mid { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+  .cats.over.end { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px); mask-image: linear-gradient(90deg, transparent, #000 28px); }
+  .cats-sep { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--line); }
+  .cbtn { all: unset; box-sizing: border-box; position: relative; z-index: 1; flex: none; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px 0 7px; border-radius: 8px; cursor: pointer; font: 500 13px var(--sans); color: var(--ink-2); white-space: nowrap; transition: color .25s var(--ease), background-color .2s; }
+  .cbtn:hover { color: var(--ink); background: var(--f1); }
+  /* el texto se aclara cuando la marca ya llegó (no antes): nunca queda texto claro sobre la barra clara */
+  .cbtn[aria-pressed="true"] { color: var(--paper); background: none; transition: color .2s var(--ease) .16s, background-color .2s; }
+  .cbtn[aria-pressed="true"] small { transition-delay: .16s; }
+  .cbtn:focus-visible { box-shadow: 0 0 0 2px var(--ink); }
+  .cbtn small { font: 400 11px var(--mono); color: var(--ink-3); transition: color .25s var(--ease); }
+  .cbtn[aria-pressed="true"] small { color: color-mix(in srgb, var(--paper) 62%, transparent); }
+  .ci { display: grid; place-items: center; width: 22px; height: 22px; flex: none; }
+  .ci :global(svg) { width: 20px; height: 20px; }
+  .ci :global(svg.ui) { width: 17px; height: 17px; }
+  /* el símbolo se invierte junto con el texto cuando la marca pasa por debajo */
+  .cbtn[aria-pressed="true"] :global(svg.euml) { --euml-ink: var(--paper); --euml-ink-2: var(--paper); --euml-sheet: var(--ink); --euml-f1: color-mix(in srgb, var(--paper) 18%, var(--ink)); --euml-f2: color-mix(in srgb, var(--paper) 30%, var(--ink)); --euml-f3: color-mix(in srgb, var(--paper) 45%, var(--ink)); --euml-shadow: transparent; }
+  @media (prefers-reduced-motion: reduce) { .cats.ready .cats-ind, .cbtn, .cbtn small { transition: none; } }
+  .count { font: 400 12px var(--mono); color: var(--ink-3); white-space: nowrap; }
+  .search kbd { position: absolute; right: 8px; top: 50%; translate: 0 -50%; font: 400 10.5px var(--mono); color: var(--ink-3); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; pointer-events: none; }
+  .search:focus-within kbd { display: none; }
+
+  /* Tarjetas: lámina arriba (la del sistema de la especificación), texto abajo. */
+  .cgrid { --ghost-h: 210px; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+  .ce { display: flex; flex-direction: column; min-width: 0; background: var(--sheet); border: 1.5px solid var(--line); border-radius: 6px; overflow: hidden; color: var(--ink); text-decoration: none; transition: border-color .2s, transform .2s, box-shadow .2s; }
+  a.ce:hover, a.ce:focus-visible { border-color: var(--ink); transform: translateY(-2px); box-shadow: 0 6px 0 -2px var(--f2); outline: none; }
+  .ce .pth { height: 210px; padding: 30px 20px 20px; border-bottom: 1px solid var(--line); }
+  .ce .cbody { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 14px; flex: 1; }
+  .ce .meta { font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .ce b { font: 700 21px/1.15 var(--cond); }
+  .ce .ds { font-size: 13.5px; color: var(--ink-2); line-height: 1.5; flex: 1; }
+  .ce .go { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); font: 500 12px var(--sans); color: var(--ink-2); }
+  .ce .go i { font-style: normal; transition: translate .25s cubic-bezier(.22, 1, .36, 1); }
+  a.ce:hover .go { color: var(--ink); }
+  a.ce:hover .go i { translate: 4px 0; }
+
+  /* Por venir: la misma tarjeta, punteada, con el esqueleto de un diagrama en la lámina. */
+  .ce.soon { --gl: color-mix(in srgb, var(--ink-3) 42%, transparent); background: none; border: 1.5px dashed var(--gl); }
+  .ce.soon b { color: var(--ink-2); }
+  .ce.soon .ds { color: var(--ink-3); }
+  .nx { position: relative; display: flex; align-items: center; justify-content: center; gap: 0; border-bottom: 1px dashed var(--gl) !important; }
+  .nx .fig { position: absolute; left: 14px; top: 8px; font: 400 10px var(--mono); letter-spacing: .04em; color: var(--ink-3); }
+  .nx i { width: 46px; height: 46px; border: 1.5px dashed var(--gl); border-radius: 10px; flex: none; }
+  .nx i + i { margin-left: 46px; position: relative; }
+  .nx i + i::before { content: ""; position: absolute; right: calc(100% + 6px); top: 50%; width: 34px; border-top: 1.5px dashed var(--gl); }
+
+  .empty { margin-top: 8px; }
+  @media (max-width: 700px) { .all-h { align-items: start; } .cats { width: 100%; } .tools-r { width: 100%; justify-content: space-between; } }
 </style>
 
 <script>
+  import { watchGhosts, fillGhosts } from '../../lib/ghosts';
+
   const q = document.querySelector<HTMLInputElement>('#q')!;
   const chips = [...document.querySelectorAll<HTMLButtonElement>('#chips [data-cat]')];
-  const items = [...document.querySelectorAll<HTMLElement>('#grid [data-q]')];
+  const items = [...document.querySelectorAll<HTMLElement>('#grid > [data-cat]')];
+  const next = [...document.querySelectorAll<HTMLElement>('#grid > [data-next]')];
+  const empty = document.querySelector<HTMLElement>('#empty')!;
+  const emptyT = document.querySelector<HTMLElement>('#empty-t')!;
+  const count = document.querySelector<HTMLElement>('#count')!;
   let cat = new URLSearchParams(location.search).get('cat') ?? '';
+  const bar = document.querySelector<HTMLElement>('#chips')!;
+  const ind = bar.querySelector<HTMLElement>('.cats-ind')!;
+  // la marca en tinta se desliza bajo la categoría elegida (y la barra se desplaza para mostrarla en pantallas angostas)
+  function mark() {
+    const on = chips.find((c) => c.dataset.cat === cat) ?? chips[0];
+    ind.style.width = `${on.offsetWidth}px`;
+    ind.style.transform = `translateX(${on.offsetLeft}px)`;
+    if (bar.scrollWidth > bar.clientWidth) on.scrollIntoView({ block: 'nearest', inline: 'center', behavior: bar.classList.contains('ready') ? 'smooth' : 'auto' });
+  }
+  // bordes desvanecidos según hacia dónde queda barra por deslizar
+  function edges() {
+    const over = bar.scrollWidth > bar.clientWidth + 1, x = bar.scrollLeft, max = bar.scrollWidth - bar.clientWidth;
+    bar.classList.toggle('over', over);
+    bar.classList.toggle('mid', over && x > 2 && x < max - 2);
+    bar.classList.toggle('end', over && x >= max - 2);
+  }
+  bar.addEventListener('scroll', edges, { passive: true });
+  addEventListener('resize', () => { mark(); edges(); }, { passive: true });
+  edges();
+  document.fonts?.ready.then(mark);
 
   function apply() {
     const v = q.value.trim().toLowerCase();
@@ -87,8 +201,15 @@ import { breadcrumbs } from '../../lib/seo';
       it.hidden = (!!cat && it.dataset.cat !== cat) || (!!v && !it.dataset.q!.includes(v));
       if (!it.hidden) shown++;
     }
+    // los clásicos por venir solo acompañan la vista completa (o una búsqueda que los nombra)
+    for (const n of next) n.hidden = !!cat || (!!v && !n.dataset.q!.includes(v));
     for (const c of chips) c.setAttribute('aria-pressed', String(c.dataset.cat === cat));
-    document.querySelector<HTMLElement>('#empty')!.hidden = shown > 0;
+    mark();
+    const none = shown === 0 && next.every((n) => n.hidden);
+    empty.hidden = !none;
+    emptyT.textContent = v ? `Ningún patrón coincide con «${q.value.trim()}».` : 'Ningún patrón en esta categoría todavía.';
+    count.textContent = `${shown} ${shown === 1 ? 'patrón' : 'patrones'}`;
+    fillGhosts();
     const url = new URL(location.href);
     if (cat) url.searchParams.set('cat', cat); else url.searchParams.delete('cat');
     history.replaceState(null, '', url);
@@ -96,8 +217,11 @@ import { breadcrumbs } from '../../lib/seo';
 
   for (const c of chips) c.addEventListener('click', () => { cat = c.dataset.cat ?? ''; apply(); });
   q.addEventListener('input', apply);
+  document.querySelector('#clear')!.addEventListener('click', () => { q.value = ''; cat = ''; apply(); q.focus(); });
   addEventListener('keydown', (e) => {
     if (e.key === '/' && !(e.target as HTMLElement).matches('input, textarea')) { e.preventDefault(); q.focus(); }
   });
+  watchGhosts();
   apply();
+  requestAnimationFrame(() => bar.classList.add('ready'));
 </script>

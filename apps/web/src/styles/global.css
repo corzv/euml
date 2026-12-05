@@ -94,3 +94,54 @@ h3 { font: 600 15px/1.3 var(--sans); margin: 0; }
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--sheet); padding: 9px 16px; border-radius: 8px; font-size: 13px; z-index: 40; max-width: calc(100vw - 32px); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Láminas, fantasmas y estados vacíos: piezas compartidas por la especificación, los patrones y las herramientas.
+   --------------------------------------------------------------------------------------------------------------- */
+
+/* Lámina: la vista previa de una tarjeta. Fondo liso con su propio tono (entre la hoja y el relleno 1, para no
+   confundirse con el papel de la página), marcas de corte en las esquinas y su número de figura. Sin cuadrícula. */
+.fplate {
+  --plate-bg: color-mix(in srgb, var(--sheet) 55%, var(--f1)); --pm: var(--ink-3); --pl: linear-gradient(var(--pm), var(--pm));
+  position: relative; display: grid; place-items: center; min-width: 0;
+  background:
+    var(--pl) left 10px top 10px / 9px 1px no-repeat, var(--pl) left 10px top 10px / 1px 9px no-repeat,
+    var(--pl) right 10px top 10px / 9px 1px no-repeat, var(--pl) right 10px top 10px / 1px 9px no-repeat,
+    var(--pl) left 10px bottom 10px / 9px 1px no-repeat, var(--pl) left 10px bottom 10px / 1px 9px no-repeat,
+    var(--pl) right 10px bottom 10px / 9px 1px no-repeat, var(--pl) right 10px bottom 10px / 1px 9px no-repeat,
+    var(--plate-bg);
+}
+.fplate > svg { width: 100%; height: 100%; }
+.fplate .fig { position: absolute; left: 26px; top: 6px; font: 400 10px var(--mono); letter-spacing: .04em; color: var(--ink-3); }
+a:hover > .fplate, a:focus-visible > .fplate, .fplate-host:hover .fplate { --pm: var(--ink); }
+
+/* Fantasmas: completan la última fila de una rejilla con los huesos punteados de una tarjeta real (lib/ghosts.ts). */
+.ghost { --gl: color-mix(in srgb, var(--ink-3) 42%, transparent); display: flex; flex-direction: column; gap: 8px; min-width: 0; border: 1.5px dashed var(--gl); border-radius: 6px; padding: 18px 16px 14px; overflow: hidden; }
+.ghost i { display: block; flex: none; }
+.ghost .g-bar { height: 8px; border-radius: 4px; background: var(--f2); }
+.ghost .g-bar.thin { height: 6px; background: none; border: 1px dashed var(--gl); }
+.ghost .g-ico { width: 52px; height: 52px; margin-bottom: 14px; border: 1.5px dashed var(--gl); border-radius: 12px; }
+.ghost .g-rule { margin-top: auto; border-top: 1px dashed var(--gl); padding-top: 8px; }
+.ghost.gv-plate { padding: 0 16px 14px; }
+.ghost .g-box {
+  --pm: var(--gl); --pl: linear-gradient(var(--pm), var(--pm)); margin: 0 -16px 10px; height: var(--ghost-h, 150px); border-bottom: 1px dashed var(--gl);
+  background:
+    var(--pl) left 10px top 10px / 9px 1px no-repeat, var(--pl) left 10px top 10px / 1px 9px no-repeat,
+    var(--pl) right 10px top 10px / 9px 1px no-repeat, var(--pl) right 10px top 10px / 1px 9px no-repeat,
+    var(--pl) left 10px bottom 10px / 9px 1px no-repeat, var(--pl) left 10px bottom 10px / 1px 9px no-repeat,
+    var(--pl) right 10px bottom 10px / 9px 1px no-repeat, var(--pl) right 10px bottom 10px / 1px 9px no-repeat;
+}
+.ghost.gv-row { flex-direction: row; align-items: center; gap: 16px; border: 0; border-bottom: 1px dashed var(--gl); border-radius: 0; padding: 12px 0; }
+.ghost .g-line { width: 138px; margin-inline: 6px; border-top: 1.5px dashed var(--gl); }
+.ghost.gv-row span { flex: 1; display: grid; gap: 7px; }
+
+/* Estado vacío: un nodo punteado sobre una línea punteada; el vacío se lee como "aquí va algo", no como un hueco. */
+.empty { --gl: color-mix(in srgb, var(--ink-3) 42%, transparent); display: grid; justify-items: center; gap: 12px; padding: 48px 20px; text-align: center; border: 1.5px dashed var(--gl); border-radius: 8px; }
+.empty .e-node { display: flex; align-items: center; gap: 10px; width: min(260px, 100%); }
+.empty .e-node::before, .empty .e-node::after { content: ""; flex: 1; border-top: 1.5px dashed var(--gl); }
+.empty .e-node span { display: grid; place-items: center; width: 48px; height: 48px; border: 1.5px dashed var(--gl); border-radius: 12px; background: var(--sheet); color: var(--ink-3); }
+.empty .e-node svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
+.empty p { margin: 0; max-width: 42ch; color: var(--ink-2); font-size: 14px; }
+.empty button { all: unset; cursor: pointer; font: 600 13px var(--sans); color: var(--ink); border: 1px solid var(--line); background: var(--sheet); border-radius: 7px; padding: 6px 12px; }
+.empty button:hover { border-color: var(--ink); }
+.empty button:focus-visible { box-shadow: 0 0 0 2px var(--ink); }

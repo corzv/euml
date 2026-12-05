@@ -1,56 +1,130 @@
 ---
 // Hub de herramientas: /tools. Todo lo que hace el proyecto, con una página por herramienta.
+// Mismo sistema que la especificación: tarjetas con lámina, lo que viene después punteado y los huecos con fantasmas.
 import Base from '../../layouts/Base.astro';
 import ToolVisual from '../../components/ToolVisual.astro';
-import { TOOLS, toolHref } from '../../lib/tools';
-
-const groups = [
-  ['Para dibujar', TOOLS.filter((t) => ['editor', 'export', 'docs'].includes(t.slug))],
-  ['Para tu código', TOOLS.filter((t) => ['react', 'svg', 'icons', 'cli'].includes(t.slug))],
-  ['Con IA', TOOLS.filter((t) => t.slug === 'mcp')],
-] as const;
+import { TOOLS, toolHref, type Tool } from '../../lib/tools';
 import { breadcrumbs } from '../../lib/seo';
+
+const pick = (slugs: string[]) => slugs.map((s) => TOOLS.find((t) => t.slug === s)!).filter(Boolean);
+// Cada grupo con su número de columnas en escritorio, para que las filas cierren sin huecos.
+const groups: { id: string; name: string; text: string; cols: number; list: Tool[] }[] = [
+  { id: 'dibujar', name: 'Para dibujar', text: 'Del lienzo al archivo y a la imagen, sin instalar nada.', cols: 3, list: pick(['editor', 'export', 'docs']) },
+  { id: 'codigo', name: 'Para tu código', text: 'El mismo motor del editor, en tu proyecto y en tu terminal.', cols: 4, list: pick(['react', 'svg', 'icons', 'cli']) },
+];
+const mcp = TOOLS.find((t) => t.slug === 'mcp')!;
+const ready = TOOLS.filter((t) => t.status === 'disponible').length;
 ---
 
 <Base jsonLd={[breadcrumbs([['Herramientas', '/tools']])]} title="Herramientas | eUML" description="Las herramientas de eUML: editor online, exportación, documentación generada, componentes de React, motor SVG, íconos, CLI y servidor MCP para Claude.">
   <main class="wrap th">
     <header class="th-h">
-      <h1>Herramientas</h1>
-      <p>Todo lo que puedes hacer con un diagrama eUML: dibujarlo en el navegador, exportarlo, documentarlo, ponerlo en tu sitio o pedirle a Claude que lo mantenga al día.</p>
+      <div>
+        <h1>Herramientas</h1>
+        <p>Todo lo que puedes hacer con un diagrama eUML: dibujarlo en el navegador, exportarlo, documentarlo, ponerlo en tu sitio o pedirle a Claude que lo mantenga al día.</p>
+      </div>
+      <dl class="tally">
+        <div><dt>herramientas</dt><dd>{TOOLS.length}</dd></div>
+        <div><dt>disponibles</dt><dd>{ready}</dd></div>
+        <div class="soon"><dt>pronto</dt><dd>{TOOLS.length - ready}</dd></div>
+      </dl>
     </header>
-    {groups.map(([name, list]) => (
-      <section>
-        <h2>{name}</h2>
-        <div class="grid">
-          {list.map((t) => (
-            <a class="card" href={toolHref(t)}>
-              <div class="art"><ToolVisual kind={t.visual} small /></div>
+
+    {groups.map((g, gi) => (
+      <section aria-labelledby={`g-${g.id}`}>
+        <div class="gh"><span class="gn">{String(gi + 1).padStart(2, '0')}</span><h2 id={`g-${g.id}`}>{g.name}</h2><p>{g.text}</p><small>{g.list.length} herramientas</small></div>
+        <div class="grid" style={`--cols:${g.cols}`} data-fill="plate">
+          {g.list.map((t) => (
+            <a class:list={['card', { soon: t.status === 'pronto' }]} href={toolHref(t)}>
+              <ToolVisual kind={t.visual} small />
               <div class="tx">
                 <small>{t.kind}<em class:list={[t.status]}>{t.status}</em></small>
                 <b>{t.name}</b>
                 <p>{t.tagline}</p>
+                <span class="go">Ver la herramienta<i aria-hidden="true">→</i></span>
               </div>
             </a>
           ))}
         </div>
       </section>
     ))}
+
+    <section aria-labelledby="g-ia">
+      <div class="gh"><span class="gn">03</span><h2 id="g-ia">Con IA</h2><p>Que un asistente lea tu repositorio y mantenga el diagrama al día.</p><small>1 herramienta</small></div>
+      <a class:list={['card', 'wide', { soon: mcp.status === 'pronto' }]} href={toolHref(mcp)}>
+        <ToolVisual kind={mcp.visual} />
+        <div class="tx">
+          <small>{mcp.kind}<em class:list={[mcp.status]}>{mcp.status}</em></small>
+          <b>{mcp.name}</b>
+          <p>{mcp.tagline}</p>
+          <ul>{mcp.features.slice(0, 3).map(([n, d]) => <li><b>{n}</b><span>{d}</span></li>)}</ul>
+          <span class="go">Ver la herramienta<i aria-hidden="true">→</i></span>
+        </div>
+      </a>
+    </section>
   </main>
 </Base>
 
+<script>
+  import { watchGhosts } from '../../lib/ghosts';
+  watchGhosts();
+</script>
+
 <style>
-  .th { padding-block: 48px 80px; display: grid; gap: 44px; }
+  .th { padding-block: 48px 80px; display: grid; gap: 48px; }
+  .th-h { display: flex; align-items: end; justify-content: space-between; gap: 28px; flex-wrap: wrap; }
   .th-h h1 { font: 700 clamp(38px, 5vw, 58px)/1.02 var(--cond); margin: 0 0 12px; letter-spacing: -.01em; }
-  .th-h p { font-size: 18px; line-height: 1.6; color: var(--ink-2); max-width: 62ch; margin: 0; }
-  h2 { font: 700 24px var(--cond); margin: 0 0 16px; padding-top: 26px; border-top: 1px solid var(--line); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
-  .card { display: flex; flex-direction: column; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--sheet); overflow: hidden; color: var(--ink); text-decoration: none; box-shadow: 4px 4px 0 var(--f2); transition: transform .15s, box-shadow .15s; }
-  .card:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--f2); }
-  .art { height: 190px; border-bottom: 1px solid var(--line); }
-  .tx { padding: 14px 18px 18px; display: grid; gap: 4px; }
-  .tx small { display: flex; gap: 10px; align-items: center; font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .th-h p { font-size: 18px; line-height: 1.6; color: var(--ink-2); max-width: 60ch; margin: 0; }
+  /* cifras en una ficha, como el cajetín de un plano */
+  .tally { display: flex; margin: 0; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--sheet); box-shadow: 3px 3px 0 var(--f2); }
+  .tally div { padding: 8px 16px 9px; min-width: 104px; }
+  .tally div + div { border-left: 1px solid var(--line); }
+  .tally dt { font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .tally dd { margin: 2px 0 0; font: 700 26px/1 var(--cond); }
+  .tally .soon dd { color: var(--ink-3); }
+
+  /* Encabezado de grupo: número, nombre y una línea, sobre una regla en tinta */
+  .gh { display: grid; grid-template-columns: auto auto 1fr auto; align-items: baseline; gap: 4px 14px; padding-top: 14px; margin-bottom: 18px; border-top: 1.5px solid var(--ink); }
+  .gn { font: 400 12px var(--mono); color: var(--ink-3); }
+  .gh h2 { font: 700 26px var(--cond); margin: 0; }
+  .gh p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+  .gh small { font: 400 11.5px var(--mono); color: var(--ink-3); }
+
+  .grid { --ghost-h: 190px; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 16px; }
+  .card { display: flex; flex-direction: column; min-width: 0; border: 1.5px solid var(--line); border-radius: 6px; background: var(--sheet); overflow: hidden; color: var(--ink); text-decoration: none; transition: border-color .2s, transform .2s, box-shadow .2s; }
+  .card:hover, .card:focus-visible { border-color: var(--ink); transform: translateY(-2px); box-shadow: 0 6px 0 -2px var(--f2); outline: none; }
+  .card > :global(.tv) { height: 190px; flex: none; border-bottom: 1px solid var(--line); }
+  .tx { padding: 14px 16px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .tx small { display: flex; gap: 10px; align-items: center; font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
   .tx em { font-style: normal; border: 1px solid currentColor; border-radius: 3px; padding: 0 5px; text-transform: none; letter-spacing: 0; }
   .tx em.disponible { color: var(--ink); }
-  .tx b { font: 700 22px/1.15 var(--cond); }
-  .tx p { margin: 0; color: var(--ink-2); font-size: 14.5px; line-height: 1.5; }
+  .tx em.pronto { border-style: dashed; }
+  .tx > b { font: 700 21px/1.15 var(--cond); }
+  .tx > p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.5; flex: 1; }
+  .go { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); font: 500 12px var(--sans); color: var(--ink-2); }
+  .go i { font-style: normal; transition: translate .25s cubic-bezier(.22, 1, .36, 1); }
+  .card:hover .go { color: var(--ink); }
+  .card:hover .go i { translate: 4px 0; }
+  /* Lo que viene después va punteado: se lee como "en camino", no como algo que ya puedes usar */
+  .card.soon { --gl: color-mix(in srgb, var(--ink-3) 42%, transparent); border-style: dashed; border-color: var(--gl); }
+  .card.soon:hover { border-color: var(--ink-3); }
+
+  /* Con IA: una sola tarjeta a lo ancho, ilustración a la izquierda y lo que hace a la derecha */
+  .card.wide { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .card.wide > :global(.tv) { height: auto; min-height: 260px; border-bottom: 0; border-right: 1px solid var(--line); }
+  .card.soon.wide > :global(.tv) { border-right-style: dashed; border-right-color: var(--gl); }
+  .card.wide .tx { padding: 22px 24px 18px; }
+  .card.wide .tx > b { font-size: 28px; }
+  .card.wide ul { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--line); }
+  .card.wide li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: 13.5px; }
+  .card.wide li b { font-weight: 600; }
+  .card.wide li span { color: var(--ink-2); }
+
+  @media (max-width: 1100px) { .grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } }
+  @media (max-width: 760px) {
+    .gh { grid-template-columns: auto 1fr; } .gh p { grid-column: 1 / -1; } .gh small { display: none; }
+    .card.wide { grid-template-columns: 1fr; } .card.wide > :global(.tv) { min-height: 200px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .card.wide li { grid-template-columns: 1fr; gap: 2px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .card, .go i { transition: none; } }
 </style>

@@ -10,7 +10,7 @@ import { ogImageFor } from '../lib/og';
 interface Props {
   title: string;
   description?: string;
-  /** Encabezado a todo el ancho (páginas de documentación en tres columnas). */
+  /** Encabezado a todo el ancho y sin pie (páginas de documentación en tres columnas, con su propia navegación). */
   full?: boolean;
   /** Datos estructurados (schema.org) de la página. */
   jsonLd?: JsonLd[];
@@ -72,7 +72,8 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
       </div>
     </header>
     <slot />
-    <Footer />
+    {/* Las páginas de documentación a todo el ancho ya tienen su navegación a la izquierda: no llevan pie. */}
+    {!full && <Footer />}
     <script>
       // Barra de vidrio: después del primer scroll se vuelve acrílica.
       const bar = document.querySelector<HTMLElement>('header.top');
