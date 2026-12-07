@@ -6,6 +6,7 @@ import { VISIBILITIES, VISIBILITY_NAMES, emptyMember, formatMember, parseMember,
 import { Ic } from './icons';
 import { useEditor } from './store';
 import { Menu, MenuItem } from './ui';
+import { t } from './i18n';
 
 const next = (v: Member['vis']): Visibility => VISIBILITIES[(VISIBILITIES.indexOf(v as Visibility) + 1) % VISIBILITIES.length]!;
 
@@ -54,18 +55,18 @@ export function MemberList({ label, value, operation, onChange, toAssociation, T
     <div className="fld mlist">
       <div className="mhead">
         <span>{label}</span>
-        <button type="button" className="mtext" aria-pressed={text} onClick={() => setText(!text)}>Texto</button>
+        <button type="button" className="mtext" aria-pressed={text} onClick={() => setText(!text)}>{t('Texto')}</button>
       </div>
       {text ? Text() : (
         <>
           {rows.map((m, i) => (
             <div key={i} className={operation ? 'mrow op' : 'mrow'}>
-              <button type="button" className="mvis" title={m.vis ? `${VISIBILITY_NAMES[m.vis]}. Clic para cambiar` : 'Sin visibilidad. Clic para poner una'}
-                aria-label={`Visibilidad: ${m.vis ? VISIBILITY_NAMES[m.vis] : 'ninguna'}`} onClick={() => patch(i, { vis: next(m.vis) }, true)}>
+              <button type="button" className="mvis" title={m.vis ? t('{0}. Clic para cambiar', VISIBILITY_NAMES[m.vis]) : t('Sin visibilidad. Clic para poner una')}
+                aria-label={t('Visibilidad: {0}', m.vis ? VISIBILITY_NAMES[m.vis] : t('ninguna'))} onClick={() => patch(i, { vis: next(m.vis) }, true)}>
                 {m.vis || '·'}
               </button>
               <input ref={(el) => { names.current[i] = el; }} className={['mname', m.isStatic && 'und', m.isAbstract && 'abs'].filter(Boolean).join(' ')}
-                value={m.name} placeholder="nombre" aria-label="Nombre" spellCheck={false}
+                value={m.name} placeholder={t('nombre')} aria-label={t('Nombre')} spellCheck={false}
                 onFocus={() => useEditor.getState().checkpoint()}
                 onChange={(e) => {
                   // Escribir + - # ~ al empezar pone la visibilidad en lugar del carácter.
@@ -80,32 +81,32 @@ export function MemberList({ label, value, operation, onChange, toAssociation, T
               {operation && (
                 <>
                   <span className="mpunct po">(</span>
-                  <input className="mparams" value={m.params ?? ''} placeholder="parámetros" aria-label="Parámetros" spellCheck={false}
+                  <input className="mparams" value={m.params ?? ''} placeholder={t('parámetros')} aria-label={t('Parámetros')} spellCheck={false}
                     onFocus={() => useEditor.getState().checkpoint()} onChange={(e) => patch(i, { params: e.target.value })}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); insert(i + 1); } }} />
                   <span className="mpunct pc">)</span>
                 </>
               )}
               <span className="mpunct pk">:</span>
-              <input className="mtype" value={m.type} placeholder="tipo" aria-label="Tipo" spellCheck={false}
+              <input className="mtype" value={m.type} placeholder={t('tipo')} aria-label={t('Tipo')} spellCheck={false}
                 onFocus={() => useEditor.getState().checkpoint()} onChange={(e) => patch(i, { type: e.target.value })}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); insert(i + 1); } }} />
-              <Menu label="Más opciones" trigger={<Ic k="menu" />}>
-                <MenuItem checked={m.isStatic} onClick={() => patch(i, { isStatic: !m.isStatic }, true)}>Estático</MenuItem>
+              <Menu label={t('Más opciones')} trigger={<Ic k="menu" />}>
+                <MenuItem checked={m.isStatic} onClick={() => patch(i, { isStatic: !m.isStatic }, true)}>{t('Estático')}</MenuItem>
                 {operation
-                  ? <MenuItem checked={m.isAbstract} onClick={() => patch(i, { isAbstract: !m.isAbstract }, true)}>Abstracta</MenuItem>
-                  : <MenuItem checked={m.readOnly} onClick={() => patch(i, { readOnly: !m.readOnly }, true)}>Solo lectura</MenuItem>}
+                  ? <MenuItem checked={m.isAbstract} onClick={() => patch(i, { isAbstract: !m.isAbstract }, true)}>{t('Abstracta')}</MenuItem>
+                  : <MenuItem checked={m.readOnly} onClick={() => patch(i, { readOnly: !m.readOnly }, true)}>{t('Solo lectura')}</MenuItem>}
                 <hr />
                 {VISIBILITIES.map((v) => <MenuItem key={v} checked={m.vis === v} note={v} onClick={() => patch(i, { vis: v }, true)}>{VISIBILITY_NAMES[v][0]!.toUpperCase() + VISIBILITY_NAMES[v].slice(1)}</MenuItem>)}
                 <hr />
-                <MenuItem disabled={i === 0} onClick={() => move(i, -1)}>Subir</MenuItem>
-                <MenuItem disabled={i === rows.length - 1} onClick={() => move(i, 1)}>Bajar</MenuItem>
-                {(() => { const run = !operation && toAssociation?.(m, i); return run ? <MenuItem onClick={run}>Convertir en asociación</MenuItem> : null; })()}
-                <MenuItem onClick={() => remove(i)}>Eliminar</MenuItem>
+                <MenuItem disabled={i === 0} onClick={() => move(i, -1)}>{t('Subir')}</MenuItem>
+                <MenuItem disabled={i === rows.length - 1} onClick={() => move(i, 1)}>{t('Bajar')}</MenuItem>
+                {(() => { const run = !operation && toAssociation?.(m, i); return run ? <MenuItem onClick={run}>{t('Convertir en asociación')}</MenuItem> : null; })()}
+                <MenuItem onClick={() => remove(i)}>{t('Eliminar')}</MenuItem>
               </Menu>
             </div>
           ))}
-          <button type="button" className="madd" onClick={() => insert(rows.length)}><Ic k="plus" />{operation ? 'Agregar operación' : 'Agregar atributo'}</button>
+          <button type="button" className="madd" onClick={() => insert(rows.length)}><Ic k="plus" />{operation ? t('Agregar operación') : t('Agregar atributo')}</button>
         </>
       )}
     </div>

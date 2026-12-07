@@ -5,6 +5,7 @@ import type { Provider, Session, User } from '@supabase/supabase-js';
 import { useAccount } from '../hub/account';
 import { flushSync, forgetCloud, useWorkspace } from '../hub/workspace';
 import { supabase } from './client';
+import { chosen, lang, locale, rememberLang, t } from '../i18n';
 
 export type Plan = 'free' | 'pro' | 'team';
 export type Role = 'owner' | 'admin' | 'editor' | 'commenter' | 'viewer';
@@ -59,6 +60,19 @@ function mfaOf(session: Session) {
   try { aal = JSON.parse(atob(session.access_token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))).aal ?? ''; } catch { /* token raro: se trata como aal1 */ }
   return { totp, email, pending: (totp || email) && aal !== 'aal2' };
 }
+
+/** Guarda el idioma en el perfil (correos de la plataforma) y en user_metadata (correos de Supabase Auth). */
+async function saveLocale(userId: string, value: string) {
+  await Promise.all([
+    supabase!.from('profiles').update({ locale: value }).eq('id', userId),
+    supabase!.auth.updateUser({ data: { locale: value } }),
+  ]).catch(() => { /* sin red: se reintenta en la siguiente carga */ });
+}
+// Al cambiar de idioma en Configuración se guarda antes de recargar.
+addEventListener('euml:lang', (e) => {
+  const u = useSession.getState().user;
+  if (u) void saveLocale(u.id, (e as CustomEvent<string>).detail);
+});
 
 /** La URL de vuelta con una marca (reset=1) para reconocer a qué se volvió. */
 const marked = (key: string) => { const u = new URL(back()); u.searchParams.set(key, '1'); return u.href; };
@@ -148,7 +162,7 @@ export const useSession = create<SessionState>()((set, get) => ({
     const user = get().user;
     if (!supabase || !user) return;
     const [prof, mem] = await Promise.all([
-      supabase.from('profiles').select('name,avatar_seed,framework').eq('id', user.id).maybeSingle(),
+      supabase.from('profiles').select('name,avatar_seed,framework,locale').eq('id', user.id).maybeSingle(),
       supabase.from('workspace_members').select('role, workspaces(id,kind,name,plan,seats,subscription_status,current_period_end,cancel_at_period_end,stripe_customer_id)').eq('user_id', user.id),
     ]);
     if (mem.error) throw mem.error;
@@ -159,13 +173,18 @@ export const useSession = create<SessionState>()((set, get) => ({
         subscriptionStatus: (w.subscription_status as string) ?? null, currentPeriodEnd: (w.current_period_end as string) ?? null,
         cancelAtPeriodEnd: !!w.cancel_at_period_end, hasBilling: !!w.stripe_customer_id,
       }] : [];
-    }).sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name, 'es') : a.kind === 'personal' ? -1 : 1));
+    }).sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name, locale) : a.kind === 'personal' ? -1 : 1));
     const profile = prof.data ? { name: prof.data.name, avatarSeed: prof.data.avatar_seed, framework: prof.data.framework } : null;
     // El perfil de la nube manda sobre lo guardado en este navegador.
     if (profile) useAccount.getState().set({ name: profile.name, seed: profile.avatarSeed, framework: profile.framework as never });
-    let saved: string | null = null;
-    try { saved = localStorage.getItem(CURRENT); } catch { /* nada */ }
-    const pick = workspaces.find((w) => w.id === (get().currentId ?? saved)) ?? workspaces.find((w) => w.kind === 'personal') ?? workspaces[0] ?? null;
+    // Idioma: si en este navegador nunca se eligió, manda el del perfil (y se recarga para pintarlo); si se eligió aquí,
+    // ese pasa al perfil y a user_metadata.locale, que es lo que leen las plantillas de correo de Supabase.
+    const saved = prof.data?.locale as string | undefined;
+    if (saved && saved !== lang && !chosen() && (saved === 'en' || saved === 'es')) { rememberLang(saved); location.reload(); return; }
+    if (prof.data && (saved !== lang || user.user_metadata?.locale !== lang)) void saveLocale(user.id, lang);
+    let current: string | null = null;
+    try { current = localStorage.getItem(CURRENT); } catch { /* nada */ }
+    const pick = workspaces.find((w) => w.id === (get().currentId ?? current)) ?? workspaces.find((w) => w.kind === 'personal') ?? workspaces[0] ?? null;
     set({ profile, workspaces });
     if (pick) await get().switchTo(pick.id);
   },
@@ -187,7 +206,7 @@ export const useSession = create<SessionState>()((set, get) => ({
     if (error) throw error;
   },
   signUpEmail: async (email, password, name) => {
-    const { data, error } = await supabase!.auth.signUp({ email, password, options: { data: { full_name: name.trim() }, emailRedirectTo: back() } });
+    const { data, error } = await supabase!.auth.signUp({ email, password, options: { data: { full_name: name.trim(), locale: lang }, emailRedirectTo: back() } });
     if (error) throw error;
     return data.session ? 'signed-in' : 'confirm-email';
   },
@@ -259,5 +278,5 @@ export const currentPlan = (): Plan => useSession.getState().current()?.plan ?? 
 /** ¿El espacio abierto paga (Pro o Team)? Exportar imágenes y la documentación lo piden. */
 export const isPaid = () => currentPlan() !== 'free';
 
-export const PLAN_NAMES: Record<Plan, string> = { free: 'Gratis', pro: 'Pro Personal', team: 'Team' };
-export const ROLE_NAMES: Record<Role, string> = { owner: 'Dueño', admin: 'Admin', editor: 'Editor', commenter: 'Comentarista', viewer: 'Lector' };
+export const PLAN_NAMES: Record<Plan, string> = { free: t('Gratis'), pro: t('Pro Personal'), team: t('Team') };
+export const ROLE_NAMES: Record<Role, string> = { owner: t('Dueño'), admin: t('Admin'), editor: t('Editor'), commenter: t('Comentarista'), viewer: t('Lector') };

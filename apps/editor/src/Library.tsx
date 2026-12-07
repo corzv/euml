@@ -15,6 +15,7 @@ import { bounds } from '@euml/svg';
 import { Ic, type IconName } from './icons';
 import { useEditor } from './store';
 import { ScrollArea } from './ui';
+import { t } from './i18n';
 
 export const ZoneGlyph = ({ kind, w = 32, h = 32 }: { kind: ZoneKind; w?: number; h?: number }) => (
   <svg className="euml" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
@@ -31,8 +32,8 @@ export const ElementGlyph = ({ stereotype }: { stereotype: string }) => <SymbolG
 const CATS = ['people', 'service', 'data', 'ai', 'struct', 'usecase', 'behavior', 'note'] as const;
 type Cat = (typeof CATS)[number];
 const CAT_NAMES: Record<Cat, string> = {
-  people: 'Personas y clientes', service: 'Servicios e infraestructura', data: 'Datos', ai: 'Agentes e IA',
-  struct: 'Estructura', usecase: 'Casos de uso y robustez', behavior: 'Comportamiento', note: 'Notas',
+  people: t('Personas y clientes'), service: t('Servicios e infraestructura'), data: t('Datos'), ai: t('Agentes e IA'),
+  struct: t('Estructura'), usecase: t('Casos de uso y robustez'), behavior: t('Comportamiento'), note: t('Notas'),
 };
 const UML_CAT: Record<string, Cat> = {
   usecase: 'usecase', boundary: 'usecase', control: 'usecase', entity: 'usecase',
@@ -43,10 +44,10 @@ const catOf = (s: SymbolDef): Cat => (s.kind === 'uml' || s.kind === 'zone' ? UM
 
 /** Grupos de conectores, como en la especificación. */
 const CONN_GROUPS: [string, ConnectorType[]][] = [
-  ['Flujo', ['sync', 'webhook', 'data', 'event', 'external', 'publish']],
-  ['IA', ['tool', 'retrieve', 'stream', 'delegate']],
-  ['Relaciones de UML', ['association', 'navigation', 'aggregation', 'composition', 'generalization', 'realization', 'dependency', 'assembly', 'include', 'extend', 'anchor']],
-  ['Secuencia, actividad y estados', ['async', 'reply', 'create', 'flow', 'transition']],
+  [t('Flujo'), ['sync', 'webhook', 'data', 'event', 'external', 'publish']],
+  [t('IA'), ['tool', 'retrieve', 'stream', 'delegate']],
+  [t('Relaciones de UML'), ['association', 'navigation', 'aggregation', 'composition', 'generalization', 'realization', 'dependency', 'assembly', 'include', 'extend', 'anchor']],
+  [t('Secuencia, actividad y estados'), ['async', 'reply', 'create', 'flow', 'transition']],
 ];
 
 type FamilyId = 'all' | 'system' | 'ai' | 'class' | 'behavior';
@@ -63,13 +64,13 @@ interface Family {
   conns?: readonly ConnectorType[];
 }
 const FAMILIES: Family[] = [
-  { id: 'all', name: 'Todo el catálogo', icon: 'catalog' },
-  { id: 'system', name: 'Sistema: arquitectura y despliegue', icon: 'server', diagrams: ['architecture', 'deployment', 'component'], first: ['people', 'service', 'data'],
+  { id: 'all', name: t('Todo el catálogo'), icon: 'catalog' },
+  { id: 'system', name: t('Sistema: arquitectura y despliegue'), icon: 'server', diagrams: ['architecture', 'deployment', 'component'], first: ['people', 'service', 'data'],
     conns: ['sync', 'webhook', 'data', 'event', 'external', 'publish', 'assembly', 'dependency'] },
-  { id: 'ai', name: 'Agentes e IA', icon: 'robot', diagrams: ['ai'], first: ['ai'], conns: ['tool', 'retrieve', 'stream', 'delegate', 'sync', 'event'] },
-  { id: 'class', name: 'Clases', icon: 'class-box', diagrams: ['class'], first: ['struct'],
+  { id: 'ai', name: t('Agentes e IA'), icon: 'robot', diagrams: ['ai'], first: ['ai'], conns: ['tool', 'retrieve', 'stream', 'delegate', 'sync', 'event'] },
+  { id: 'class', name: t('Clases'), icon: 'class-box', diagrams: ['class'], first: ['struct'],
     conns: ['association', 'navigation', 'aggregation', 'composition', 'generalization', 'realization', 'dependency', 'anchor'] },
-  { id: 'behavior', name: 'Comportamiento: casos de uso, actividad, estados y secuencia', icon: 'flow', diagrams: ['usecase', 'activity', 'state', 'robustness'], extra: ['zone:fragment'], first: ['behavior', 'usecase'],
+  { id: 'behavior', name: t('Comportamiento: casos de uso, actividad, estados y secuencia'), icon: 'flow', diagrams: ['usecase', 'activity', 'state', 'robustness'], extra: ['zone:fragment'], first: ['behavior', 'usecase'],
     conns: ['association', 'include', 'extend', 'generalization', 'flow', 'transition', 'async', 'reply', 'create', 'anchor'] },
 ];
 
@@ -92,7 +93,7 @@ const ITEMS: Item[] = [
     cat: catOf(s), diagrams: s.diagrams, glyph: <ElementGlyph stereotype={s.stereotype} />, drag: { kind: 'node', value: s.stereotype },
   })),
   ...ZONE_KINDS.map((k): Item => ({
-    id: `zone:${k}`, name: ZONES[k], note: 'zona', search: `${ZONES[k]} zona`,
+    id: `zone:${k}`, name: ZONES[k], note: t('zona'), search: `${ZONES[k]} zona`,
     cat: 'zone', diagrams: ZONE_FACETS[k].diagrams, glyph: <ZoneGlyph kind={k} />, drag: { kind: 'zone', value: k },
   })),
 ];
@@ -150,7 +151,7 @@ function GhostPiece({ item, x, y, scale }: { item: Item; x: number; y: number; s
     const d = emptyDocument();
     if (item.drag.kind === 'node') {
       const def = symbolOf(item.drag.value);
-      const name = def?.shape === 'note' ? 'Escribe aquí la nota' : def?.shape === 'classifier' || def?.shape === 'usecase' ? def.name : (def?.name ?? 'nodo').toLowerCase();
+      const name = def?.shape === 'note' ? t('Escribe aquí la nota') : def?.shape === 'classifier' || def?.shape === 'usecase' ? def.name : (def?.name ?? t('nodo')).toLowerCase();
       d.model.elements.g = { stereotype: item.drag.value, name };
       d.views.main!.nodes.g = { x: 0, y: 0 };
     } else {
@@ -269,9 +270,9 @@ export function Library({ center }: { center: () => { x: number; y: number } }) 
   const head = (title: string, n: number) => <h6 key={`h:${title}`}>{title}<small>{n}</small></h6>;
 
   return (
-    <aside ref={ref} className="lib" aria-label="Biblioteca" style={{ '--tabs-left': `${shape.tabsLeft}px`, '--tabs-h': `${shape.tabsHeight}px` } as CSSProperties}>
+    <aside ref={ref} className="lib" aria-label={t('Biblioteca')} style={{ '--tabs-left': `${shape.tabsLeft}px`, '--tabs-h': `${shape.tabsHeight}px` } as CSSProperties}>
       <svg className="lib-bg" aria-hidden="true"><path d={shape.d} /></svg>
-      <div className="lib-tabs" role="tablist" aria-label="Familias de diagrama">
+      <div className="lib-tabs" role="tablist" aria-label={t('Familias de diagrama')}>
         {FAMILIES.map((f) => (
           <button key={f.id} className="ib" type="button" role="tab" aria-selected={p.family === f.id} aria-pressed={p.family === f.id} aria-label={f.name} title={f.name} onClick={() => setP({ ...p, family: f.id })}>
             <Ic k={f.icon} />
@@ -282,21 +283,21 @@ export function Library({ center }: { center: () => { x: number; y: number } }) 
         <div className="lib-top">
           <div className="srch">
             <Ic k="search" />
-            <input type="search" placeholder="Buscar" aria-label="Buscar en la biblioteca" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input type="search" placeholder={t('Buscar')} aria-label={t('Buscar en la biblioteca')} value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <div className="lib-view" role="group" aria-label="Vista">
-            <button type="button" aria-pressed={p.view === 'grid'} aria-label="Cuadrícula" title="Cuadrícula" onClick={() => setP({ ...p, view: 'grid' })}><Ic k="view-grid" /></button>
-            <button type="button" aria-pressed={p.view === 'list'} aria-label="Lista" title="Lista" onClick={() => setP({ ...p, view: 'list' })}><Ic k="view-list" /></button>
+          <div className="lib-view" role="group" aria-label={t('Vista')}>
+            <button type="button" aria-pressed={p.view === 'grid'} aria-label={t('Cuadrícula')} title={t('Cuadrícula')} onClick={() => setP({ ...p, view: 'grid' })}><Ic k="view-grid" /></button>
+            <button type="button" aria-pressed={p.view === 'list'} aria-label={t('Lista')} title={t('Lista')} onClick={() => setP({ ...p, view: 'list' })}><Ic k="view-list" /></button>
           </div>
         </div>
         <ScrollArea className={p.view === 'grid' ? 'lib-grid' : 'lib-grid list'}>
           {/* En una familia los elementos van juntos; en el catálogo completo, por categoría. */}
           {fam.diagrams
-            ? visible.some((i) => i.cat !== 'zone') && [head('Elementos', visible.length - zones.length), ...sections.flatMap(([, list]) => list.map(piece))]
+            ? visible.some((i) => i.cat !== 'zone') && [head(t('Elementos'), visible.length - zones.length), ...sections.flatMap(([, list]) => list.map(piece))]
             : sections.flatMap(([title, list]) => [head(title, list.length), ...list.map(piece)])}
-          {zones.length > 0 && [head('Zonas', zones.length), ...zones.map(piece)]}
+          {zones.length > 0 && [head(t('Zonas'), zones.length), ...zones.map(piece)]}
           {nConns > 0 && [
-            head('Conectores', nConns),
+            head(t('Conectores'), nConns),
             <div key="conns" className="lib-conns">
               {connGroups.map(([group, list]) => [
                 group && <p key={`g:${group}`} className="lib-csub">{group}</p>,
@@ -324,8 +325,8 @@ export function Library({ center }: { center: () => { x: number; y: number } }) 
           ]}
           {!visible.length && !nConns && (
             <div className="lib-empty">
-              <p>Nada coincide con "{q}".</p>
-              <button className="sbtn" type="button" onClick={() => setQ('')}>Borrar la búsqueda</button>
+              <p>{t('Nada coincide con "')}{q}".</p>
+              <button className="sbtn" type="button" onClick={() => setQ('')}>{t('Borrar la búsqueda')}</button>
             </div>
           )}
         </ScrollArea>

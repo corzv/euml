@@ -8,9 +8,11 @@
 // 4. El diagrama de ejemplo, que se puede borrar sin confirmación.
 import { decodeDocument, parseDocument, type EumlDocument } from '@euml/core';
 import exampleJson from './example.euml.json';
+import { localizeDoc } from '@euml/patterns';
 import { BlockedError, currentScope, loadDoc, useWorkspace } from './hub/workspace';
 import { cloudEnabled } from './cloud/client';
 import { useSession } from './cloud/session';
+import { t, lang } from './i18n';
 
 /** Sin cuenta (con la nube disponible): el editor se prueba, y para guardar hay que entrar. */
 export const isGuest = () => cloudEnabled && !useSession.getState().user;
@@ -58,7 +60,8 @@ export const SITE_URL = import.meta.env.VITE_SITE_URL ?? 'https://euml.dev';
 // En desarrollo, mismo origen y proxy de Vite (vite.config.ts).
 const PATTERNS_URL = import.meta.env.DEV ? '/patterns' : `${SITE_URL}/patterns`;
 
-export const example = () => parseDocument(exampleJson);
+// El ejemplo y los patrones están escritos en español; en inglés se abre su copia traducida.
+export const example = () => localizeDoc(parseDocument(exampleJson), lang);
 /** Demo de la landing (`?demo=acme`): se explora y edita, pero nada se guarda en este navegador. */
 export const isDemo = new URLSearchParams(location.search).get('demo') === 'acme';
 
@@ -69,20 +72,20 @@ export async function loadInitial(): Promise<{ doc: EumlDocument; origin: Origin
     const doc = loadDoc(currentId);
     if (doc) { useWorkspace.getState().opened(currentId); return { doc, origin: 'own' }; }
     currentId = null;
-    return { ...fallback(), note: 'Ese diagrama ya no está en este navegador.' };
+    return { ...fallback(), note: t('Ese diagrama ya no está en este navegador.') };
   }
   const hash = new URLSearchParams(location.hash.slice(1)).get('d');
   if (hash) {
     try {
-      return { doc: adopt(await decodeDocument(hash)), origin: 'own', note: 'Abriste una copia de un diagrama compartido; quedó en tus diagramas, sin proyecto.' };
+      return { doc: adopt(await decodeDocument(hash)), origin: 'own', note: t('Abriste una copia de un diagrama compartido; quedó en tus diagramas, sin proyecto.') };
     } catch {
-      return { ...fallback(), note: 'El link del diagrama está incompleto o dañado.' };
+      return { ...fallback(), note: t('El link del diagrama está incompleto o dañado.') };
     }
   }
 
   // La demo abre el ejemplo; se puede explorar y editar, y no reemplaza lo que la persona tenía guardado.
   if (isDemo) {
-    return { doc: example(), origin: 'example', note: 'Demo: el Asistente Acme. Explóralo y edítalo; los cambios de la demo no se guardan.' };
+    return { doc: example(), origin: 'example', note: t('Demo: el Asistente Acme. Explóralo y edítalo; los cambios de la demo no se guardan.') };
   }
 
   // `?pattern=` es el nombre vigente; `?patron=` se acepta para que los enlaces anteriores sigan funcionando.
@@ -90,8 +93,8 @@ export async function loadInitial(): Promise<{ doc: EumlDocument; origin: Origin
   const patternId = params.get('pattern') ?? params.get('patron');
   if (patternId) {
     const doc = await fetchPattern(patternId);
-    if (doc) return { doc: adopt(doc), origin: 'own', note: `Patrón ${patternId.toUpperCase()} abierto como diagrama sin proyecto. Tus cambios se guardan en este navegador.` };
-    return { ...fallback(), note: `No se encontró el patrón ${patternId}.` };
+    if (doc) return { doc: adopt(doc), origin: 'own', note: t('Patrón {0} abierto como diagrama sin proyecto. Tus cambios se guardan en este navegador.', patternId.toUpperCase()) };
+    return { ...fallback(), note: t('No se encontró el patrón {0}.', patternId) };
   }
 
   return fallback();
@@ -105,7 +108,7 @@ async function fetchPattern(id: string): Promise<EumlDocument | null> {
   if (!/^[\w-]+$/.test(id)) return null;
   try {
     const res = await fetch(`${PATTERNS_URL}/${id}.json`);
-    return res.ok ? parseDocument(await res.json()) : null;
+    return res.ok ? localizeDoc(parseDocument(await res.json()), lang) : null;
   } catch {
     return null;
   }

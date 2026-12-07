@@ -7,6 +7,7 @@ import {
   type ConnectorType, type EumlDocument, type Presentation, type View, type ZoneKind,
 } from '@euml/core';
 import type { Origin } from './load';
+import { t } from './i18n';
 
 export type Tool = 'select' | 'hand' | 'connect' | 'zone';
 export type Selection = { kind: 'node' | 'edge' | 'zone'; id: string } | null;
@@ -201,7 +202,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
   addNode: (stereotype, x, y) => {
     const def = symbolOf(stereotype);
     // Las cajas UML se nombran como clases (Pedido); los íconos del perfil, en minúsculas.
-    const name = def?.shape === 'note' ? 'Escribe aquí la nota' : def?.shape === 'classifier' || def?.shape === 'usecase' ? def.name : (def?.name ?? 'nodo').toLowerCase();
+    const name = def?.shape === 'note' ? t('Escribe aquí la nota') : def?.shape === 'classifier' || def?.shape === 'usecase' ? def.name : (def?.name ?? t('nodo')).toLowerCase();
     const id = newId(name, used(get().doc));
     get().change((d, v) => {
       d.model.elements[id] = { stereotype, name };

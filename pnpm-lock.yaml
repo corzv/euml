@@ -37,6 +37,9 @@ importers:
       '@euml/icons':
         specifier: workspace:*
         version: link:../../packages/icons
+      '@euml/patterns':
+        specifier: workspace:*
+        version: link:../../packages/patterns
       '@euml/react':
         specifier: workspace:*
         version: link:../../packages/react

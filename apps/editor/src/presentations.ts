@@ -3,6 +3,7 @@
 // en cada presentación con el mismo motor del lienzo y quitando las que repiten un dibujo anterior.
 import { PRESENTATIONS, emptyDocument, type Presentation } from '@euml/core';
 import { paint, stringify } from '@euml/svg';
+import { t } from './i18n';
 
 interface Options { list: Presentation[]; canon: Record<Presentation, Presentation> }
 const cache = new Map<string, Options>();
@@ -14,7 +15,7 @@ function options(stereotype: string): Options {
   const canon = {} as Record<Presentation, Presentation>;
   for (const p of PRESENTATIONS) {
     const doc = emptyDocument();
-    doc.model.elements.x = { stereotype, name: 'Pedido' };
+    doc.model.elements.x = { stereotype, name: t('Pedido') };
     doc.views.main!.nodes.x = { x: 0, y: 0, ...(p === 'icon' ? {} : { presentation: p }) };
     const svg = stringify(paint(doc, { legend: false, embedStyles: false }));
     const first = seen.get(svg);

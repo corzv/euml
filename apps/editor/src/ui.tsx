@@ -5,6 +5,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { createPortal } from 'react-dom';
 import { PRESENTATION_NAMES, PRESENTATIONS, type Presentation } from '@euml/core';
 import { Ic } from './icons';
+import { t } from './i18n';
 
 export interface Option<T extends string> {
   value: T;
@@ -160,7 +161,7 @@ export function PresentationPicker({ value, onChange, muted, options = PRESENTAT
   options?: readonly Presentation[];
 }) {
   return (
-    <div className={muted ? 'ppick muted' : 'ppick'} role="radiogroup" aria-label="Presentación" style={{ gridTemplateColumns: `repeat(${Math.max(options.length, 2)}, minmax(0, 1fr))` }}>
+    <div className={muted ? 'ppick muted' : 'ppick'} role="radiogroup" aria-label={t('Presentación')} style={{ gridTemplateColumns: `repeat(${Math.max(options.length, 2)}, minmax(0, 1fr))` }}>
       {options.map((p) => (
         <button key={p} type="button" role="radio" aria-checked={value === p} onClick={() => onChange(p)} title={PRESENTATION_NAMES[p]}>
           <svg viewBox="0 0 40 28" aria-hidden="true">{MINI[p]}</svg>

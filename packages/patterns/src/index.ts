@@ -40,3 +40,5 @@ export const EXAMPLES = {
   hero: parseDocument(hero),
   soporte: parseDocument(soporte),
 };
+
+export * from './i18n';

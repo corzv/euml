@@ -7,6 +7,7 @@ import { emptyDocument, parseDocument, symbolOf, type DiagramType, type EumlDocu
 import * as remote from '../cloud/remote';
 import { messageOf } from '../cloud/errors';
 import { AI_VIEW, frameworkOf, type Framework, type ViewDef } from './frameworks';
+import { t } from '../i18n';
 
 export interface Project {
   id: string;
@@ -296,8 +297,8 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
     createProject: ({ name, framework, aiView }) => {
       const fw = frameworkOf(framework);
       writable();
-      const p: Project = { id: uid(), name: name.trim() || 'Proyecto sin nombre', framework: fw.id, views: [...fw.views, ...(aiView ? [AI_VIEW] : [])], createdAt: Date.now(), updatedAt: Date.now() };
-      const text = `Creaste el proyecto ${p.name} con el marco ${fw.name}`;
+      const p: Project = { id: uid(), name: name.trim() || t('Proyecto sin nombre'), framework: fw.id, views: [...fw.views, ...(aiView ? [AI_VIEW] : [])], createdAt: Date.now(), updatedAt: Date.now() };
+      const text = t('Creaste el proyecto {0} con el marco {1}', p.name, fw.name);
       commit({ projects: [p, ...get().projects], activity: log(get(), { text, projectId: p.id }) });
       const c = cloud();
       if (c) push(() => remote.insertProject(c.workspaceId, c.userId, p));
@@ -309,7 +310,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
       // Copia: el documento del editor viene congelado (immer) y aquí se le pone el título.
       // Fuera del límite o sin permiso se avisa y se corta (quien llama no sigue).
       if (!get().canCreate()) throw new BlockedError('limit');
-      const d = doc ? structuredClone(doc) : emptyDocument(title ?? 'Diagrama sin título');
+      const d = doc ? structuredClone(doc) : emptyDocument(title ?? t('Diagrama sin título'));
       if (title) d.title = title;
       const meta: DiagramMeta = { id: uid(), title: d.title, projectId, viewKey, createdAt: Date.now(), updatedAt: Date.now(), stats: statsOf(d) };
       writeDoc(meta.id, d);
@@ -361,7 +362,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
       const view = project?.views.find((v) => v.key === key);
       commit({
         diagrams: get().diagrams.map((m) => (m.id === id ? { ...m, projectId, viewKey: key, updatedAt: Date.now() } : m)),
-        activity: log(get(), { text: project ? `Moviste ${meta?.title} a ${project.name}, ${view?.name}` : `${meta?.title} quedó sin proyecto`, diagramId: id, projectId }),
+        activity: log(get(), { text: project ? t('Moviste {0} a {1}, {2}', meta?.title, project.name, view?.name) : t('{0} quedó sin proyecto', meta?.title), diagramId: id, projectId }),
       });
       push(() => remote.updateMeta(id, { projectId, viewKey: key }));
       remoteLog({ text: get().activity[0]!.text, diagramId: id, projectId });
@@ -419,7 +420,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
       commit({
         projects: get().projects.filter((x) => x.id !== id),
         diagrams: get().diagrams.map((m) => (m.projectId === id ? { ...m, projectId: undefined, viewKey: undefined, deletedAt: m.deletedAt ?? at } : m)),
-        activity: log(get(), { text: `Borraste el proyecto ${p?.name ?? ''}; sus diagramas están en la papelera` }),
+        activity: log(get(), { text: t('Borraste el proyecto {0}; sus diagramas están en la papelera', p?.name ?? '') }),
       });
     },
 
@@ -428,7 +429,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
     importAll: (json) => {
       writable();
       const data = JSON.parse(json) as Index & { docs?: Record<string, EumlDocument> };
-      if (!Array.isArray(data.diagrams)) throw new Error('No es un respaldo de eUML');
+      if (!Array.isArray(data.diagrams)) throw new Error(t('No es un respaldo de eUML'));
       if (cloud()) {
         // En la nube: ids nuevos y por las acciones de siempre, así sube en orden y respeta el límite del plan.
         const ids = new Map<string, string>();
@@ -487,7 +488,7 @@ export function migrateLegacy() {
     const raw = localStorage.getItem(LEGACY);
     if (!raw) return;
     const doc = parseDocument(JSON.parse(raw));
-    useWorkspace.getState().createDiagram({ title: doc.title || 'Mi diagrama', doc });
+    useWorkspace.getState().createDiagram({ title: doc.title || t('Mi diagrama'), doc });
     localStorage.removeItem(LEGACY);
   } catch { /* si no se puede leer, se deja como estaba */ }
 }
@@ -527,7 +528,7 @@ export function relatedDiagrams(id: string, diagrams: readonly DiagramMeta[], pr
     if (!count) continue;
     const p = projects.find((x) => x.id === m.projectId);
     const v = p?.views.find((x) => x.key === m.viewKey);
-    out.push({ meta: m, where: p ? `${v?.short ?? ''} / ${m.title}` : `Suelto / ${m.title}`, count });
+    out.push({ meta: m, where: p ? `${v?.short ?? ''} / ${m.title}` : t('Suelto / {0}', m.title), count });
   }
   return out.sort((a, b) => b.count - a.count).slice(0, 6);
 }
