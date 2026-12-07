@@ -165,7 +165,7 @@ export function Properties() {
     const mode = view.presentation ?? 'icon';
     body = (
       <>
-        <Head glyph={<ElementGlyph stereotype="package" />} title={t('Diagrama')} sub={`${Object.keys(elements).length} nodos, ${Object.keys(connectors).length} conectores, ${Object.keys(zones).length} zonas`} />
+        <Head glyph={<ElementGlyph stereotype="package" />} title={t('Diagrama')} sub={t('{0} nodos, {1} conectores, {2} zonas', Object.keys(elements).length, Object.keys(connectors).length, Object.keys(zones).length)} />
         <Section>
           <Field label={t('Nombre')} value={doc.title} onChange={(v) => edit((d) => { d.title = v; })} />
         </Section>

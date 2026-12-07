@@ -5,7 +5,7 @@ import { PRICE_KEYS, stripeClient, supabaseAdmin } from '../clients.js';
 import { env, HttpError } from '../env.js';
 import { json } from '../http.js';
 import { sendEmail } from '../email.js';
-import { paymentFailedEmail, planActiveEmail } from '../emails/platform.js';
+import { localeOf, paymentFailedEmail, planActiveEmail } from '../emails/platform.js';
 
 const crypto = Stripe.createSubtleCryptoProvider();
 /** Estados en los que la suscripción da el plan (past_due: Stripe sigue reintentando el cobro). */
@@ -97,7 +97,8 @@ async function owner(workspaceId: string) {
   const { data: ws } = await db.from('workspaces').select('name, kind, owner_id, seats').eq('id', workspaceId).single<{ name: string; kind: string; owner_id: string; seats: number }>();
   if (!ws) return null;
   const { data } = await db.auth.admin.getUserById(ws.owner_id);
-  return data.user?.email ? { email: data.user.email, ws } : null;
+  // Los avisos van en su idioma (el editor lo guarda también en user_metadata.locale).
+  return data.user?.email ? { email: data.user.email, ws, lang: localeOf(data.user.user_metadata?.locale) } : null;
 }
 
 async function planActivated(workspaceId: string, sub: Stripe.Subscription, eventId: string) {
@@ -108,7 +109,7 @@ async function planActivated(workspaceId: string, sub: Stripe.Subscription, even
   const seats = Math.max(1, item.quantity ?? 1);
   const mail = planActiveEmail({
     to: o.email, plan, workspace: o.ws.name, seats, amount: (item.price.unit_amount ?? 0) * seats, currency: item.price.currency,
-    nextCharge: item.current_period_end ? new Date(item.current_period_end * 1000) : null, appUrl: env.appUrl,
+    nextCharge: item.current_period_end ? new Date(item.current_period_end * 1000) : null, appUrl: env.appUrl, lang: o.lang,
   });
   await sendEmail({ sender: 'billing', to: o.email, ...mail, tags: [{ name: 'type', value: 'plan_active' }], idempotencyKey: `plan-active-${eventId}` });
 }
@@ -130,7 +131,7 @@ async function paymentFailed(invoice: Stripe.Invoice, eventId: string) {
   const mail = paymentFailedEmail({
     to: o.email, plan: o.ws.kind === 'team' ? 'team' : 'pro', workspace: o.ws.name, amount: invoice.amount_due, currency: invoice.currency,
     attempted: new Date(invoice.created * 1000), nextAttempt: invoice.next_payment_attempt ? new Date(invoice.next_payment_attempt * 1000) : null,
-    card, manageUrl: `${env.appUrl}/?s=settings`,
+    card, manageUrl: `${env.appUrl}/?s=settings`, lang: o.lang,
   });
   await sendEmail({ sender: 'billing', to: o.email, ...mail, tags: [{ name: 'type', value: 'payment_failed' }], idempotencyKey: `payment-failed-${eventId}` });
 }

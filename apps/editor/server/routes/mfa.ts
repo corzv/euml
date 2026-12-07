@@ -4,7 +4,7 @@
 // app_metadata.mfa_email; solo esta API la escribe. Quitar un segundo paso (correo o app) también pide un código.
 import { supabaseAdmin } from '../clients.js';
 import { sendEmail } from '../email.js';
-import { emailCodeEmail, emailMfaChangedEmail } from '../emails/platform.js';
+import { emailCodeEmail, emailMfaChangedEmail, localeOf } from '../emails/platform.js';
 import { env, HttpError } from '../env.js';
 import { caller, json, readJson, type Caller } from '../http.js';
 
@@ -35,7 +35,7 @@ async function consume(c: Caller, purpose: Purpose, raw: unknown) {
 /** Aviso por correo de un cambio en el segundo paso por correo (los de la app los manda Supabase). */
 const notifyEmailMfa = async (c: Caller, on: boolean) => {
   if (!c.user.email) return;
-  const mail = emailMfaChangedEmail({ to: c.user.email, on, appUrl: env.appUrl });
+  const mail = emailMfaChangedEmail({ to: c.user.email, on, appUrl: env.appUrl, lang: localeOf(c.user.user_metadata?.locale) });
   await sendEmail({ to: c.user.email, ...mail, tags: [{ name: 'type', value: on ? 'mfa_email_on' : 'mfa_email_off' }] }).catch((e) => console.error('[mfa] aviso', e));
 };
 
@@ -64,7 +64,7 @@ export async function sendEmailCode(req: Request) {
     sent_at: new Date().toISOString(), expires_at: new Date(Date.now() + MINUTES * 60_000).toISOString(),
   });
   if (error) throw new HttpError(500, 'mfa_code_failed', error.message);
-  const mail = emailCodeEmail({ to: c.user.email, code, purpose, minutes: MINUTES });
+  const mail = emailCodeEmail({ to: c.user.email, code, purpose, minutes: MINUTES, lang: localeOf(c.user.user_metadata?.locale) });
   await sendEmail({ to: c.user.email, ...mail, tags: [{ name: 'type', value: `mfa_email_${purpose}` }] });
   return json({ sent: true, email: c.user.email });
 }

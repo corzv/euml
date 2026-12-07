@@ -2,7 +2,7 @@
 // asientos); aquí solo se envía el correo, después de comprobar que quien llama administra el espacio.
 import { supabaseAdmin } from '../clients.js';
 import { sendEmail } from '../email.js';
-import { invitationEmail } from '../emails/platform.js';
+import { invitationEmail, localeOf } from '../emails/platform.js';
 import { env, HttpError } from '../env.js';
 import { isUuid, json, readJson, requireUser, roleIn } from '../http.js';
 
@@ -21,13 +21,15 @@ export async function emailInvitation(req: Request) {
 
   const [{ data: ws }, { data: me }, { count }] = await Promise.all([
     db.from('workspaces').select('name').eq('id', body.workspaceId).single<{ name: string }>(),
-    db.from('profiles').select('name').eq('id', user.id).maybeSingle<{ name: string }>(),
+    db.from('profiles').select('name, locale').eq('id', user.id).maybeSingle<{ name: string; locale: string }>(),
     db.from('workspace_members').select('user_id', { count: 'exact', head: true }).eq('workspace_id', body.workspaceId),
   ]);
   const inviter = me?.name?.trim() || (user.user_metadata?.full_name as string | undefined)?.trim() || user.email || 'A teammate';
   const mail = invitationEmail({
     to: inv.email, inviter, workspace: ws?.name ?? 'your team', role: inv.role, members: count ?? 1,
     expires: new Date(inv.expires_at), link: `${env.appUrl}/?invite=${body.token}`,
+    // Quien recibe la invitación quizá aún no tiene cuenta: va en el idioma de quien invita.
+    lang: localeOf(me?.locale),
   });
   // Las respuestas van a quien invitó.
   await sendEmail({ to: inv.email, ...mail, replyTo: user.email ?? undefined, tags: [{ name: 'type', value: 'team_invite' }], idempotencyKey: `invite-${body.token}` });

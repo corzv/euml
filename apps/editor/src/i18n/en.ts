@@ -178,6 +178,7 @@ export const EN: Record<string, string> = {
   "Acciones": "Actions",
   "nodo": "node",
   "nodos": "nodes",
+  "{0} nodos, {1} conectores, {2} zonas": "{0} nodes, {1} connectors, {2} zones",
   "zona": "zone",
   "zonas": "zones",
   "conector": "connector",
