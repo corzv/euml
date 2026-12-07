@@ -468,14 +468,26 @@ export function CloudLayer() {
   }, [s.user?.id, s.workspaces.length]);
 
   if (!cloudEnabled) return null;
-  // Cerrar a mano lleva al editor: desde ahí los diálogos vuelven a ser transparentes.
-  const close = () => { setOpen(null); setSolid(false); };
+  // Lo que se pidió antes de entrar (pagar Pro, crear equipo) se muestra en el mismo render en que llega la sesión.
+  // Si esperara al efecto de arriba (que corre cuando ya cargaron los espacios), el gestor se vería un momento.
+  const pending = s.user && !s.needsMfa ? peek() : null;
+  const showPaying = paying || pending?.kind === 'pro';
+  const showTeam = open?.dialog === 'team' || (!open && pending?.kind === 'team');
+  // Cerrar lleva al editor y los diálogos vuelven a ser transparentes. Si se cerró porque ya entró (el diálogo de entrar se
+  // cierra solo), lo pendiente sigue con fondo sólido; si se cerró a mano sin entrar, se olvida lo que se iba a hacer.
+  const close = () => {
+    setOpen(null);
+    const signedIn = !!useSession.getState().user, next = peek()?.kind;
+    if (signedIn && (next === 'pro' || next === 'team')) return;
+    if (!signedIn) recall();
+    setSolid(false);
+  };
   return (
     <>
       {open?.dialog === 'auth' && <AuthDialog onClose={close} email={open.email} note={open.note} solid={solid} />}
       {open?.dialog === 'upgrade' && <UpgradeDialog onClose={close} reason={open.reason} solid={solid} />}
-      {open?.dialog === 'team' && <TeamDialog onClose={close} solid={solid} />}
-      {paying && (
+      {showTeam && <TeamDialog onClose={close} solid={solid || pending?.kind === 'team'} />}
+      {showPaying && (
         <Dialog onClose={() => {}} label="Abriendo el pago" gate>
           <span className="kick">Pro Personal</span>
           <h2>Abriendo el pago…</h2>
