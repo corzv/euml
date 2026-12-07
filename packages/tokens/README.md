@@ -1,14 +1,14 @@
 # @euml/tokens
 
-Color, tipografía y espaciado de eUML como variables CSS. Monocromo, en claro y oscuro.
+eUML color, typography and spacing as CSS variables. Monochrome, light and dark.
 
 ```css
-@import '@euml/tokens/fonts.css';  /* IBM Plex, subconjunto latino */
+@import '@euml/tokens/fonts.css';  /* IBM Plex, Latin subset */
 @import '@euml/tokens/tokens.css';
 ```
 
-Sigue el tema del sistema; `data-theme="light"` o `"dark"` en `<html>` lo fija. Los diagramas de `@euml/svg` toman estos colores.
+It follows the system theme; `data-theme="light"` or `"dark"` on `<html>` pins it. Diagrams from `@euml/svg` pick up these colors.
 
-## Licencia
+## License
 
-MIT. El nombre eUML y su logo no están incluidos en esa licencia.
+MIT. The eUML name and logo are not covered by this license.

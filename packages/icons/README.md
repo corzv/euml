@@ -1,6 +1,6 @@
 # @euml/icons
 
-Íconos de interfaz de eUML: redondeados, en una retícula de 24, con versión sólida para el estado activo.
+The eUML interface icons: rounded, on a 24 grid, with a solid version for the active state.
 
 ```tsx
 import { Connect, Icon } from '@euml/icons/react';
@@ -9,7 +9,7 @@ import { Connect, Icon } from '@euml/icons/react';
 <Icon name="select" size={18} filled />
 ```
 
-Sin React:
+Without React:
 
 ```ts
 import { iconSvg } from '@euml/icons';
@@ -17,12 +17,12 @@ import { iconSvg } from '@euml/icons';
 iconSvg('connect', { size: 18, class: 'ui' });
 ```
 
-Opciones: `size` (24), `strokeWidth` (1.75), `color` (`currentColor`) y `filled`. Los SVG sueltos están en `@euml/icons/svg/<nombre>.svg`.
+Options: `size` (24), `strokeWidth` (1.75), `color` (`currentColor`) and `filled`. The standalone SVGs are at `@euml/icons/svg/<name>.svg`.
 
-## Ajustar o agregar un ícono
+## Editing or adding an icon
 
-Edita o crea `svg/<nombre>.svg` y corre `pnpm icons`. Dentro del SVG, la clase `solid` marca lo que se rellena con `filled`, `cut` lo que se recorta del relleno y `dot` lo que siempre va lleno.
+Edit or create `svg/<name>.svg` and run `pnpm icons`. Inside the SVG, the `solid` class marks what gets filled with `filled`, `cut` what is cut out of the fill, and `dot` what is always filled.
 
-## Licencia
+## License
 
-Los íconos son MIT. El nombre eUML y su logo no están incluidos en esa licencia.
+The icons are MIT. The eUML name and logo are not covered by this license.

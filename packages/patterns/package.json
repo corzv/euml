@@ -1,7 +1,7 @@
 {
   "name": "@euml/patterns",
-  "version": "0.1.0",
-  "description": "Los diagramas del catálogo de patrones de IA de eUML, como documentos .euml.",
+  "version": "0.1.1",
+  "description": "The diagrams from the eUML catalog of AI patterns, as .euml documents.",
   "license": "MIT",
   "homepage": "https://euml.dev",
   "keywords": [

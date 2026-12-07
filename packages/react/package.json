@@ -1,7 +1,7 @@
 {
   "name": "@euml/react",
-  "version": "0.1.0",
-  "description": "Componentes de React para eUML: <Diagram>, leyendas y movimiento.",
+  "version": "0.1.1",
+  "description": "React components for eUML: <Diagram>, legends and motion.",
   "license": "MIT",
   "homepage": "https://euml.dev",
   "keywords": [

@@ -1,7 +1,7 @@
 {
   "name": "@euml/core",
-  "version": "0.1.0",
-  "description": "Catálogo del perfil eUML, esquema .euml, lector y notación textual. Sin DOM.",
+  "version": "0.1.1",
+  "description": "eUML profile catalog, .euml document schema, reader and text notation. No DOM required.",
   "license": "MIT",
   "homepage": "https://euml.dev",
   "keywords": [
