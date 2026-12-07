@@ -12,6 +12,7 @@ export const env = {
   get supabaseServiceKey() { return read('SUPABASE_SERVICE_ROLE_KEY'); },
   get stripeSecretKey() { return read('STRIPE_SECRET_KEY'); },
   get stripeWebhookSecret() { return read('STRIPE_WEBHOOK_SECRET'); },
+  get resendApiKey() { return read('RESEND_API_KEY'); },
   /** URL pública del editor, para volver de Stripe. */
   get appUrl() { return (process.env.APP_URL ?? 'http://localhost:5173').replace(/\/$/, ''); },
   /** Orígenes que pueden llamar a la API desde el navegador (el editor y el sitio). */

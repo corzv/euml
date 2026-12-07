@@ -1,0 +1,161 @@
+---
+// Páginas legales (privacidad y términos), con forma de documento: una columna centrada con ficha del documento,
+// resumen, índice con líneas punteadas y el texto corrido. Sin numeración: los títulos se distinguen por tipografía.
+// Cada sección del slot es un <section id="…"> con su <h2>; `toc` lista las secciones en el mismo orden.
+// Bloques para el texto: .lg-cards (rejilla con <h3>; .lg-prov para nombres cortos), .lg-rows (<dl> término / explicación) y .note.
+import Base from '../layouts/Base.astro';
+import { breadcrumbs } from '../lib/seo';
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  /** Fecha de la última actualización, legible (ej. "6 de diciembre de 2026"). */
+  updated: string;
+  /** La misma fecha en ISO, para <time>. */
+  updatedIso: string;
+  intro: string;
+  /** Lo esencial, para quien no va a leer todo. */
+  points: { title: string; text: string }[];
+  toc: { id: string; title: string }[];
+  /** El otro documento legal, enlazado al final. */
+  related: { href: string; title: string };
+}
+const { title, description, path, updated, updatedIso, intro, points, toc, related } = Astro.props;
+---
+
+<Base title={`${title} | eUML`} description={description} jsonLd={[breadcrumbs([[title, path]])]}>
+  <main class="lg">
+    <div class="wrap">
+      <div class="lg-sheet">
+        <header class="lg-head">
+          <p class="lg-kicker">Documento legal</p>
+          <h1>{title}</h1>
+          <p class="lg-intro">{intro}</p>
+          <dl class="lg-facts">
+            <div><dt>Responsable</dt><dd>eUML, México</dd></div>
+            <div><dt>Aplica a</dt><dd>euml.dev y app.euml.dev</dd></div>
+            <div><dt>Vigente desde</dt><dd><time datetime={updatedIso}>{updated}</time></dd></div>
+            <div><dt>Contacto</dt><dd><a href="mailto:legal@euml.dev">legal@euml.dev</a></dd></div>
+          </dl>
+        </header>
+
+        <aside class="lg-summary" aria-label="Resumen">
+          <h2>Resumen</h2>
+          <ul>
+            {points.map((p) => <li><strong>{p.title}.</strong> {p.text}</li>)}
+          </ul>
+          <p>El resumen ayuda a orientarse; lo que rige es el texto completo.</p>
+        </aside>
+
+        <nav class="lg-toc" aria-label="Contenido">
+          <h2>Contenido</h2>
+          <ol>
+            {toc.map((s) => <li><a href={`#${s.id}`}><span>{s.title}</span><i aria-hidden="true"></i><b aria-hidden="true">↓</b></a></li>)}
+          </ol>
+        </nav>
+
+        <article class="lg-text">
+          <slot />
+        </article>
+
+        <footer class="lg-end">
+          <span>{title} · vigente desde {updated}</span>
+          <a href={related.href}>{related.title} →</a>
+        </footer>
+      </div>
+    </div>
+  </main>
+</Base>
+
+<style>
+  .lg { padding: 112px 0 0; }
+
+  /* El documento va directo sobre la página, en una columna centrada de lectura. */
+  .lg-sheet { max-width: 760px; margin: 0 auto; }
+
+  /* Título, entrada y ficha del documento. */
+  .lg-head { padding: 0 0 8px; }
+  .lg-kicker { margin: 0 0 14px; font: 400 11.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .lg-head h1 { margin: 0; font: 700 clamp(38px, 5vw, 54px)/1 var(--cond); letter-spacing: -.015em; }
+  .lg-intro { margin: 18px 0 0; font-size: 17px; line-height: 1.65; color: var(--ink-2); text-wrap: pretty; }
+  .lg-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 32px 0 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .lg-facts div { padding: 14px 16px 14px 0; }
+  .lg-facts div + div { padding-left: 16px; border-left: 1px solid var(--line); }
+  .lg-facts dt { margin-bottom: 4px; font: 400 10.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .lg-facts dd { margin: 0; font-size: 14px; color: var(--ink); }
+  .lg-facts a { color: var(--ink); text-underline-offset: 3px; }
+
+  /* Rótulos de resumen e índice: versalitas pequeñas, como en un documento impreso. */
+  .lg-summary h2, .lg-toc h2 { margin: 0 0 14px; font: 600 12px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink); }
+
+  .lg-summary { margin-top: 40px; padding: 24px 28px; background: color-mix(in srgb, var(--f1) 55%, transparent); border-left: 2px solid var(--ink); }
+  .lg-summary ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+  .lg-summary li { font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+  .lg-summary li::marker { color: var(--ink-3); }
+  .lg-summary strong { color: var(--ink); font-weight: 600; }
+  .lg-summary p { margin: 14px 0 0; font-size: 12.5px; font-style: italic; color: var(--ink-3); }
+
+  /* Índice con líneas punteadas hasta la flecha. */
+  .lg-toc { margin-top: 40px; }
+  .lg-toc ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+  .lg-toc a { display: flex; align-items: baseline; gap: 8px; padding: 7px 0; font-size: 14.5px; color: var(--ink-2); text-decoration: none; transition: color .15s; }
+  .lg-toc a i { flex: 1; min-width: 16px; border-bottom: 1px dotted var(--ink-3); transform: translateY(-4px); opacity: .7; }
+  .lg-toc a b { font: 400 12px var(--mono); color: var(--ink-3); transition: transform .2s cubic-bezier(.3, .7, .3, 1), color .15s; }
+  .lg-toc a:hover { color: var(--ink); }
+  .lg-toc a:hover b { color: var(--ink); transform: translateY(2px); }
+
+  /* Texto. */
+  .lg-text { margin-top: 24px; }
+  .lg-text :global(section) { padding-top: 36px; scroll-margin-top: 88px; }
+  .lg-text :global(h2) { margin: 0 0 14px; padding-top: 28px; border-top: 1px solid var(--line); font: 700 25px/1.15 var(--cond); letter-spacing: -.005em; color: var(--ink); }
+  .lg-text :global(h3) { margin: 0 0 6px; font: 600 15px/1.4 var(--sans); color: var(--ink); }
+  .lg-text :global(p), .lg-text :global(li) { font-size: 15.5px; line-height: 1.75; color: var(--ink-2); text-wrap: pretty; }
+  .lg-text :global(p) { margin: 0 0 14px; }
+  .lg-text :global(ul) { margin: 0 0 14px; padding-left: 20px; }
+  .lg-text :global(li) { margin-bottom: 6px; }
+  .lg-text :global(li::marker) { color: var(--ink-3); }
+  .lg-text :global(strong) { color: var(--ink); font-weight: 600; }
+  .lg-text :global(a) { color: var(--ink); text-underline-offset: 3px; }
+  .lg-text :global(code) { font: 400 .88em var(--mono); color: var(--ink); }
+
+  /* Rejilla con bordes compartidos, como una tabla. */
+  .lg-text :global(.lg-cards) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 6px 0 18px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+  .lg-text :global(.lg-cards > div) { padding: 18px 20px 14px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .lg-text :global(.lg-cards > div > :last-child) { margin-bottom: 0; }
+  .lg-text :global(.lg-cards p), .lg-text :global(.lg-cards li) { font-size: 14.5px; line-height: 1.6; }
+  .lg-text :global(.lg-cards ul) { padding-left: 18px; margin: 0; }
+  .lg-text :global(.lg-prov) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lg-text :global(.lg-prov h3) { margin: 0 0 2px; }
+  .lg-text :global(.lg-prov p) { font-size: 13.5px; line-height: 1.5; }
+
+  /* Filas término / explicación. */
+  .lg-text :global(.lg-rows) { margin: 6px 0 18px; border-top: 1px solid var(--line); }
+  .lg-text :global(.lg-rows > div) { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .lg-text :global(.lg-rows dt) { font: 600 14.5px/1.6 var(--sans); color: var(--ink); }
+  .lg-text :global(.lg-rows dd) { margin: 0; font-size: 15px; line-height: 1.65; color: var(--ink-2); text-wrap: pretty; }
+
+  /* Nota destacada dentro de una sección. */
+  .lg-text :global(.note) { margin: 8px 0 18px; padding: 16px 20px; border: 1px solid var(--ink); border-radius: 3px; }
+  .lg-text :global(.note small) { display: block; margin-bottom: 6px; font: 600 11.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink); }
+  .lg-text :global(.note > :last-child) { margin-bottom: 0; }
+
+  /* Pie de la hoja. */
+  .lg-end { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; margin-top: 40px; padding-top: 16px; border-top: 1.5px solid var(--ink); font: 400 12px var(--mono); color: var(--ink-3); }
+  .lg-end a { color: var(--ink); text-decoration: none; }
+  .lg-end a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  @media (max-width: 860px) {
+    .lg-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lg-facts div + div:nth-child(3) { padding-left: 0; border-left: 0; }
+    .lg-facts div:nth-child(n + 3) { border-top: 1px solid var(--line); }
+    .lg-text :global(.lg-prov) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 600px) {
+    .lg { padding-top: 88px; }
+    .lg-toc ol { grid-template-columns: minmax(0, 1fr); }
+    .lg-summary { padding: 20px; }
+    .lg-text :global(.lg-cards) { grid-template-columns: minmax(0, 1fr); }
+    .lg-text :global(.lg-rows > div) { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

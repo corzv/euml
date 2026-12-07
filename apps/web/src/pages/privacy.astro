@@ -1,0 +1,157 @@
+---
+// Aviso de privacidad. Google lo revisa al verificar el inicio de sesión con Google (sección "Datos de Google").
+// Al cambiar qué datos se recaban o qué proveedores se usan, actualizar aquí y la fecha.
+import Legal from '../components/Legal.astro';
+
+const toc = [
+  { id: 'responsable', title: 'Quién es responsable' },
+  { id: 'datos', title: 'Datos que recabamos' },
+  { id: 'google', title: 'Datos de Google y GitHub' },
+  { id: 'finalidades', title: 'Para qué los usamos' },
+  { id: 'proveedores', title: 'Con quién los compartimos' },
+  { id: 'almacenamiento', title: 'Almacenamiento local y cookies' },
+  { id: 'conservacion', title: 'Cuánto tiempo los conservamos' },
+  { id: 'seguridad', title: 'Seguridad' },
+  { id: 'derechos', title: 'Tus derechos' },
+  { id: 'menores', title: 'Menores de edad' },
+  { id: 'cambios', title: 'Cambios a este aviso' },
+];
+const points = [
+  { title: 'Sin cuenta, nada sale de tu navegador', text: 'El editor funciona completo sin registrarte. Tus diagramas se quedan en tu equipo.' },
+  { title: 'No vendemos tus datos', text: 'Tampoco usamos analítica ni publicidad.' },
+  { title: 'Tus diagramas no entrenan IA', text: 'Y nadie los ve sin tu permiso.' },
+  { title: 'Tu tarjeta la maneja Stripe', text: 'Sus datos nunca pasan por nuestros servidores.' },
+];
+---
+
+<Legal
+  title="Aviso de privacidad"
+  path="/privacy"
+  description="Qué datos recaba eUML, para qué los usa, con quién los comparte y cómo ejercer tus derechos sobre ellos."
+  updated="6 de diciembre de 2026"
+  updatedIso="2026-12-06"
+  intro="El editor de eUML se puede usar completo sin cuenta: en ese caso tus diagramas viven solo en tu navegador y no recibimos nada. Este aviso explica qué pasa con tus datos cuando creas una cuenta, guardas diagramas en la nube o contratas un plan."
+  points={points}
+  related={{ href: '/terms', title: 'Términos del servicio' }}
+  toc={toc}
+>
+  <section id="responsable">
+    <h2>Quién es responsable</h2>
+    <p>eUML (“nosotros”), con domicilio en México, es responsable del tratamiento de los datos personales que se recaban en <a href="https://euml.dev">euml.dev</a> y en el editor <a href="https://app.euml.dev">app.euml.dev</a> (juntos, “el servicio”).</p>
+    <p>Para cualquier asunto de privacidad, escríbenos a <a href="mailto:legal@euml.dev">legal@euml.dev</a>.</p>
+  </section>
+
+  <section id="datos">
+    <h2>Datos que recabamos</h2>
+    <div class="lg-cards">
+      <div>
+        <h3>Cuenta</h3>
+        <ul>
+          <li>Correo electrónico y nombre.</li>
+          <li>Contraseña, si entras con correo. Se guarda cifrada con un algoritmo de un solo sentido; nadie puede leerla.</li>
+          <li>El identificador de tu cuenta de Google o GitHub, si entras con alguna de ellas.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Lo que creas</h3>
+        <ul>
+          <li>Diagramas, proyectos y espacios que guardas en la nube, con sus nombres y descripciones.</li>
+          <li>La actividad de cada espacio (quién editó qué y cuándo).</li>
+          <li>Los correos de las personas que invitas.</li>
+          <li>Tus llaves de API, solo como huella cifrada: la llave completa se muestra una vez.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Pagos</h3>
+        <p>Los procesa Stripe. <strong>Los datos de tu tarjeta no pasan por nuestros servidores.</strong> Solo recibimos un identificador de cliente, el plan, los asientos y el estado de la suscripción.</p>
+      </div>
+      <div>
+        <h3>Datos técnicos</h3>
+        <p>Nuestros proveedores de alojamiento registran la dirección IP, el navegador y la hora de cada petición, para operar el servicio y protegerlo de abusos.</p>
+      </div>
+    </div>
+    <div class="note"><small>Lo que no hacemos</small><p>No usamos herramientas de analítica ni de publicidad, no vendemos datos personales y no usamos tus diagramas para entrenar modelos de inteligencia artificial.</p></div>
+  </section>
+
+  <section id="google">
+    <h2>Datos de Google y GitHub</h2>
+    <p>Si entras con Google, solo pedimos los permisos básicos de identidad (<code>email</code> y <code>profile</code>): tu correo, tu nombre y el identificador de tu cuenta. Con GitHub pedimos tu correo y tu perfil público.</p>
+    <p>Usamos estos datos únicamente para crear tu cuenta, identificarte cuando entras y mostrar tu nombre dentro del servicio. No accedemos a tus correos, archivos, contactos ni repositorios, y no publicamos nada en tu nombre.</p>
+    <p>El uso y la transferencia de la información recibida de las API de Google se apegan a la <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de datos de usuario de los servicios de API de Google</a>, incluidos los requisitos de uso limitado. En particular, los datos de Google:</p>
+    <ul>
+      <li>no se usan para publicidad ni se venden;</li>
+      <li>no se comparten con terceros, salvo los proveedores que operan el servicio (sección siguiente) o cuando la ley lo exija;</li>
+      <li>no se usan para entrenar modelos de inteligencia artificial;</li>
+      <li>no los lee ninguna persona, salvo con tu permiso, por seguridad o por obligación legal.</li>
+    </ul>
+    <p>Puedes desconectar Google o GitHub de tu cuenta en Ajustes del editor, o retirar el acceso desde tu cuenta de Google o de GitHub.</p>
+  </section>
+
+  <section id="finalidades">
+    <h2>Para qué los usamos</h2>
+    <p>Usamos tus datos para:</p>
+    <ul>
+      <li>Darte acceso a tu cuenta y guardar y sincronizar tus diagramas.</li>
+      <li>Permitir el trabajo en equipo: invitaciones, permisos y diagramas compartidos.</li>
+      <li>Cobrar los planes de pago y administrar las suscripciones.</li>
+      <li>Enviarte correos del servicio: confirmación de cuenta, restablecer contraseña, invitaciones, avisos de cobro y cambios importantes. No enviamos correos de promoción sin tu consentimiento.</li>
+      <li>Responder tus solicitudes de soporte.</li>
+      <li>Mantener el servicio seguro, prevenir abusos y cumplir obligaciones legales y fiscales.</li>
+    </ul>
+  </section>
+
+  <section id="proveedores">
+    <h2>Con quién los compartimos</h2>
+    <p>Para operar el servicio usamos estos proveedores, que tratan los datos por cuenta nuestra y solo para lo que les encargamos:</p>
+    <div class="lg-cards lg-prov">
+      <div><h3>Supabase</h3><p>Base de datos e inicio de sesión.</p></div>
+      <div><h3>Vercel</h3><p>Alojamiento del sitio, el editor y la API.</p></div>
+      <div><h3>Stripe</h3><p>Procesamiento de pagos.</p></div>
+      <div><h3>Resend</h3><p>Envío de correos del servicio.</p></div>
+      <div><h3>Cloudflare</h3><p>Dominio y recepción de tus correos.</p></div>
+      <div><h3>Google y GitHub</h3><p>Inicio de sesión, solo si las eliges.</p></div>
+    </div>
+    <p>Algunos de estos proveedores guardan datos fuera de México, principalmente en Estados Unidos. Al usar el servicio, esos datos se transfieren a ellos para las finalidades descritas aquí.</p>
+    <p>Cuando compartes un diagrama o invitas a alguien a un espacio, las personas con acceso ven ese contenido y los nombres de quienes participan en él.</p>
+    <p>Fuera de estos casos, solo compartiremos datos si una autoridad competente lo exige conforme a la ley.</p>
+  </section>
+
+  <section id="almacenamiento">
+    <h2>Almacenamiento local y cookies</h2>
+    <p>No usamos cookies de analítica ni de publicidad. El navegador guarda en su almacenamiento local:</p>
+    <ul>
+      <li>Tu sesión, para que no tengas que entrar cada vez.</li>
+      <li>El tema claro u oscuro que elegiste.</li>
+      <li>Los diagramas que haces sin cuenta, que no salen de tu navegador.</li>
+    </ul>
+    <p>Puedes borrar todo esto desde la configuración de tu navegador.</p>
+  </section>
+
+  <section id="conservacion">
+    <h2>Cuánto tiempo los conservamos</h2>
+    <p>Conservamos tus datos mientras tu cuenta exista. Si nos pides borrarla, eliminamos tu cuenta y tus diagramas en un plazo máximo de 30 días. Los diagramas de un espacio de equipo pertenecen al espacio y se conservan para sus demás miembros.</p>
+    <p>Los registros de pagos se conservan el tiempo que exigen las leyes fiscales, aunque borres tu cuenta.</p>
+  </section>
+
+  <section id="seguridad">
+    <h2>Seguridad</h2>
+    <p>Todo el tráfico va cifrado (HTTPS). El acceso a los datos de cada espacio está restringido en la base de datos a sus miembros, las contraseñas y las llaves de API se guardan solo como huellas cifradas, y los pagos se procesan fuera de nuestros servidores.</p>
+    <p>Si encuentras un problema de seguridad, escríbenos a <a href="mailto:support@euml.dev">support@euml.dev</a>.</p>
+  </section>
+
+  <section id="derechos">
+    <h2>Tus derechos</h2>
+    <p>Tienes derecho a <strong>acceder</strong> a tus datos, <strong>rectificarlos</strong>, <strong>cancelarlos</strong> u <strong>oponerte</strong> a su tratamiento (derechos ARCO), y a revocar tu consentimiento. Puedes corregir tu nombre y tus métodos de acceso directamente en Ajustes del editor.</p>
+    <p>Para todo lo demás, incluido borrar tu cuenta, escríbenos a <a href="mailto:legal@euml.dev">legal@euml.dev</a> desde el correo de tu cuenta, diciendo qué quieres hacer. Te respondemos en un plazo máximo de 20 días hábiles.</p>
+  </section>
+
+  <section id="menores">
+    <h2>Menores de edad</h2>
+    <p>El servicio no está dirigido a menores de 13 años y no recabamos sus datos a sabiendas. Si crees que un menor nos dio sus datos, escríbenos y los borraremos.</p>
+  </section>
+
+  <section id="cambios">
+    <h2>Cambios a este aviso</h2>
+    <p>Si cambiamos este aviso, actualizaremos la fecha de arriba. Si el cambio es importante, te avisaremos por correo antes de que entre en vigor.</p>
+  </section>
+</Legal>
