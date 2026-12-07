@@ -1,7 +1,7 @@
 // Respuestas JSON, CORS y la sesión de quien llama.
 import type { User } from '@supabase/supabase-js';
-import { supabaseAdmin } from './clients';
-import { env, HttpError } from './env';
+import { supabaseAdmin } from './clients.js';
+import { env, HttpError } from './env.js';
 
 export const json = (data: unknown, status = 200, headers: HeadersInit = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers } });

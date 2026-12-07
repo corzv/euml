@@ -1,8 +1,8 @@
 // Cobro con Stripe: Checkout para suscribirse, el portal para administrar la suscripción y los asientos de un equipo.
 // El plan no se escribe aquí: lo escribe el webhook cuando Stripe confirma (routes/stripe-webhook.ts).
-import { PRICE_KEYS, stripeClient, supabaseAdmin, type PaidPlan } from '../clients';
-import { env, HttpError } from '../env';
-import { isUuid, json, readJson, requireUser, roleIn } from '../http';
+import { PRICE_KEYS, stripeClient, supabaseAdmin, type PaidPlan } from '../clients.js';
+import { env, HttpError } from '../env.js';
+import { isUuid, json, readJson, requireUser, roleIn } from '../http.js';
 
 interface Workspace {
   id: string; kind: 'personal' | 'team'; name: string; owner_id: string; plan: 'free' | 'pro' | 'team'; seats: number;

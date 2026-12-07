@@ -2,7 +2,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import Stripe from 'stripe';
 import { Resend } from 'resend';
-import { env } from './env';
+import { env } from './env.js';
 
 let admin: SupabaseClient | null = null;
 /** Supabase con la llave de servicio: salta RLS. Solo para lo que el navegador no puede hacer (planes, llaves, webhooks). */

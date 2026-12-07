@@ -1,9 +1,9 @@
 // Webhook de Stripe: la única fuente de verdad del plan de cada espacio.
 // Verifica la firma, ignora eventos repetidos y copia el estado de la suscripción al espacio.
 import Stripe from 'stripe';
-import { PRICE_KEYS, stripeClient, supabaseAdmin } from '../clients';
-import { env, HttpError } from '../env';
-import { json } from '../http';
+import { PRICE_KEYS, stripeClient, supabaseAdmin } from '../clients.js';
+import { env, HttpError } from '../env.js';
+import { json } from '../http.js';
 
 const crypto = Stripe.createSubtleCryptoProvider();
 /** Estados en los que la suscripción da el plan (past_due: Stripe sigue reintentando el cobro). */
