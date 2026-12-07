@@ -116,7 +116,8 @@ export function GuestSaveDialog({ onClose, onDiscard }: { onClose: () => void; o
 
 function AuthDialog({ onClose, email: initial = '', note, gate, solid }: { onClose: () => void; email?: string; note?: string; gate?: boolean; solid?: boolean }) {
   const s = useSession();
-  const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in');
+  const [mode, setMode] = useState<'in' | 'up' | 'reset' | 'code'>('in');
+  const [code, setCode] = useState('');
   const [email, setEmail] = useState(initial), [password, setPassword] = useState(''), [name, setName] = useState('');
   const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [ok, setOk] = useState('');
   const last = lastSignIn();
@@ -129,19 +130,20 @@ function AuthDialog({ onClose, email: initial = '', note, gate, solid }: { onClo
     try { await fn(); } catch (x) { setErr(messageOf(x)); } finally { setBusy(false); }
   };
   const submit = run(async () => {
+    if (mode === 'code') { await s.verifySignupCode(email, code); return; }
     if (mode === 'reset') { await s.resetPassword(email); setOk('Te enviamos un enlace para crear una contraseña nueva.'); return; }
     if (mode === 'in') { await s.signInEmail(email, password); return; }
     if (password.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.');
     const r = await s.signUpEmail(email, password, name);
-    if (r === 'confirm-email') setOk('Revisa tu correo: te enviamos un enlace para confirmar la cuenta.');
+    if (r === 'confirm-email') { setMode('code'); setOk(`Te enviamos un correo a ${email}. Abre el enlace o escribe aquí el código.`); }
   });
 
   return (
     <Dialog onClose={onClose} label="Iniciar sesión" gate={gate} solid={solid}>
       <span className="kick">Tu cuenta de eUML</span>
-      <h2>{mode === 'up' ? 'Crea tu cuenta' : mode === 'reset' ? 'Recupera tu contraseña' : 'Entra a eUML'}</h2>
-      <p>{note ?? 'Guarda tus diagramas en la nube y ábrelos desde cualquier computadora.'}</p>
-      {mode !== 'reset' && (
+      <h2>{mode === 'up' ? 'Crea tu cuenta' : mode === 'reset' ? 'Recupera tu contraseña' : mode === 'code' ? 'Confirma tu correo' : 'Entra a eUML'}</h2>
+      <p>{mode === 'code' ? 'Es el último paso. El código vence pronto; si no te llegó, revisa el spam o pide otro.' : note ?? 'Guarda tus diagramas en la nube y ábrelos desde cualquier computadora.'}</p>
+      {mode !== 'reset' && mode !== 'code' && (
         <>
           <div className="crow">
             <button type="button" className="cbtn ghost cfull" disabled={busy} onClick={run(() => s.signInWith('github'))}><GitHubMark />Continuar con GitHub{last === 'github' && lastTag}</button>
@@ -155,15 +157,18 @@ function AuthDialog({ onClose, email: initial = '', note, gate, solid }: { onClo
         </>
       )}
       <form className="cfield" style={{ gap: 10 }} onSubmit={submit}>
+        {mode === 'code' && <label className="cfield"><span>Código de confirmación</span><input required inputMode="numeric" autoComplete="one-time-code" maxLength={12} value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" style={{ fontFamily: 'var(--mono)', letterSpacing: '.3em', fontSize: 18 }} /></label>}
         {mode === 'up' && <label className="cfield"><span>Nombre</span><input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Cómo te llamas" /></label>}
-        <label className="cfield"><span>Correo</span><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" /></label>
-        {mode !== 'reset' && <label className="cfield"><span>Contraseña</span><input type="password" required minLength={mode === 'up' ? 8 : undefined} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === 'up' ? 'Al menos 8 caracteres' : ''} /></label>}
+        {mode !== 'code' && <label className="cfield"><span>Correo</span><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" /></label>}
+        {mode !== 'reset' && mode !== 'code' && <label className="cfield"><span>Contraseña</span><input type="password" required minLength={mode === 'up' ? 8 : undefined} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === 'up' ? 'Al menos 8 caracteres' : ''} /></label>}
         {err && <div className="cmsg err" role="alert">{err}</div>}
         {ok && <div className="cmsg ok" role="status">{ok}</div>}
-        <button type="submit" className="cbtn cfull" disabled={busy}>{busy ? 'Un momento…' : mode === 'up' ? 'Crear cuenta' : mode === 'reset' ? 'Enviar enlace' : 'Entrar'}{last === 'email' && mode === 'in' && lastTag}</button>
+        <button type="submit" className="cbtn cfull" disabled={busy}>{busy ? 'Un momento…' : mode === 'up' ? 'Crear cuenta' : mode === 'reset' ? 'Enviar enlace' : mode === 'code' ? 'Confirmar cuenta' : 'Entrar'}{last === 'email' && mode === 'in' && lastTag}</button>
       </form>
       <div className="crow" style={{ justifyContent: 'space-between' }}>
-        {mode === 'reset'
+        {mode === 'code'
+          ? <button type="button" className="clink" disabled={busy} onClick={run(async () => { await s.resendSignup(email); setOk(`Te enviamos otro código a ${email}.`); })}>Reenviar el código</button>
+          : mode === 'reset'
           ? <button type="button" className="clink" onClick={() => setMode('in')}>Volver a entrar</button>
           : <button type="button" className="clink" onClick={() => setMode('reset')}>¿Olvidaste tu contraseña?</button>}
         {gate

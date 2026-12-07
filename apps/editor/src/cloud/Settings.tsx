@@ -176,7 +176,11 @@ export function TeamTab({ ws }: { ws: CloudWorkspace }) {
   const invite = guard(async () => {
     const { data, error } = await supabase!.rpc('invite_member', { ws: ws.id, invite_email: email, invite_role: role });
     if (error) throw error;
+    const sentTo = email;
     setLink(inviteLink(data as string)); setEmail(''); await load();
+    // El correo es un extra: si no sale, queda el enlace para copiarlo.
+    try { await api('/invitations/email', { workspaceId: ws.id, token: data }); toast(`Le enviamos la invitación a ${sentTo}.`); }
+    catch { toast('La invitación está lista, pero el correo no salió. Copia el enlace y envíaselo.'); }
   });
   const copy = (text: string) => { void navigator.clipboard.writeText(text).then(() => toast('Enlace copiado. Envíaselo a la persona invitada.')); };
 

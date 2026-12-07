@@ -4,6 +4,7 @@
 import { HttpError } from './env.js';
 import { corsHeaders, json } from './http.js';
 import { checkout, portal, seats } from './routes/billing.js';
+import { emailInvitation } from './routes/invitations.js';
 import { createKey } from './routes/keys.js';
 import { stripeWebhook } from './routes/stripe-webhook.js';
 
@@ -15,6 +16,7 @@ const routes: Record<string, Partial<Record<string, Handler>>> = {
   '/api/billing/seats': { POST: seats },
   '/api/stripe/webhook': { POST: stripeWebhook },
   '/api/keys': { POST: createKey },
+  '/api/invitations/email': { POST: emailInvitation },
   // Reservadas: el servidor MCP (Streamable HTTP) y la API pública v1 entran aquí con llaves de api_keys.
   '/api/mcp': { POST: () => json({ error: 'not_implemented', message: 'El servidor MCP llega pronto.' }, 501) },
 };
