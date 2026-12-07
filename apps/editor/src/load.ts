@@ -111,6 +111,14 @@ async function fetchPattern(id: string): Promise<EumlDocument | null> {
   }
 }
 
+/** Al pulsar Guardar sin cuenta: deja el diagrama abierto guardado en este navegador aunque no se haya cambiado nada
+ *  (el ejemplo o la demo todavía no son un diagrama propio), para que al entrar haya algo que subir. */
+export function keepForSignIn(doc: EumlDocument) {
+  if (currentId) { useWorkspace.getState().saveDoc(currentId, doc); return; }
+  adopt(doc);
+  if (currentId) history.replaceState(null, '', editorHref(currentId));
+}
+
 /** Guarda en el diagrama abierto del hub. Sin uno (primera vez, sobre el ejemplo), el primer cambio lo crea como suelto. */
 // Si el plan no dejó crearlo, se sigue editando sin guardar y no se vuelve a intentar en cada cambio.
 let blocked = false;

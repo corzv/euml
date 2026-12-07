@@ -57,6 +57,17 @@ export async function openPortal(workspaceId: string) {
 const BOOT = new URLSearchParams(location.search);
 const bootUpgrade = () => { const u = BOOT.get('upgrade'); return u === 'pro' || u === 'team' ? u : null; };
 
+/** Lo que pasó al subir lo hecho sin cuenta, dicho tal cual (nunca "listo" si no subió nada). */
+const savedNote = ({ uploaded, updated, skipped }: { uploaded: number; updated: number; skipped: number }) => {
+  const done = uploaded + updated;
+  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  if (skipped && !done) return `No se guardó: el plan Gratis guarda hasta 3 diagramas en la nube. Con Pro no hay límite, o borra alguno y vuelve a intentarlo.`;
+  if (skipped) return `Guardamos ${n(done, 'diagrama', 'diagramas')}; ${n(skipped, 'no cupo', 'no cupieron')} en el plan Gratis (3 en la nube).`;
+  if (!done) return 'No había cambios nuevos para guardar: lo que hiciste ya estaba en tu cuenta.';
+  if (updated && !uploaded) return updated === 1 ? 'Listo: actualizamos tu diagrama en tu cuenta.' : `Listo: actualizamos ${updated} diagramas en tu cuenta.`;
+  return done === 1 ? 'Listo: tu diagrama quedó guardado en tu cuenta.' : `Listo: guardamos ${done} diagramas en tu cuenta.`;
+};
+
 const dropParam = (...names: string[]) => {
   const u = new URL(location.href);
   for (const n of names) u.searchParams.delete(n);
@@ -102,14 +113,14 @@ export function SignInGate() {
 }
 
 /** Sin cuenta, al salir del editor con cambios (o al pulsar Guardar): entrar para guardar, salir sin guardar o seguir. */
-export function GuestSaveDialog({ onClose, onDiscard }: { onClose: () => void; onDiscard?: () => void }) {
+export function GuestSaveDialog({ onClose, onDiscard, onSave }: { onClose: () => void; onDiscard?: () => void; onSave?: () => void }) {
   return (
     <Dialog onClose={onClose} label="Guardar tu diagrama">
       <span className="kick">Sin cuenta</span>
       <h2>Guarda tu diagrama</h2>
       <p>Lo que dibujaste todavía no está en ninguna cuenta. Entra o crea una gratis y queda guardado en tus diagramas, para abrirlo desde cualquier computadora.</p>
       <div className="cgrid" style={{ display: 'grid', gap: 8 }}>
-        <button type="button" className="cbtn cfull" onClick={() => { onClose(); signInToSave(); }}>Entrar y guardar</button>
+        <button type="button" className="cbtn cfull" onClick={() => { onSave?.(); onClose(); signInToSave(); }}>Entrar y guardar</button>
         {onDiscard && <button type="button" className="cbtn ghost cfull" onClick={onDiscard}>Salir sin guardar</button>}
         <button type="button" className="clink" onClick={onClose}>Seguir editando</button>
       </div>
@@ -384,6 +395,7 @@ export function CloudLayer() {
   });
   // Desde la página de precios (?upgrade=) o de vuelta para pagar: los diálogos tapan el editor por completo.
   const [solid, setSolid] = useState(() => new URLSearchParams(location.search).has('upgrade') || ['pro', 'team'].includes(peek()?.kind ?? ''));
+  const savedShown = useRef<string | null>(null);
   // De vuelta de entrar para pagar Pro: la pantalla de "Abriendo el pago" va desde el primer pintado.
   const [paying, setPaying] = useState(() => !!s.user && !s.needsMfa && peek()?.kind === 'pro');
 
@@ -431,7 +443,9 @@ export function CloudLayer() {
     const u = s.user, ws = s.current();
     if (!u || !ws) return;
     // Si entró para guardar desde el editor, se sube solo (sin preguntar); aquí solo se avisa del resultado.
-    try { const saved = sessionStorage.getItem('euml.saved-note'); if (saved) { sessionStorage.removeItem('euml.saved-note'); setNote({ text: saved }); return; } } catch { /* nada */ }
+    // El resultado de guardar lo hecho sin cuenta se muestra una vez (y gana a la oferta de subir de abajo).
+    try { const saved = sessionStorage.getItem('euml.saved-note'); if (saved) { sessionStorage.removeItem('euml.saved-note'); savedShown.current = saved; } } catch { /* nada */ }
+    if (savedShown.current) { setNote({ text: savedShown.current }); return; }
     if (peek()?.kind === 'save') return;
     const n = useWorkspace.getState().localCount(), key = `euml.offered-upload.${u.id}`;
     try { if (!n || sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { return; }
@@ -440,15 +454,16 @@ export function CloudLayer() {
       action: ['Subirlos a la nube', () => {
         setNote({ text: 'Subiendo…' });
         void useWorkspace.getState().uploadLocal()
-          .then((r) => setNote({ text: r.skipped ? `Subiste ${r.uploaded}; ${r.skipped} no ${r.skipped === 1 ? 'cupo' : 'cupieron'} en el plan Gratis (3 en la nube). Con Pro subes el resto.` : `Subiste ${r.uploaded} ${r.uploaded === 1 ? 'diagrama' : 'diagramas'} a ${ws.name}.` }))
+          .then((r) => setNote({ text: savedNote(r) }))
           .catch((x) => setNote({ text: messageOf(x) }));
       }],
     });
   }, [s.user?.id, s.currentId]);
 
-  // Al entrar, se retoma lo que se había pedido antes.
+  // Al entrar, se retoma lo que se había pedido antes, cuando ya está abierto un espacio (currentId): antes, la lista de
+  // espacios llega sin que el espacio esté listo y subir lo hecho sin cuenta no vería lo que ya hay en la nube.
   useEffect(() => {
-    if (!s.user || !s.workspaces.length) return;
+    if (!s.user || !s.currentId) return;
     const i = recall();
     if (!i) return;
     if (i.kind === 'save') {
@@ -456,7 +471,7 @@ export function CloudLayer() {
       setNote({ text: 'Guardando tu diagrama…' });
       void useWorkspace.getState().uploadLocal()
         .then((r) => {
-          try { sessionStorage.setItem('euml.saved-note', r.skipped ? `Guardamos ${r.uploaded}; ${r.skipped} no ${r.skipped === 1 ? 'cupo' : 'cupieron'} en el plan Gratis.` : 'Listo: tu diagrama quedó guardado en tu cuenta.'); } catch { /* nada */ }
+          try { sessionStorage.setItem('euml.saved-note', savedNote(r)); } catch { /* nada */ }
           location.href = `${location.pathname}?s=home`;
         })
         .catch((x) => setNote({ text: messageOf(x) }));
@@ -465,7 +480,7 @@ export function CloudLayer() {
       void startCheckout('pro').catch((x) => { setPaying(false); setSolid(false); setNote({ text: messageOf(x) }); });
     } else if (i.kind === 'team') setOpen({ dialog: 'team' });
     else setInvite(i.token);
-  }, [s.user?.id, s.workspaces.length]);
+  }, [s.user?.id, s.currentId]);
 
   if (!cloudEnabled) return null;
   // Lo que se pidió antes de entrar (pagar Pro, crear equipo) se muestra en el mismo render en que llega la sesión.
