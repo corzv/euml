@@ -3,6 +3,7 @@
 import { parseDocument, type EumlDocument } from '@euml/core';
 import type { Activity, DiagramMeta, Project } from '../hub/workspace';
 import { supabase } from './client';
+import { t } from '../i18n';
 
 const db = () => {
   if (!supabase) throw new Error('server_misconfigured');
@@ -83,7 +84,7 @@ export async function deleteProject(id: string) {
 
 export async function insertDiagram(workspaceId: string, userId: string, m: DiagramMeta, doc: EumlDocument) {
   const { data, error } = await db().from('diagrams').insert({
-    id: m.id, workspace_id: workspaceId, project_id: m.projectId ?? null, view_key: m.viewKey ?? null, title: m.title.slice(0, 200) || 'Diagrama sin título',
+    id: m.id, workspace_id: workspaceId, project_id: m.projectId ?? null, view_key: m.viewKey ?? null, title: m.title.slice(0, 200) || t('Diagrama sin título'),
     doc, stats: m.stats, pinned: !!m.pinned, deleted_at: iso(m.deletedAt), created_by: userId, created_at: iso(m.createdAt),
   }).select('version').single();
   if (error) throw error;
@@ -106,7 +107,7 @@ export async function updateMeta(id: string, patch: Partial<DiagramMeta>) {
 
 /** Guarda el documento; devuelve la versión nueva. */
 export async function saveDoc(id: string, doc: EumlDocument, stats: DiagramMeta['stats']) {
-  const { data, error } = await db().from('diagrams').update({ doc, stats, title: (doc.title || 'Diagrama sin título').slice(0, 200) }).eq('id', id).select('version').single();
+  const { data, error } = await db().from('diagrams').update({ doc, stats, title: (doc.title || t('Diagrama sin título')).slice(0, 200) }).eq('id', id).select('version').single();
   if (error) throw error;
   return data.version as number;
 }

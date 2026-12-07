@@ -1,15 +1,19 @@
 ---
 // Landing: hero con el sistema real, contexto en lámina isométrica, símbolos, patrones, herramienta, planes y cierre.
-import Base from '../layouts/Base.astro';
+import Base from '../../layouts/Base.astro';
+import { langOf, langPaths } from '../../i18n';
+import LandingScripts from '../../components/LandingScripts.astro';
+// Dos versiones: inglés en la raíz y español en /es.
+export const getStaticPaths = langPaths;
 import { CONNECTORS, SYMBOLS, ZONE_FACETS, ZONE_KINDS } from '@euml/core';
-import { editorUrl } from '../editor-link';
-import { editorApp, website } from '../lib/seo';
-import '../landing/landing.css';
-import raw from '../landing/body.html?raw';
-import { EXAMPLES, patternById } from '@euml/patterns';
+import { editorUrl } from '../../editor-link';
+import { editorApp, website } from '../../lib/seo';
+import '../../landing/landing.css';
+import raw from '../../landing/body.html?raw';
+import { EXAMPLES, localizeDoc, patternById } from '@euml/patterns';
 import { paint, stringify, iconSvg as symIconNode } from '@euml/svg';
 import { iconSvg as uiIcon } from '@euml/icons';
-import logoRaw from '../components/logo-grid.svg?raw';
+import logoRaw from '../../components/logo-grid.svg?raw';
 
 const facts = [
   [SYMBOLS.filter((s) => s.origin !== 'uml' || s.stereotype === 'actor' || s.stereotype === 'package').length, 'símbolos'],
@@ -18,6 +22,8 @@ const facts = [
   [ZONE_KINDS.filter((k) => ZONE_FACETS[k].origin !== 'uml').length, 'zonas'],
 ];
 const editor = editorUrl();
+const lang = langOf(Astro.url.pathname);
+
 // Sección Producto: el Asistente Acme renderizado con el motor, el mismo diagrama que abre la demo del editor.
 const demo = EXAMPLES.soporte;
 // La leyenda va bajo la zona "Servicios externos", alineada a su borde derecho (190 es el ancho del recuadro Key).
@@ -56,15 +62,12 @@ const body = raw
   .replace('__FACTS__', facts.map(([n, t]) => `<li><b data-n="${n}">${n}</b>${t}</li>`).join(''))
   .replace('__DEMO_FIGURE__', demoFigure)
   // Figura del ejemplo de research: un patrón chico exportado en claro, como iría en un paper.
-  .replace('__PAPER_DG__', stringify(paint(patternById('p-01')!.doc, { theme: 'light', title: 'Figura: agente con tools' })));
+  .replace('__PAPER_DG__', stringify(paint(localizeDoc(patternById('p-01')!.doc, lang), { theme: 'light', title: lang === 'es' ? 'Figura: agente con tools' : 'Figure: agent with tools' })));
 ---
 
 <Base title="eUML, UML para sistemas por capas y arquitecturas de IA" jsonLd={[website(), editorApp(editor)]}>
   <main class="lp">
     <Fragment set:html={body} />
   </main>
-  <script is:inline define:vars={{ facts, editor }}>
-    window.EUML = { facts, editor };
-  </script>
-  <script is:inline src="/landing/landing.js" defer></script>
+  <LandingScripts vars={{ facts, editor }} />
 </Base>

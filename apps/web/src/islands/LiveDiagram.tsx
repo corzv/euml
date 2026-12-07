@@ -3,14 +3,18 @@
 import { useEffect, useState } from 'react';
 import type { EumlDocument } from '@euml/core';
 import { AmbientPackets, Diagram, useClock } from '@euml/react';
+import type { Lang } from '../i18n';
+import { useLang } from './tr';
 
 interface Props {
   doc: EumlDocument;
   legend?: boolean;
   caption?: string;
+  lang?: Lang;
 }
 
-export default function LiveDiagram({ doc, legend = false, caption }: Props) {
+export default function LiveDiagram({ doc, legend = false, caption, lang }: Props) {
+  const t = useLang(lang);
   const [on, setOn] = useState(false);
   useEffect(() => setOn(!matchMedia('(prefers-reduced-motion: reduce)').matches), []);
   const now = useClock(on);
@@ -23,7 +27,7 @@ export default function LiveDiagram({ doc, legend = false, caption }: Props) {
       <figcaption>
         {caption && <span>{caption}</span>}
         <button type="button" className="tbtn" aria-pressed={on} onClick={() => setOn(!on)}>
-          {on ? 'Pausar movimiento' : 'Ver en movimiento'}
+          {on ? t('Pausar movimiento') : t('Ver en movimiento')}
         </button>
       </figcaption>
     </figure>

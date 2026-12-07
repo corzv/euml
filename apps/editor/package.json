@@ -14,6 +14,7 @@
     "@dicebear/core": "^9.4.3",
     "@euml/core": "workspace:*",
     "@euml/icons": "workspace:*",
+    "@euml/patterns": "workspace:*",
     "@euml/react": "workspace:*",
     "@euml/svg": "workspace:*",
     "@euml/tokens": "workspace:*",

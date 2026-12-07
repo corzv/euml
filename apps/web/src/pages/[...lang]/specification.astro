@@ -1,17 +1,20 @@
 ---
 // Especificación del perfil eUML: fundamentos, anatomía, presentaciones, símbolos (del perfil, de IA y de UML 2.5), zonas,
 // conectores, leyenda, tipos de diagrama, el archivo .euml, notación textual, movimiento y el perfil con sus metaclases.
-import Base from '../layouts/Base.astro';
-import MotionGrammar from '../islands/MotionGrammar';
+import Base from '../../layouts/Base.astro';
+import { langOf, langPaths } from '../../i18n';
+// Dos versiones: inglés en la raíz y español en /es.
+export const getStaticPaths = langPaths;
+import MotionGrammar from '../../islands/MotionGrammar';
 import { Diagram, EdgePath, Icon, Legend } from '@euml/react';
 import {
   CONNECTORS, DIAGRAM_NAMES, DIAGRAM_TYPES, EUML_VERSION, PRESENTATION_NAMES, PRESENTATIONS, SYMBOLS, ZONE_FACETS, ZONE_INFO, ZONE_KINDS, ZONES,
   parseDocument, symbolOf, type ConnectorType, type EumlDocument, type SymbolDef, type ZoneKind,
 } from '@euml/core';
 import { patternById } from '@euml/patterns';
-import { highlightNotation, notation } from '../lib/patterns';
-import { connectorHref, symbolDoc, symbolHref } from '../lib/spec';
-import logoRaw from '../components/logo-grid.svg?raw';
+import { highlightNotation, notation } from '../../lib/patterns';
+import { connectorHref, symbolDoc, symbolHref } from '../../lib/spec';
+import logoRaw from '../../components/logo-grid.svg?raw';
 
 // El logo del sitio, en chico, para la cabeza del riel (como en la barra del editor).
 const logoSvg = (px: number) => logoRaw.replace(/<!--[\s\S]*?-->\s*/, '').replace(/<title>[\s\S]*?<\/title>/, '')
@@ -184,7 +187,7 @@ const allItems = parseDocument({
 });
 
 const sample = patternById('p-01')!;
-import { breadcrumbs } from '../lib/seo';
+import { breadcrumbs } from '../../lib/seo';
 ---
 
 <Base jsonLd={[breadcrumbs([['Especificación', '/specification']])]} title="Especificación | eUML" description="La notación eUML completa: símbolos clásicos, de IA y de UML 2.5, zonas, conectores, leyenda, tipos de diagrama, el archivo .euml, notación textual, movimiento y las metaclases del perfil.">
@@ -453,7 +456,7 @@ import { breadcrumbs } from '../lib/seo';
     <section class="s" id="movimiento">
       <div class="wrap">
         <header class="sh"><span class="clause">{clause('movimiento')}</span><h2>Movimiento</h2><p>El movimiento sale del mismo trazo, sin color ni brillos, y siempre es opcional: se activa por capas y respeta la preferencia de reducir movimiento.</p></header>
-        <MotionGrammar client:visible />
+        <MotionGrammar client:visible lang={langOf(Astro.url.pathname)} />
       </div>
     </section>
 
@@ -486,8 +489,10 @@ import { breadcrumbs } from '../lib/seo';
 </Base>
 
 <script>
-  import { watchGhosts } from '../lib/ghosts';
+  import { watchGhosts } from '../../lib/ghosts';
+  import { onPage } from '../../lib/page';
 
+  onPage(({ on, onDoc, es }) => {
   // Riel de secciones: marca la sección activa (la última cuyo inicio cruzó el 35 % de la pantalla) y mueve la marca a su fila.
   // En escritorio se abre al pasar el cursor o con el teclado (CSS); en pantallas angostas es una píldora que abre la lista.
   const rail = document.querySelector<HTMLElement>('[data-drail]');
@@ -512,24 +517,25 @@ import { breadcrumbs } from '../lib/seo';
       active = i;
       links.forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
       rail.classList.toggle('has-active', i >= 0);
-      num.textContent = i >= 0 ? links[i].querySelector('small')!.textContent : '';
-      now.textContent = i >= 0 ? links[i].querySelector('.dr-lab')!.textContent : 'Secciones';
+      num.textContent = i >= 0 ? links[i]!.querySelector('small')!.textContent : '';
+      now.textContent = i >= 0 ? links[i]!.querySelector('.dr-lab')!.textContent : es ? 'Secciones' : 'Sections';
       place();
     };
     const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', () => { place(); onScroll(); }, { passive: true });
+    on('scroll', onScroll, { passive: true });
+    on('resize', () => { place(); onScroll(); }, { passive: true });
     update();
 
     // la lista estaba oculta: al abrirla se vuelve a medir dónde va la marca
     const open = (on: boolean) => { rail.classList.toggle('is-open', on); pill.setAttribute('aria-expanded', String(on)); if (on) place(); };
     pill.addEventListener('click', () => open(!rail.classList.contains('is-open')));
     rail.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
-    document.addEventListener('pointerdown', (e) => { if (!rail.contains(e.target as Node)) open(false); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && rail.classList.contains('is-open')) { open(false); pill.focus(); } });
+    onDoc('pointerdown', (e) => { if (!rail.contains(e.target as Node)) open(false); });
+    onDoc('keydown', (e) => { if (e.key === 'Escape' && rail.classList.contains('is-open')) { open(false); pill.focus(); } });
   }
 
   watchGhosts();
+  });
 </script>
 
 <style>

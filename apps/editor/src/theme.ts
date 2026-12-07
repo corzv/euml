@@ -1,12 +1,13 @@
 // Tema del editor: claro, oscuro o según la hora (ideas.docx). Un clic en el botón pasa al siguiente.
 import { themeWipe } from './themeWipe';
+import { t } from './i18n';
 
 export type ThemeChoice = 'light' | 'dark' | 'hour';
 
 export const THEMES: [ThemeChoice, string][] = [
-  ['light', 'claro'],
-  ['dark', 'oscuro'],
-  ['hour', 'según la hora'],
+  ['light', t('claro')],
+  ['dark', t('oscuro')],
+  ['hour', t('según la hora')],
 ];
 
 /** El que sigue al hacer clic. */

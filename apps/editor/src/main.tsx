@@ -1,3 +1,5 @@
+// El idioma va primero: fija el de la app y el del catálogo antes de que cualquier módulo calcule textos.
+import './i18n';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@euml/tokens/fonts.css';

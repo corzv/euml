@@ -85,6 +85,7 @@ const columns: { title: string; links: { label: string; href: string; tag?: stri
 </footer>
 
 <script>
+  import { onPage } from '../lib/page';
   const NS = 'http://www.w3.org/2000/svg';
   const STEP = 24; // la cuadrícula del lienzo del editor
   const el = (tag: string, attrs: Record<string, string | number>, parent: Element) => {
@@ -94,6 +95,8 @@ const columns: { title: string; links: { label: string; href: string; tag?: stri
     return n;
   };
 
+  onPage(({ es, signal }) => {
+  if (!document.querySelector('[data-fclose]')) return;
   const svg = document.querySelector<SVGSVGElement>('[data-fclose]')!;
   const word = svg.querySelector<SVGTextElement>('.word')!;
   const gridg = svg.querySelector('.gridg')!;
@@ -139,7 +142,7 @@ const columns: { title: string; links: { label: string; href: string; tag?: stri
     }
     if (left - 24 > 110) {
       later('path', { class: 'dim ext', d: `M24 ${xh}H${left - 10}` }, 3.1);
-      later('text', { class: 'dimt', x: 24, y: xh - 8 }, 3.1).textContent = 'altura x';
+      later('text', { class: 'dimt', x: 24, y: xh - 8 }, 3.1).textContent = es ? 'altura x' : 'x-height';
     }
     cursor(W, H);
   }
@@ -201,14 +204,18 @@ const columns: { title: string; links: { label: string; href: string; tag?: stri
     }
     // Al cambiar el ancho se redibuja ya terminado, sin repetir la entrada.
     let w = svg.clientWidth;
-    new ResizeObserver(() => {
+    const ro = new ResizeObserver(() => {
       if (svg.clientWidth === w) return;
       w = svg.clientWidth;
       svg.classList.add('instant');
       layout();
       if (svg.classList.contains('drawn') && count) count.t.textContent = `${count.total} px`;
       requestAnimationFrame(() => svg.classList.remove('instant'));
-    }).observe(svg);
+    });
+    ro.observe(svg);
+    // Al cambiar de idioma el pie se reemplaza: el observador del anterior se apaga.
+    signal.addEventListener('abort', () => ro.disconnect());
+  });
   });
 </script>
 

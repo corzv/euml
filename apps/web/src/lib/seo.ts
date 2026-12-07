@@ -2,6 +2,7 @@
 import type { ConnectorDef, SymbolDef } from '@euml/core';
 import { connectorNotation, diagramNames, KIND_NAMES, ORIGIN_NAMES, symbolNotation } from './spec';
 import type { Tool } from './tools';
+import { tx } from '../i18n/html';
 
 export const SITE = 'https://euml.dev';
 export type JsonLd = Record<string, unknown>;
@@ -56,36 +57,37 @@ export const faqPage = (faq: [string, string][]): JsonLd => ({
 
 // ---------------------------------------------------------------- Markdown para asistentes de IA
 
+// Los Markdown se sirven en inglés (el catálogo de @euml/core ya está en inglés en esas rutas).
 export const symbolMarkdown = (s: SymbolDef, path: string) => [
   `# ${s.name} («${s.stereotype}»)`, '',
   `> ${s.description}`, '',
-  `- Estereotipo: «${s.stereotype}»`,
-  `- Extiende: ${s.extends} (metaclase de UML 2.5)`,
-  `- Origen: ${ORIGIN_NAMES[s.origin]}`,
-  `- Grupo: ${KIND_NAMES[s.kind]}`,
-  `- Diagramas: ${diagramNames(s).join(', ')}`,
-  `- Fuente: ${SITE}${path}`, '',
-  '## Notación eUML', '', '```euml', symbolNotation(s), '```', '',
-  '## En el archivo', '', '```json', JSON.stringify({ stereotype: s.stereotype, name: 'nombre' }, null, 2), '```', '',
+  `- Stereotype: «${s.stereotype}»`,
+  `- Extends: ${s.extends} (UML 2.5 metaclass)`,
+  `- Origin: ${ORIGIN_NAMES[s.origin]}`,
+  `- Group: ${KIND_NAMES[s.kind]}`,
+  `- Diagrams: ${diagramNames(s).join(', ')}`,
+  `- Source: ${SITE}${path}`, '',
+  '## eUML notation', '', '```euml', symbolNotation(s), '```', '',
+  '## In the file', '', '```json', JSON.stringify({ stereotype: s.stereotype, name: 'name' }, null, 2), '```', '',
 ].join('\n');
 
 export const connectorMarkdown = (c: ConnectorDef, path: string) => [
   `# ${c.name}`, '',
   `> ${c.description}`, '',
-  `- Tipo: ${c.type}`,
-  `- Operador: ${c.op}`,
-  `- Grupo: ${c.uml ? 'Relación de UML 2.5' : c.ai ? 'Conector de IA' : 'Conector de flujo'}`,
-  `- Fuente: ${SITE}${path}`, '',
-  '## Notación eUML', '', '```euml', connectorNotation(c), '```', '',
+  `- Type: ${c.type}`,
+  `- Operator: ${c.op}`,
+  `- Group: ${c.uml ? 'UML 2.5 relationship' : c.ai ? 'AI connector' : 'Flow connector'}`,
+  `- Source: ${SITE}${path}`, '',
+  '## eUML notation', '', '```euml', connectorNotation(c), '```', '',
 ].join('\n');
 
 export const toolMarkdown = (t: Tool, path: string) => [
-  `# ${t.name}`, '',
-  `> ${t.tagline}`, '',
-  `- Estado: ${t.status}`,
-  `- Plan: ${t.plan}`,
-  `- Fuente: ${SITE}${path}`, '',
-  ...t.intro.flatMap((p) => [p, '']),
-  '## Qué incluye', '', ...t.features.map(([k, v]) => `- **${k}**: ${v}`), '',
-  ...(t.code ? ['## Ejemplo', '', '```', t.code.text, '```', ''] : []),
+  `# ${tx(t.name)}`, '',
+  `> ${tx(t.tagline)}`, '',
+  `- Status: ${tx(t.status)}`,
+  `- Plan: ${tx(t.plan)}`,
+  `- Source: ${SITE}${path}`, '',
+  ...t.intro.flatMap((p) => [tx(p), '']),
+  "## What's included", '', ...t.features.map(([k, v]) => `- **${tx(k)}**: ${tx(v)}`), '',
+  ...(t.code ? ['## Example', '', '```', t.code.text, '```', ''] : []),
 ].join('\n');

@@ -1,10 +1,13 @@
 ---
 // Hub de herramientas: /tools. Todo lo que hace el proyecto, con una página por herramienta.
 // Mismo sistema que la especificación: tarjetas con lámina, lo que viene después punteado y los huecos con fantasmas.
-import Base from '../../layouts/Base.astro';
-import ToolVisual from '../../components/ToolVisual.astro';
-import { TOOLS, toolHref, type Tool } from '../../lib/tools';
-import { breadcrumbs } from '../../lib/seo';
+import Base from '../../../layouts/Base.astro';
+import { langPaths } from '../../../i18n';
+// Dos versiones: inglés en la raíz y español en /es.
+export const getStaticPaths = langPaths;
+import ToolVisual from '../../../components/ToolVisual.astro';
+import { TOOLS, toolHref, type Tool } from '../../../lib/tools';
+import { breadcrumbs } from '../../../lib/seo';
 
 const pick = (slugs: string[]) => slugs.map((s) => TOOLS.find((t) => t.slug === s)!).filter(Boolean);
 // Cada grupo con su número de columnas en escritorio, para que las filas cierren sin huecos.
@@ -66,8 +69,9 @@ const ready = TOOLS.filter((t) => t.status === 'disponible').length;
 </Base>
 
 <script>
-  import { watchGhosts } from '../../lib/ghosts';
-  watchGhosts();
+  import { watchGhosts } from '../../../lib/ghosts';
+  import { onPage } from '../../../lib/page';
+  onPage(() => watchGhosts());
 </script>
 
 <style>

@@ -1,15 +1,17 @@
 // Notación textual eUML. Por ahora solo se genera desde el modelo;
 // el parser para "pegar desde IA" queda pendiente hasta validar la sintaxis.
 import { connectorOf } from './catalog';
+import { TERMS } from './i18n';
 import type { EumlDocument } from './schema';
 
 const quote = (s: string) => `"${s.replace(/"/g, '\\"')}"`;
 
 export function toNotation(doc: EumlDocument, category?: string): string {
   const { elements, connectors } = doc.model;
-  const lines = [`patrón ${quote(doc.title)} {`];
-  if (category) lines.push(`  categoría: ${category}`);
-  lines.push(`  notación:  eUML ${doc.euml}`, '');
+  // Las palabras clave siguen el idioma del catálogo (setCatalogLang): pattern, category, notation o su versión en español.
+  const lines = [`${TERMS.pattern} ${quote(doc.title)} {`];
+  if (category) lines.push(`  ${TERMS.category}: ${category}`);
+  lines.push(`  ${`${TERMS.notation}:`.padEnd(11)}eUML ${doc.euml}`, '');
 
   const width = Math.max(0, ...Object.values(elements).map((e) => e.stereotype.length));
   for (const [id, el] of Object.entries(elements)) {

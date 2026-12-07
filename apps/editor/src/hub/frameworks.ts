@@ -1,6 +1,7 @@
 // Marcos de vistas para organizar un proyecto. Las vistas son las carpetas de primer nivel;
 // cada una sugiere sus tipos de diagrama, sin impedir otros.
 import type { DiagramType } from '@euml/core';
+import { t } from '../i18n';
 
 export interface ViewDef {
   /** Clave estable dentro del marco. */
@@ -21,50 +22,50 @@ export interface Framework {
   views: readonly ViewDef[];
 }
 
-export const AI_VIEW: ViewDef = { key: 'ai', name: 'Vista de IA', short: 'IA', question: '¿Qué agentes y modelos hay y cómo se evalúan?', diagrams: ['ai'] };
+export const AI_VIEW: ViewDef = { key: 'ai', name: t('Vista de IA'), short: t('IA'), question: t('¿Qué agentes y modelos hay y cómo se evalúan?'), diagrams: ['ai'] };
 
 export const FRAMEWORKS: readonly Framework[] = [
   {
-    id: 'kruchten', name: '4+1', summary: 'Escenarios, lógica, desarrollo, procesos, física', note: 'Recomendado, el más común con UML',
+    id: 'kruchten', name: '4+1', summary: t('Escenarios, lógica, desarrollo, procesos, física'), note: t('Recomendado, el más común con UML'),
     views: [
-      { key: 'scenarios', name: 'Escenarios', short: '+1', question: '¿Qué hace el sistema para quién?', diagrams: ['usecase', 'activity', 'robustness'] },
-      { key: 'logical', name: 'Vista lógica', short: 'L', question: '¿Qué funcionalidad ofrece?', diagrams: ['class', 'state', 'sequence'] },
-      { key: 'development', name: 'Vista de desarrollo', short: 'D', question: '¿Cómo se organiza el código?', diagrams: ['component', 'architecture'] },
-      { key: 'process', name: 'Vista de procesos', short: 'P', question: '¿Cómo se comporta al correr?', diagrams: ['activity', 'sequence', 'state', 'ai'] },
-      { key: 'physical', name: 'Vista física', short: 'F', question: '¿Dónde corre?', diagrams: ['deployment'] },
+      { key: 'scenarios', name: t('Escenarios'), short: '+1', question: t('¿Qué hace el sistema para quién?'), diagrams: ['usecase', 'activity', 'robustness'] },
+      { key: 'logical', name: t('Vista lógica'), short: 'L', question: t('¿Qué funcionalidad ofrece?'), diagrams: ['class', 'state', 'sequence'] },
+      { key: 'development', name: t('Vista de desarrollo'), short: 'D', question: t('¿Cómo se organiza el código?'), diagrams: ['component', 'architecture'] },
+      { key: 'process', name: t('Vista de procesos'), short: 'P', question: t('¿Cómo se comporta al correr?'), diagrams: ['activity', 'sequence', 'state', 'ai'] },
+      { key: 'physical', name: t('Vista física'), short: 'F', question: t('¿Dónde corre?'), diagrams: ['deployment'] },
     ],
   },
   {
-    id: 'c4', name: 'C4', summary: 'Contexto, contenedores, componentes, código', note: 'Para arquitectura de software',
+    id: 'c4', name: 'C4', summary: t('Contexto, contenedores, componentes, código'), note: t('Para arquitectura de software'),
     views: [
-      { key: 'context', name: 'Contexto', short: 'Ctx', question: '¿Con quién y con qué habla el sistema?', diagrams: ['architecture'] },
-      { key: 'containers', name: 'Contenedores', short: 'Cont', question: '¿Qué aplicaciones y almacenes lo forman?', diagrams: ['architecture', 'ai'] },
-      { key: 'components', name: 'Componentes', short: 'Comp', question: '¿Qué hay dentro de cada contenedor?', diagrams: ['component'] },
-      { key: 'code', name: 'Código', short: 'Cód', question: '¿Cómo está hecho un componente?', diagrams: ['class'] },
-      { key: 'deployment', name: 'Despliegue', short: 'Desp', question: '¿Dónde corre?', diagrams: ['deployment'] },
+      { key: 'context', name: t('Contexto'), short: t('Ctx'), question: t('¿Con quién y con qué habla el sistema?'), diagrams: ['architecture'] },
+      { key: 'containers', name: t('Contenedores'), short: t('Cont'), question: t('¿Qué aplicaciones y almacenes lo forman?'), diagrams: ['architecture', 'ai'] },
+      { key: 'components', name: t('Componentes'), short: t('Comp'), question: t('¿Qué hay dentro de cada contenedor?'), diagrams: ['component'] },
+      { key: 'code', name: t('Código'), short: t('Cód'), question: t('¿Cómo está hecho un componente?'), diagrams: ['class'] },
+      { key: 'deployment', name: t('Despliegue'), short: t('Desp'), question: t('¿Dónde corre?'), diagrams: ['deployment'] },
     ],
   },
   {
-    id: 'arc42', name: 'arc42', summary: 'Contexto, bloques, tiempo de ejecución, despliegue', note: 'Si vas a publicar documentación',
+    id: 'arc42', name: 'arc42', summary: t('Contexto, bloques, tiempo de ejecución, despliegue'), note: t('Si vas a publicar documentación'),
     views: [
-      { key: 'context', name: 'Contexto y alcance', short: 'Ctx', question: '¿Qué queda dentro y qué fuera?', diagrams: ['architecture', 'usecase'] },
-      { key: 'blocks', name: 'Bloques de construcción', short: 'Bloq', question: '¿De qué piezas se compone?', diagrams: ['component', 'class', 'architecture'] },
-      { key: 'runtime', name: 'Tiempo de ejecución', short: 'Ejec', question: '¿Cómo colaboran al correr?', diagrams: ['sequence', 'activity', 'ai'] },
-      { key: 'deployment', name: 'Despliegue', short: 'Desp', question: '¿Dónde corre?', diagrams: ['deployment'] },
+      { key: 'context', name: t('Contexto y alcance'), short: t('Ctx'), question: t('¿Qué queda dentro y qué fuera?'), diagrams: ['architecture', 'usecase'] },
+      { key: 'blocks', name: t('Bloques de construcción'), short: t('Bloq'), question: t('¿De qué piezas se compone?'), diagrams: ['component', 'class', 'architecture'] },
+      { key: 'runtime', name: t('Tiempo de ejecución'), short: t('Ejec'), question: t('¿Cómo colaboran al correr?'), diagrams: ['sequence', 'activity', 'ai'] },
+      { key: 'deployment', name: t('Despliegue'), short: t('Desp'), question: t('¿Dónde corre?'), diagrams: ['deployment'] },
     ],
   },
   {
-    id: 'rup', name: 'Proceso Unificado', summary: 'Requisitos, análisis y diseño, implementación, despliegue', note: 'Como en los libros de UML',
+    id: 'rup', name: t('Proceso Unificado'), summary: t('Requisitos, análisis y diseño, implementación, despliegue'), note: t('Como en los libros de UML'),
     views: [
-      { key: 'requirements', name: 'Requisitos', short: 'Req', question: '¿Qué se pide?', diagrams: ['usecase', 'activity'] },
-      { key: 'design', name: 'Análisis y diseño', short: 'AyD', question: '¿Cómo se resuelve?', diagrams: ['class', 'sequence', 'state', 'robustness'] },
-      { key: 'implementation', name: 'Implementación', short: 'Impl', question: '¿Cómo se construye?', diagrams: ['component', 'architecture', 'ai'] },
-      { key: 'deployment', name: 'Despliegue', short: 'Desp', question: '¿Dónde corre?', diagrams: ['deployment'] },
+      { key: 'requirements', name: t('Requisitos'), short: t('Req'), question: t('¿Qué se pide?'), diagrams: ['usecase', 'activity'] },
+      { key: 'design', name: t('Análisis y diseño'), short: t('AyD'), question: t('¿Cómo se resuelve?'), diagrams: ['class', 'sequence', 'state', 'robustness'] },
+      { key: 'implementation', name: t('Implementación'), short: t('Impl'), question: t('¿Cómo se construye?'), diagrams: ['component', 'architecture', 'ai'] },
+      { key: 'deployment', name: t('Despliegue'), short: t('Desp'), question: t('¿Dónde corre?'), diagrams: ['deployment'] },
     ],
   },
   {
-    id: 'own', name: 'Propio', summary: 'Empiezas con una carpeta y armas las tuyas', note: 'Para tu propia convención',
-    views: [{ key: 'general', name: 'General', short: 'Gen', question: 'Todo lo del proyecto', diagrams: [] }],
+    id: 'own', name: t('Propio'), summary: t('Empiezas con una carpeta y armas las tuyas'), note: t('Para tu propia convención'),
+    views: [{ key: 'general', name: t('General'), short: t('Gen'), question: t('Todo lo del proyecto'), diagrams: [] }],
   },
 ];
 

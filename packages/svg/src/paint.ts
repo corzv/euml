@@ -1,6 +1,6 @@
 // Pintar: convierte un documento eUML en un árbol SVG (datos puros). Es el único lugar donde
 // se decide cómo se ve un diagrama; texto, DOM y React solo traducen este árbol.
-import { connectorOf, layerOrder, mainView, symbolOf, ZONES, type ConnectorType, type Element, type EumlDocument, type View, type Zone } from '@euml/core';
+import { connectorOf, layerOrder, mainView, symbolOf, TERMS, ZONES, type ConnectorType, type Element, type EumlDocument, type View, type Zone } from '@euml/core';
 import { ICONS } from './icons.generated';
 import { UML_ICONS } from './icons.uml';
 import { DIAGRAM_CSS } from './styles';
@@ -226,7 +226,7 @@ export function legendSample(item: LegendItem): Child[] {
 }
 
 export const legendLabel = (item: LegendItem) =>
-  item === 'zone' ? 'zona' : item === 'junction' ? 'unión' : (connectorOf(item)?.name ?? item).toLowerCase();
+  item === 'zone' ? TERMS.zone : item === 'junction' ? TERMS.junction : (connectorOf(item)?.name ?? item).toLowerCase();
 
 function legendBox(x: number, y: number, items: LegendItem[]): SvgNode {
   return hk('legend', 'g', { 'data-legend': 'true', transform: `translate(${x} ${y})` },

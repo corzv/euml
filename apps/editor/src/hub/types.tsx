@@ -1,13 +1,14 @@
-// Tipos de diagrama en el hub: su nombre en español y un dibujo chico para las sugerencias de cada vista.
+// Tipos de diagrama en el hub: su nombre en minúsculas (en el idioma de la app) y un dibujo chico para las sugerencias de cada vista.
 import type { DiagramType } from '@euml/core';
+import { t as tx } from '../i18n';
 
 export const TYPE_NAMES: Record<DiagramType, string> = {
-  architecture: 'arquitectura', deployment: 'despliegue', component: 'componentes', usecase: 'casos de uso', ai: 'agentes e IA',
-  class: 'clases', sequence: 'secuencia', activity: 'actividad', state: 'estados', robustness: 'robustez',
+  architecture: tx('arquitectura'), deployment: tx('despliegue'), component: tx('componentes'), usecase: tx('casos de uso'), ai: tx('agentes e IA'),
+  class: tx('clases'), sequence: tx('secuencia'), activity: tx('actividad'), state: tx('estados'), robustness: tx('robustez'),
 };
 
 /** Nombre para un diagrama nuevo de ese tipo: "Diagrama de clases". */
-export const newTitleOf = (t: DiagramType) => `Diagrama de ${TYPE_NAMES[t]}`;
+export const newTitleOf = (t: DiagramType) => tx('Diagrama de {0}', TYPE_NAMES[t]);
 
 const B = (x: number, y: number, w: number, h: number, r = 2) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`;
 const DRAW: Record<DiagramType, string> = {

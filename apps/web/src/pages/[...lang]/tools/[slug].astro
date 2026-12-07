@@ -1,12 +1,13 @@
 ---
 // Página de cada herramienta: /tools/editor, /tools/mcp... Contenido en src/lib/tools.ts.
-import Base from '../../layouts/Base.astro';
-import ToolVisual from '../../components/ToolVisual.astro';
-import { editorUrl } from '../../editor-link';
-import { TOOLS, toolHref, type Tool } from '../../lib/tools';
-import { breadcrumbs, editorApp, techArticle } from '../../lib/seo';
+import Base from '../../../layouts/Base.astro';
+import { withLangs } from '../../../i18n';
+import ToolVisual from '../../../components/ToolVisual.astro';
+import { editorUrl } from '../../../editor-link';
+import { TOOLS, toolHref, type Tool } from '../../../lib/tools';
+import { breadcrumbs, editorApp, techArticle } from '../../../lib/seo';
 
-export const getStaticPaths = () => TOOLS.map((t) => ({ params: { slug: t.slug }, props: { t } }));
+export const getStaticPaths = () => withLangs(TOOLS.map((t) => ({ params: { slug: t.slug }, props: { t } })));
 const { t } = Astro.props as { t: Tool };
 const others = TOOLS.filter((x) => x.slug !== t.slug);
 const path = toolHref(t);

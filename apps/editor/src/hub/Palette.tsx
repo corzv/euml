@@ -5,10 +5,11 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent as RKeyboardEv
 import { Ic, type IconName } from '../icons';
 import { highlight, match, type Field } from './search';
 import { loadDoc, type DiagramMeta, type Project } from './workspace';
+import { t as tx } from '../i18n';
 
 export interface Action { id: string; label: string; note?: string; icon: IconName; keys?: string[]; run: () => void; /** Otras formas de pedirla: sinónimos, en inglés. */ also?: string }
 type Scope = 'all' | 'diagrams' | 'projects' | 'actions';
-const SCOPES: [Scope, string][] = [['all', 'Todo'], ['diagrams', 'Diagramas'], ['projects', 'Proyectos'], ['actions', 'Acciones']];
+const SCOPES: [Scope, string][] = [['all', tx('Todo')], ['diagrams', tx('Diagramas')], ['projects', tx('Proyectos')], ['actions', tx('Acciones')]];
 interface Item { key: string; group: string; icon?: IconName; lead?: ReactNode; title: string; sub?: string; keys?: string[]; run: () => void; score: number }
 
 export const Keys = ({ keys }: { keys: string[] }) => <span className="kbds">{keys.map((k) => <kbd key={k}>{k}</kbd>)}</span>;
@@ -31,20 +32,20 @@ export function Palette({ diagrams, projects, actions, where, openDiagram, openP
     for (const d of diagrams) {
       const p = projects.find((x) => x.id === d.projectId), v = p?.views.find((x) => x.key === d.viewKey);
       const f: Field[] = [{ text: d.title, weight: 1 }];
-      if (p) f.push({ text: p.name, weight: 0.55, label: `en ${p.name}` });
-      if (v) f.push({ text: v.name, weight: 0.45, label: `en ${v.name.toLowerCase()}` });
-      if (!p) f.push({ text: 'sin proyecto', weight: 0.4 });
+      if (p) f.push({ text: p.name, weight: 0.55, label: tx('en {0}', p.name) });
+      if (v) f.push({ text: v.name, weight: 0.45, label: tx('en {0}', v.name.toLowerCase()) });
+      if (!p) f.push({ text: tx('sin proyecto'), weight: 0.4 });
       const doc = loadDoc(d.id);
       if (doc) {
         for (const e of Object.values(doc.model.elements)) {
-          f.push({ text: e.name, weight: 0.8, label: `tiene «${e.name}»` });
-          if (e.stereotype) f.push({ text: e.stereotype.replace(/^[a-z]+:/, ''), weight: 0.45, label: `tiene un «${e.stereotype}» (${e.name})` });
-          if (e.host) f.push({ text: e.host, weight: 0.4, label: `${e.name} en ${e.host}` });
+          f.push({ text: e.name, weight: 0.8, label: tx('tiene «{0}»', e.name) });
+          if (e.stereotype) f.push({ text: e.stereotype.replace(/^[a-z]+:/, ''), weight: 0.45, label: tx('tiene un «{0}» ({1})', e.stereotype, e.name) });
+          if (e.host) f.push({ text: e.host, weight: 0.4, label: tx('{0} en {1}', e.name, e.host) });
           for (const line of [...(e.attributes ?? []), ...(e.operations ?? []), ...(e.literals ?? []), ...(e.activities ?? [])]) f.push({ text: line, weight: 0.4, label: `${e.name}: ${line}` });
-          for (const n of e.notes ?? []) f.push({ text: n, weight: 0.35, label: `nota de ${e.name}` });
+          for (const n of e.notes ?? []) f.push({ text: n, weight: 0.35, label: tx('nota de {0}', e.name) });
         }
-        for (const c of Object.values(doc.model.connectors)) if (c.label) f.push({ text: c.label, weight: 0.45, label: `conector «${c.label}»` });
-        for (const z of Object.values(doc.model.zones ?? {})) f.push({ text: `${z.title} ${z.subtitle ?? ''}`, weight: 0.6, label: `zona ${z.title}` });
+        for (const c of Object.values(doc.model.connectors)) if (c.label) f.push({ text: c.label, weight: 0.45, label: tx('conector «{0}»', c.label) });
+        for (const z of Object.values(doc.model.zones ?? {})) f.push({ text: `${z.title} ${z.subtitle ?? ''}`, weight: 0.6, label: tx('zona {0}', z.title) });
       }
       byId.set(d.id, f);
     }
@@ -59,14 +60,14 @@ export function Palette({ diagrams, projects, actions, where, openDiagram, openP
     if (want('diagrams')) {
       if (!t) {
         for (const d of [...diagrams].sort((a, b) => (b.openedAt ?? b.updatedAt) - (a.openedAt ?? a.updatedAt)).slice(0, cap(4, 12)))
-          out.push({ key: `d:${d.id}`, group: 'Recientes', lead: thumb(d), title: d.title, sub: where(d), run: () => openDiagram(d.id), score: 0 });
+          out.push({ key: `d:${d.id}`, group: tx('Recientes'), lead: thumb(d), title: d.title, sub: where(d), run: () => openDiagram(d.id), score: 0 });
       } else {
         const hits = diagrams.flatMap((d) => { const h = match(t, fieldsOf.get(d.id) ?? []); return h ? [{ d, h }] : []; })
           .sort((a, b) => b.h.score - a.h.score || b.d.updatedAt - a.d.updatedAt).slice(0, cap(6, 20));
         for (const { d, h } of hits) {
           // Si no coincidió el título, se dice dónde: la pieza, la zona, el atributo.
           const why = h.field && h.field.weight < 1 && h.field.label && !h.field.label.startsWith('en ') ? `, ${h.field.label}` : '';
-          out.push({ key: `d:${d.id}`, group: 'Diagramas', lead: thumb(d), title: d.title, sub: `${where(d)}${why}`, run: () => openDiagram(d.id), score: h.score });
+          out.push({ key: `d:${d.id}`, group: tx('Diagramas'), lead: thumb(d), title: d.title, sub: `${where(d)}${why}`, run: () => openDiagram(d.id), score: h.score });
         }
       }
     }
@@ -77,7 +78,7 @@ export function Palette({ diagrams, projects, actions, where, openDiagram, openP
       }).sort((a, b) => b.h.score - a.h.score).slice(0, cap(4, 12));
       for (const { p, h } of hits) {
         const n = diagrams.filter((d) => d.projectId === p.id).length;
-        out.push({ key: `p:${p.id}`, group: 'Proyectos', icon: 'library', title: p.name, sub: `${n} ${n === 1 ? 'diagrama' : 'diagramas'} en ${p.views.length} vistas`, run: () => openProject(p.id), score: h.score });
+        out.push({ key: `p:${p.id}`, group: tx('Proyectos'), icon: 'library', title: p.name, sub: tx('{0} {1} en {2} vistas', n, n === 1 ? tx('diagrama') : tx('diagramas'), p.views.length), run: () => openProject(p.id), score: h.score });
       }
     }
     if (want('actions')) {
@@ -85,7 +86,7 @@ export function Palette({ diagrams, projects, actions, where, openDiagram, openP
         const h = t ? match(t, [{ text: a.label, weight: 1 }, { text: a.note ?? '', weight: 0.6 }, { text: a.also ?? '', weight: 0.7 }]) : { score: 0 };
         return h ? [{ a, h }] : [];
       }).sort((x, y) => y.h.score - x.h.score);
-      for (const { a, h } of hits) out.push({ key: `a:${a.id}`, group: 'Acciones', icon: a.icon, title: a.label, sub: a.note, keys: a.keys, run: a.run, score: h.score });
+      for (const { a, h } of hits) out.push({ key: `a:${a.id}`, group: tx('Acciones'), icon: a.icon, title: a.label, sub: a.note, keys: a.keys, run: a.run, score: h.score });
     }
     // Con texto, los grupos van en el orden de su mejor resultado.
     if (t) {
@@ -111,15 +112,15 @@ export function Palette({ diagrams, projects, actions, where, openDiagram, openP
   let last = '';
   return (
     <div className="hpal-back" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="hpal" role="dialog" aria-label="Buscar y acciones" onKeyDown={onKey}>
+      <div className="hpal" role="dialog" aria-label={tx('Buscar y acciones')} onKeyDown={onKey}>
         <div className="hpal-in">
           <Ic k="search" />
-          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Busca diagramas, piezas, proyectos o acciones" aria-label="Buscar" />
+          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx('Busca diagramas, piezas, proyectos o acciones')} aria-label={tx('Buscar')} />
           <kbd>Esc</kbd>
         </div>
-        <div className="hpal-scopes" role="tablist" aria-label="Filtro">
+        <div className="hpal-scopes" role="tablist" aria-label={tx('Filtro')}>
           {SCOPES.map(([s, l]) => <button key={s} type="button" role="tab" aria-selected={scope === s} className={scope === s ? 'on' : ''} onClick={() => { setScope(s); input.current?.focus(); }}>{l}</button>)}
-          <span className="sp" /><small>Tab cambia el filtro</small>
+          <span className="sp" /><small>{tx('Tab cambia el filtro')}</small>
         </div>
         <div className="hpal-list" ref={list} role="listbox">
           {items.length ? items.map((it, i) => {
@@ -135,10 +136,10 @@ export function Palette({ diagrams, projects, actions, where, openDiagram, openP
                 </button>
               </div>
             );
-          }) : <p className="hpal-none">Nada coincide con “{q}”. Busca por título, proyecto, vista o por lo que hay adentro: una pieza, una zona, un atributo.</p>}
+          }) : <p className="hpal-none">{tx('Nada coincide con “')}{q}{tx('”. Busca por título, proyecto, vista o por lo que hay adentro: una pieza, una zona, un atributo.')}</p>}
         </div>
         <div className="hpal-foot">
-          <span><Keys keys={['↑', '↓']} />moverse</span><span><Keys keys={['Enter']} />abrir</span><span><Keys keys={['Tab']} />filtro</span><span className="sp" /><span><Keys keys={['?']} />todos los atajos</span>
+          <span><Keys keys={['↑', '↓']} />{tx('moverse')}</span><span><Keys keys={['Enter']} />{tx('abrir')}</span><span><Keys keys={['Tab']} />{tx('filtro')}</span><span className="sp" /><span><Keys keys={['?']} />{tx('todos los atajos')}</span>
         </div>
       </div>
     </div>
@@ -153,8 +154,8 @@ export function ShortcutsDialog({ groups, onClose }: { groups: [string, [string[
   }, [onClose]);
   return (
     <div className="hpal-back" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="hpal keys" role="dialog" aria-label="Atajos de teclado">
-        <div className="hkeys-head"><b>Atajos de teclado</b><button type="button" className="more" aria-label="Cerrar" onClick={onClose}><Ic k="close" /></button></div>
+      <div className="hpal keys" role="dialog" aria-label={tx('Atajos de teclado')}>
+        <div className="hkeys-head"><b>{tx('Atajos de teclado')}</b><button type="button" className="more" aria-label={tx('Cerrar')} onClick={onClose}><Ic k="close" /></button></div>
         <div className="hkeys">
           {groups.map(([g, rows]) => (
             <section key={g}>

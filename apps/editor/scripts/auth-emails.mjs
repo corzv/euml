@@ -17,16 +17,19 @@ const token = process.env.SUPABASE_ACCESS_TOKEN;
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 try {
-  const { authTemplates, NOTIFICATIONS, FACTOR, PROVIDER } = await vite.ssrLoadModule('/server/emails/auth.ts');
+  const { authTemplates, templates, NOTIFICATIONS } = await vite.ssrLoadModule('/server/emails/auth.ts');
 
   if (previewDir) {
     // Valores de ejemplo en lugar de las variables de Supabase.
     const sample = { '{{ .ConfirmationURL }}': 'https://app.euml.dev/auth/confirm?token=example', '{{ .Token }}': '482913', '{{ .Email }}': 'maria@acme.dev',
       '{{ .NewEmail }}': 'maria@newco.dev', '{{ .OldEmail }}': 'maria@acme.dev', '{{ .Provider }}': 'github', '{{ .FactorType }}': 'totp',
-      '{{ if .Data.full_name }} {{ .Data.full_name }}{{ end }}': ' María', [FACTOR]: 'Authenticator app', [PROVIDER]: 'GitHub' };
+      '{{ if .Data.full_name }} {{ .Data.full_name }}{{ end }}': ' María' };
+    // Los nombres del método y del proveedor, ya resueltos para el ejemplo (totp y github).
+    const resolve = (html) => html.replace(/\{\{ if eq \.(FactorType|Provider) [^}]*\}\}([^{]*)\{\{[\s\S]*?\{\{ end \}\}/g, '$2');
     mkdirSync(previewDir, { recursive: true });
-    for (const [key, t] of Object.entries(authTemplates({ otpMinutes: 60, appUrl }))) {
-      let html = t.html;
+    // Una vista por idioma: plantilla.en.html y plantilla.es.html.
+    for (const [key, t] of ['en', 'es'].flatMap((l) => Object.entries(templates(l, { otpMinutes: 60, appUrl })).map(([k, v]) => [`${k}.${l}`, v]))) {
+      let html = resolve(t.html);
       for (const [k, v] of Object.entries(sample).sort((a, b) => b[0].length - a[0].length)) html = html.split(k).join(v);
       // Las imágenes, del disco: en euml.dev aparecen hasta desplegar el sitio.
       html = html.split('https://euml.dev/email/').join(new URL('../../web/public/email/', import.meta.url).href);

@@ -1,14 +1,15 @@
 ---
 // Ficha de un símbolo del perfil eUML: /specification/symbols/ai-agent. Una página por símbolo, generada desde @euml/core.
-import Base from '../../../layouts/Base.astro';
+import Base from '../../../../layouts/Base.astro';
+import { withLangs } from '../../../../i18n';
 import { Diagram, Icon } from '@euml/react';
 import { PRESENTATION_NAMES, SYMBOLS, COMPARTMENT_NAMES, type SymbolDef } from '@euml/core';
-import { editorUrl } from '../../../editor-link';
-import { breadcrumbs, techArticle } from '../../../lib/seo';
-import { highlightNotation } from '../../../lib/patterns';
-import { KIND_NAMES, ORIGIN_NAMES, diagramNames, relatedSymbols, symbolDoc, symbolHref, symbolNotation, symbolSlug } from '../../../lib/spec';
+import { editorUrl } from '../../../../editor-link';
+import { breadcrumbs, techArticle } from '../../../../lib/seo';
+import { highlightNotation } from '../../../../lib/patterns';
+import { KIND_NAMES, ORIGIN_NAMES, diagramNames, relatedSymbols, symbolDoc, symbolHref, symbolNotation, symbolSlug } from '../../../../lib/spec';
 
-export const getStaticPaths = () => SYMBOLS.map((s, i) => ({ params: { slug: symbolSlug(s) }, props: { s, prev: SYMBOLS[i - 1] ?? null, next: SYMBOLS[i + 1] ?? null } }));
+export const getStaticPaths = () => withLangs(SYMBOLS.map((s, i) => ({ params: { slug: symbolSlug(s) }, props: { s, prev: SYMBOLS[i - 1] ?? null, next: SYMBOLS[i + 1] ?? null } })));
 
 const { s, prev, next } = Astro.props as { s: SymbolDef; prev: SymbolDef | null; next: SymbolDef | null };
 // Las formas de UML se dibujan igual en todas las presentaciones; los íconos de eUML tienen cuatro.

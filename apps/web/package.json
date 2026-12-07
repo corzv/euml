@@ -20,7 +20,8 @@
     "@euml/tokens": "workspace:*",
     "astro": "7.4.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "ultrahtml": "1.7.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

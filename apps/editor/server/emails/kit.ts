@@ -24,8 +24,8 @@ export const btn = (label: string, href: string) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" class="full" style="margin:6px 0 20px"><tr><td align="center" style="border-radius:6px;background:${C.ink};border:1.5px solid ${C.ink};box-shadow:3px 3px 0 ${C.f2}">
     <a href="${href}" style="display:block;padding:13px 24px;font:600 14.5px ${SANS};color:#ffffff;text-decoration:none;border-radius:6px">${label}&nbsp;&nbsp;&rarr;</a></td></tr></table>`;
 
-export const fallback = (url: string) =>
-  `<p style="margin:0 0 4px;font:400 12.5px ${SANS};color:${C.ink3}">Button not working? Paste this link into your browser:</p>
+export const fallback = (url: string, lang: 'en' | 'es' = 'en') =>
+  `<p style="margin:0 0 4px;font:400 12.5px ${SANS};color:${C.ink3}">${lang === 'es' ? '¿El botón no funciona? Pega este enlace en tu navegador:' : 'Button not working? Paste this link into your browser:'}</p>
    <p style="margin:0 0 6px;font:400 11.5px/1.55 ${MONO};color:${C.ink2};word-break:break-all">${url}</p>`;
 
 /** Separador con rótulo al centro. */
@@ -101,12 +101,16 @@ export interface Layout {
   reason: string;
   /** Mostrar el enlace a los ajustes de correo (avisos que no son de cuenta ni de cobro). */
   prefs?: boolean;
+  /** Idioma del correo (el de la persona que lo recibe); inglés por defecto. */
+  lang?: 'en' | 'es';
 }
 
 /** El correo completo: preencabezado oculto, marca, tarjeta con lámina, cuerpo y nota, y pie. */
 export function layout(o: Layout) {
   const link = (href: string, label: string) => `<a href="${href}" style="color:${C.ink2}">${label}</a>`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  const es = o.lang === 'es';
+  const site = es ? 'https://euml.dev/es' : 'https://euml.dev';
+  return `<!doctype html><html lang="${es ? 'es' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>body{margin:0;padding:0;-webkit-text-size-adjust:100%}a{color:${C.ink}}
@@ -130,9 +134,9 @@ export function layout(o: Layout) {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
       <td valign="top" width="30">${LOGO(22, true)}</td>
       <td style="padding-left:10px;font:400 11.5px/1.7 ${MONO};color:${C.ink3}">
-        <span style="color:${C.ink2}">eUML</span>, visual notation for layered systems and AI<br>
-        ${link('https://euml.dev', 'euml.dev')}&nbsp;&nbsp;&nbsp;${link('https://euml.dev/privacy', 'Privacy')}&nbsp;&nbsp;&nbsp;${link('https://euml.dev/terms', 'Terms')}&nbsp;&nbsp;&nbsp;${link('mailto:support@euml.dev', 'Help')}${o.prefs ? `&nbsp;&nbsp;&nbsp;${link('https://app.euml.dev/?s=settings', 'Email settings')}` : ''}<br>
-        Sent to ${o.to} because ${o.reason}.</td></tr></table></td></tr>
+        <span style="color:${C.ink2}">eUML</span>, ${es ? 'notación visual para sistemas por capas e IA' : 'visual notation for layered systems and AI'}<br>
+        ${link(site, 'euml.dev')}&nbsp;&nbsp;&nbsp;${link(`${site}/privacy`, es ? 'Privacidad' : 'Privacy')}&nbsp;&nbsp;&nbsp;${link(`${site}/terms`, es ? 'Términos' : 'Terms')}&nbsp;&nbsp;&nbsp;${link('mailto:support@euml.dev', es ? 'Ayuda' : 'Help')}${o.prefs ? `&nbsp;&nbsp;&nbsp;${link('https://app.euml.dev/?s=settings', es ? 'Ajustes de correo' : 'Email settings')}` : ''}<br>
+        ${es ? `Te llegó a ${o.to} porque ${o.reason}.` : `Sent to ${o.to} because ${o.reason}.`}</td></tr></table></td></tr>
 </table></td></tr></table></body></html>`;
 }
 

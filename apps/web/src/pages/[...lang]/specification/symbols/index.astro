@@ -1,12 +1,15 @@
 ---
 // Índice de símbolos: /specification/symbols. Todos los estereotipos del perfil, agrupados, con enlace a su ficha.
-import Base from '../../../layouts/Base.astro';
+import Base from '../../../../layouts/Base.astro';
+import { langPaths } from '../../../../i18n';
+// Dos versiones: inglés en la raíz y español en /es.
+export const getStaticPaths = langPaths;
 import { Icon } from '@euml/react';
 import { KINDS, SYMBOLS } from '@euml/core';
-import { KIND_NAMES, symbolHref } from '../../../lib/spec';
+import { KIND_NAMES, symbolHref } from '../../../../lib/spec';
 
 const groups = KINDS.map((k) => ({ k, items: SYMBOLS.filter((s) => s.kind === k) })).filter((g) => g.items.length);
-import { breadcrumbs } from '../../../lib/seo';
+import { breadcrumbs } from '../../../../lib/seo';
 ---
 
 <Base jsonLd={[breadcrumbs([['Especificación', '/specification'], ['Símbolos', '/specification/symbols']])]} title="Símbolos | Especificación eUML" description={`Los ${SYMBOLS.length} símbolos de eUML: agentes, modelos, tools, MCP y RAG, junto a los de UML 2.5. Cada uno es un estereotipo que extiende una metaclase.`}>

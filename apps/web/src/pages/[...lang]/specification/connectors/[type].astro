@@ -1,14 +1,15 @@
 ---
 // Ficha de un conector: /specification/connectors/stream. Una página por conector, generada desde @euml/core.
-import Base from '../../../layouts/Base.astro';
+import Base from '../../../../layouts/Base.astro';
+import { withLangs } from '../../../../i18n';
 import { Diagram, EdgePath } from '@euml/react';
 import { CONNECTORS, type ConnectorDef } from '@euml/core';
-import { editorUrl } from '../../../editor-link';
-import { breadcrumbs, techArticle } from '../../../lib/seo';
-import { highlightNotation } from '../../../lib/patterns';
-import { connectorDoc, connectorHref, connectorNotation, relatedConnectors } from '../../../lib/spec';
+import { editorUrl } from '../../../../editor-link';
+import { breadcrumbs, techArticle } from '../../../../lib/seo';
+import { highlightNotation } from '../../../../lib/patterns';
+import { connectorDoc, connectorHref, connectorNotation, relatedConnectors } from '../../../../lib/spec';
 
-export const getStaticPaths = () => CONNECTORS.map((c, i) => ({ params: { type: c.type }, props: { c, prev: CONNECTORS[i - 1] ?? null, next: CONNECTORS[i + 1] ?? null } }));
+export const getStaticPaths = () => withLangs(CONNECTORS.map((c, i) => ({ params: { type: c.type }, props: { c, prev: CONNECTORS[i - 1] ?? null, next: CONNECTORS[i + 1] ?? null } })));
 
 const { c, prev, next } = Astro.props as { c: ConnectorDef; prev: ConnectorDef | null; next: ConnectorDef | null };
 const group = c.uml ? 'Relación de UML 2.5' : c.ai ? 'Conector de IA' : 'Conector de flujo';

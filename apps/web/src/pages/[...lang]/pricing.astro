@@ -1,10 +1,14 @@
 ---
 // Precios: los planes como clases UML (la misma lámina de la landing), la comparación completa y preguntas frecuentes.
 // La tabla y las preguntas van en el HTML para que los buscadores las lean.
-import Base from '../layouts/Base.astro';
-import { editorUrl } from '../editor-link';
-import { breadcrumbs, faqPage } from '../lib/seo';
-import '../landing/landing.css';
+import Base from '../../layouts/Base.astro';
+import LandingScripts from '../../components/LandingScripts.astro';
+import { langPaths } from '../../i18n';
+// Dos versiones: inglés en la raíz y español en /es.
+export const getStaticPaths = langPaths;
+import { editorUrl } from '../../editor-link';
+import { breadcrumbs, faqPage } from '../../lib/seo';
+import '../../landing/landing.css';
 
 const editor = editorUrl();
 const PLANS = ['Gratis', 'Pro Personal', 'Team'] as const;
@@ -103,10 +107,7 @@ const FAQ: [string, string][] = [
       </div>
     </section>
   </main>
-  <script is:inline define:vars={{ editor }}>
-    window.EUML = { editor };
-  </script>
-  <script is:inline src="/landing/landing.js" defer></script>
+  <LandingScripts vars={{ editor }} />
 </Base>
 
 <style>

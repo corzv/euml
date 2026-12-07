@@ -1,11 +1,18 @@
 ---
-import Base from '../../layouts/Base.astro';
-import Ui from '../../components/Ui.astro';
+import Base from '../../../layouts/Base.astro';
+import LandingScripts from '../../../components/LandingScripts.astro';
+import { langOf, langPaths } from '../../../i18n';
+import { tx } from '../../../i18n/html';
+// Dos versiones: inglés en la raíz y español en /es.
+export const getStaticPaths = langPaths;
+// Texto de búsqueda de cada tarjeta, en el idioma de la página (la versión en inglés busca en inglés).
+const q = (...parts: string[]) => (langOf(Astro.url.pathname) === 'es' ? parts : parts.map(tx)).join(' ').toLowerCase();
+import Ui from '../../../components/Ui.astro';
 import { Diagram, Icon } from '@euml/react';
-import { allPatterns, categoryLabel } from '../../lib/patterns';
-import { editorUrl } from '../../editor-link';
-import '../../landing/landing.css';
-import laminaRaw from '../../landing/patterns-lamina.html?raw';
+import { allPatterns, categoryLabel } from '../../../lib/patterns';
+import { editorUrl } from '../../../editor-link';
+import '../../../landing/landing.css';
+import laminaRaw from '../../../landing/patterns-lamina.html?raw';
 
 const all = await allPatterns();
 const categories = [...new Set(all.map((p) => p.category))];
@@ -17,7 +24,7 @@ const lamina = laminaRaw.replace(/<!--[\s\S]*?-->\s*/, '').replaceAll('__EDITOR_
 const NEXT = ['Cola de trabajos', 'API gateway', 'CQRS', 'Event sourcing'];
 // Cada categoría con el símbolo de la notación que mejor la cuenta: el filtro habla el mismo idioma que los diagramas.
 const CAT_ICON: Record<string, string> = { agentes: 'agent', 'recuperación': 'rag', 'multi-agente': 'router', control: 'guard', memoria: 'memory', calidad: 'judge' };
-import { breadcrumbs } from '../../lib/seo';
+import { breadcrumbs } from '../../../lib/seo';
 ---
 
 <Base jsonLd={[breadcrumbs([['Patrones', '/patterns']])]} title="Patrones de IA | eUML" description="Galería de patrones de arquitectura de IA dibujados con eUML, con su documentación y su notación.">
@@ -56,7 +63,7 @@ import { breadcrumbs } from '../../lib/seo';
     </div>
     <div class="cgrid" id="grid" data-fill="plate">
       {all.map((p) => (
-        <a class="ce" href={`/patterns/${p.id}`} data-cat={p.category} data-q={`${p.title} ${p.text.summary} ${p.category}`.toLowerCase()}>
+        <a class="ce" href={`/patterns/${p.id}`} data-cat={p.category} data-q={q(p.title, p.text.summary, p.category)}>
           <div class="fplate pth"><span class="fig">{p.id.toUpperCase()}</span><Diagram doc={p.doc} hideLabels embedStyles={false} /></div>
           <div class="cbody">
             <small class="meta">{categoryLabel(p.category)}</small>
@@ -67,7 +74,7 @@ import { breadcrumbs } from '../../lib/seo';
         </a>
       ))}
       {NEXT.map((t) => (
-        <div class="ce soon" data-next data-q={`${t} clásico`.toLowerCase()} aria-label={`${t}, patrón clásico por venir`}>
+        <div class="ce soon" data-next data-q={q(t, 'clásico')} aria-label={`${t}, patrón clásico por venir`}>
           <div class="pth nx"><span class="fig">por venir</span><i class="g1"></i><i class="g2"></i><i class="g3"></i></div>
           <div class="cbody">
             <small class="meta">Clásico</small>
@@ -83,10 +90,7 @@ import { breadcrumbs } from '../../lib/seo';
       <button type="button" id="clear">Limpiar filtros</button>
     </div>
   </main>
-  <script is:inline define:vars={{ editor }}>
-    window.EUML = { editor };
-  </script>
-  <script is:inline src="/landing/landing.js" defer></script>
+  <LandingScripts vars={{ editor }} />
 </Base>
 
 <style>
@@ -163,8 +167,11 @@ import { breadcrumbs } from '../../lib/seo';
 </style>
 
 <script>
-  import { watchGhosts, fillGhosts } from '../../lib/ghosts';
+  import { watchGhosts, fillGhosts } from '../../../lib/ghosts';
+  import { onPage } from '../../../lib/page';
 
+  onPage(({ on, es }) => {
+  if (!document.querySelector('#q')) return;
   const q = document.querySelector<HTMLInputElement>('#q')!;
   const chips = [...document.querySelectorAll<HTMLButtonElement>('#chips [data-cat]')];
   const items = [...document.querySelectorAll<HTMLElement>('#grid > [data-cat]')];
@@ -177,7 +184,7 @@ import { breadcrumbs } from '../../lib/seo';
   const ind = bar.querySelector<HTMLElement>('.cats-ind')!;
   // la marca en tinta se desliza bajo la categoría elegida (y la barra se desplaza para mostrarla en pantallas angostas)
   function mark() {
-    const on = chips.find((c) => c.dataset.cat === cat) ?? chips[0];
+    const on = (chips.find((c) => c.dataset.cat === cat) ?? chips[0])!;
     ind.style.width = `${on.offsetWidth}px`;
     ind.style.transform = `translateX(${on.offsetLeft}px)`;
     if (bar.scrollWidth > bar.clientWidth) on.scrollIntoView({ block: 'nearest', inline: 'center', behavior: bar.classList.contains('ready') ? 'smooth' : 'auto' });
@@ -190,7 +197,7 @@ import { breadcrumbs } from '../../lib/seo';
     bar.classList.toggle('end', over && x >= max - 2);
   }
   bar.addEventListener('scroll', edges, { passive: true });
-  addEventListener('resize', () => { mark(); edges(); }, { passive: true });
+  on('resize', () => { mark(); edges(); }, { passive: true });
   edges();
   document.fonts?.ready.then(mark);
 
@@ -207,8 +214,10 @@ import { breadcrumbs } from '../../lib/seo';
     mark();
     const none = shown === 0 && next.every((n) => n.hidden);
     empty.hidden = !none;
-    emptyT.textContent = v ? `Ningún patrón coincide con «${q.value.trim()}».` : 'Ningún patrón en esta categoría todavía.';
-    count.textContent = `${shown} ${shown === 1 ? 'patrón' : 'patrones'}`;
+    emptyT.textContent = es
+      ? (v ? `Ningún patrón coincide con «${q.value.trim()}».` : 'Ningún patrón en esta categoría todavía.')
+      : (v ? `No pattern matches “${q.value.trim()}”.` : 'No patterns in this category yet.');
+    count.textContent = es ? `${shown} ${shown === 1 ? 'patrón' : 'patrones'}` : `${shown} ${shown === 1 ? 'pattern' : 'patterns'}`;
     fillGhosts();
     const url = new URL(location.href);
     if (cat) url.searchParams.set('cat', cat); else url.searchParams.delete('cat');
@@ -218,10 +227,11 @@ import { breadcrumbs } from '../../lib/seo';
   for (const c of chips) c.addEventListener('click', () => { cat = c.dataset.cat ?? ''; apply(); });
   q.addEventListener('input', apply);
   document.querySelector('#clear')!.addEventListener('click', () => { q.value = ''; cat = ''; apply(); q.focus(); });
-  addEventListener('keydown', (e) => {
+  on('keydown', (e) => {
     if (e.key === '/' && !(e.target as HTMLElement).matches('input, textarea')) { e.preventDefault(); q.focus(); }
   });
   watchGhosts();
   apply();
   requestAnimationFrame(() => bar.classList.add('ready'));
+  });
 </script>
