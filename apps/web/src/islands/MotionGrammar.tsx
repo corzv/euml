@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react';
 import { CONNECTORS, SYMBOLS } from '@euml/core';
 import { EdgePath, Icon, Packets, useClock } from '@euml/react';
+import type { Lang } from '../i18n';
+import { useLang } from './tr';
 
 const GESTURE: Record<string, string> = {
   actor: 'Se balancea: alguien inicia la acción.', user: 'Las líneas aparecen: está escribiendo.', terminal: 'El cursor parpadea.',
@@ -25,7 +27,8 @@ const PACKET: Record<string, string> = {
 
 const LINE: [number, number][] = [[8, 20], [172, 20]];
 
-export default function MotionGrammar() {
+export default function MotionGrammar({ lang }: { lang?: Lang }) {
+  const t = useLang(lang);
   const [on, setOn] = useState(false);
   useEffect(() => setOn(!matchMedia('(prefers-reduced-motion: reduce)').matches), []);
   const now = useClock(on);
@@ -34,24 +37,24 @@ export default function MotionGrammar() {
     <div className="grammar">
       <div className="mv-sub">
         <div>
-          <h3>Símbolos</h3>
-          <p>Cada símbolo tiene un gesto propio que comunica lo que hace. En un flujo, solo se anima el que está activo.</p>
+          <h3>{t('Símbolos')}</h3>
+          <p>{t('Cada símbolo tiene un gesto propio que comunica lo que hace. En un flujo, solo se anima el que está activo.')}</p>
         </div>
-        <button type="button" className="tbtn" aria-pressed={on} onClick={() => setOn(!on)}>{on ? 'Pausar' : 'Animar'}</button>
+        <button type="button" className="tbtn" aria-pressed={on} onClick={() => setOn(!on)}>{on ? t('Pausar') : t('Animar')}</button>
       </div>
       <div className="mgrid">
         {SYMBOLS.map((s) => (
           <div className="mvc" key={s.stereotype}>
             <Icon id={s.icon} className={on ? 'gestures' : undefined} />
-            <div><b>{s.name}</b><span>{GESTURE[s.icon]}</span><code>«{s.stereotype}»</code></div>
+            <div><b>{s.name}</b><span>{t(GESTURE[s.icon] ?? '')}</span><code>«{s.stereotype}»</code></div>
           </div>
         ))}
       </div>
 
       <div className="mv-sub">
         <div>
-          <h3>Conectores</h3>
-          <p>Lo que viaja por cada conector. La forma del paquete basta para saber el tipo de comunicación sin leer la leyenda.</p>
+          <h3>{t('Conectores')}</h3>
+          <p>{t('Lo que viaja por cada conector. La forma del paquete basta para saber el tipo de comunicación sin leer la leyenda.')}</p>
         </div>
       </div>
       <div className="pgrid2">
@@ -64,7 +67,7 @@ export default function MotionGrammar() {
                 <EdgePath type={c.type} points={LINE} />
                 <Packets type={c.type} points={LINE} u={c.type === 'data' ? u : Math.min(1, u * 1.15)} />
               </svg>
-              <div><b>{c.name}</b><span>{PACKET[c.type]}</span></div>
+              <div><b>{c.name}</b><span>{t(PACKET[c.type] ?? '')}</span></div>
             </div>
           );
         })}

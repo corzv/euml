@@ -1,8 +1,11 @@
 ---
 // Aviso de privacidad. Google lo revisa al verificar el inicio de sesión con Google (sección "Datos de Google").
 // Al cambiar qué datos se recaban o qué proveedores se usan, actualizar aquí y la fecha.
-import Legal from '../components/Legal.astro';
+import Legal from '../../components/Legal.astro';
 
+import { langPaths } from '../../i18n';
+// Dos versiones: inglés en la raíz y español en /es.
+export const getStaticPaths = langPaths;
 const toc = [
   { id: 'responsable', title: 'Quién es responsable' },
   { id: 'datos', title: 'Datos que recabamos' },

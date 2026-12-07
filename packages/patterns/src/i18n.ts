@@ -5,7 +5,7 @@ import type { EumlDocument } from '@euml/core';
 type Lang = 'en' | 'es';
 
 const DOC_EN: Record<string, string> = {
-  'Agente en su loop': 'Agent in its loop', 'Usuario': 'User', 'agente': 'agent', 'Índice': 'Index', 'pregunta': 'question',
+  'Agente en su loop': 'Agent in its loop', 'Usuario': 'User', 'agente': 'agent', 'Índice': 'Index', 'índice': 'index', 'pregunta': 'question',
   'Principal': 'Main',
   'Asistente de soporte con RAG': 'Support assistant with RAG', 'Clientes': 'Customers', 'web y WhatsApp': 'web and WhatsApp',
   'Equipo de soporte': 'Support team', 'aprueba reembolsos': 'approves refunds', 'App de chat': 'Chat app',

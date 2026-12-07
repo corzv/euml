@@ -1,16 +1,19 @@
 ---
 // Índice de conectores: /specification/connectors. Los de flujo, los de IA y las relaciones de UML, con enlace a su ficha.
-import Base from '../../../layouts/Base.astro';
+import Base from '../../../../layouts/Base.astro';
+import { langPaths } from '../../../../i18n';
+// Dos versiones: inglés en la raíz y español en /es.
+export const getStaticPaths = langPaths;
 import { EdgePath } from '@euml/react';
 import { CONNECTORS } from '@euml/core';
-import { connectorHref } from '../../../lib/spec';
+import { connectorHref } from '../../../../lib/spec';
 
 const groups = [
   ['Flujo', CONNECTORS.filter((c) => !c.uml && !c.ai)],
   ['IA', CONNECTORS.filter((c) => !c.uml && c.ai)],
   ['Relaciones de UML 2.5', CONNECTORS.filter((c) => c.uml)],
 ] as const;
-import { breadcrumbs } from '../../../lib/seo';
+import { breadcrumbs } from '../../../../lib/seo';
 ---
 
 <Base jsonLd={[breadcrumbs([['Especificación', '/specification'], ['Conectores', '/specification/connectors']])]} title="Conectores | Especificación eUML" description="Los conectores de eUML: llamadas, eventos, datos, stream de tokens, tools y recuperación, además de las relaciones de UML 2.5. Cada tipo de trazo dice cómo se hablan dos piezas.">

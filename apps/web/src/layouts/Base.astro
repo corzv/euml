@@ -6,6 +6,8 @@ import { DIAGRAM_CSS } from '@euml/svg';
 import { editorUrl } from '../editor-link';
 import type { JsonLd } from '../lib/seo';
 import { ogImageFor } from '../lib/og';
+import { ClientRouter } from 'astro:transitions';
+import { langOf, pathIn, stripLang } from '../i18n';
 
 interface Props {
   title: string;
@@ -20,14 +22,19 @@ interface Props {
 const { title, description = 'Notación visual que extiende UML para sistemas por capas y arquitecturas de IA.', full = false, jsonLd = [], markdown } = Astro.props;
 // URL canónica sin barra final (salvo la portada) y siempre con el dominio público.
 const path = Astro.url.pathname;
-const canonical = new URL(path === '/' ? '/' : path.replace(/\/$/, ''), Astro.site ?? 'https://euml.dev').href;
-// Imagen para compartir de la página (public/og, generada con scripts/og.mjs).
-const ogImage = new URL(ogImageFor(path), Astro.site ?? 'https://euml.dev').href;
-const current = (prefix: string) => (path === prefix || path.startsWith(prefix + '/') ? 'page' : undefined);
+const site = Astro.site ?? 'https://euml.dev';
+// Idioma: inglés en la raíz y español en /es; la misma página existe en los dos (src/i18n).
+const lang = langOf(path);
+const bare = stripLang(path).replace(/\/$/, '') || '/';
+const urlIn = (l: 'en' | 'es') => new URL(pathIn(l, bare), site).href;
+const canonical = urlIn(lang);
+// Imagen para compartir de la página (public/og, generada con scripts/og.mjs); la misma en los dos idiomas.
+const ogImage = new URL(ogImageFor(bare), site).href;
+const current = (prefix: string) => (bare === prefix || bare.startsWith(prefix + '/') ? 'page' : undefined);
 ---
 
 <!doctype html>
-<html lang="es" data-theme="light">
+<html lang={lang} data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -39,8 +46,12 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="eUML" />
-    <meta property="og:locale" content="es_MX" />
+    <meta property="og:locale" content={lang === 'es' ? 'es_MX' : 'en_US'} />
+    <meta property="og:locale:alternate" content={lang === 'es' ? 'en_US' : 'es_MX'} />
     <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={urlIn('en')} />
+    <link rel="alternate" hreflang="es" href={urlIn('es')} />
+    <link rel="alternate" hreflang="x-default" href={urlIn('en')} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -56,6 +67,13 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
         document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
       } catch {}
     </script>
+    <script is:inline define:vars={{ lang, alt: pathIn(lang === 'es' ? 'en' : 'es', bare) }}>
+      // Si la persona eligió el otro idioma (aquí o en el editor: la cookie es de .euml.dev), se va a esa versión.
+      const m = document.cookie.match(/(?:^|;\s*)euml_lang=(en|es)/);
+      if (m && m[1] !== lang) location.replace(alt + location.search + location.hash);
+    </script>
+    <!-- El router de Astro solo atiende el selector de idioma: cambia de versión sin recargar (los demás enlaces recargan). -->
+    <ClientRouter />
   </head>
   <body>
     <header class:list={['top', { full }]}>
@@ -68,6 +86,10 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
           <a href="/pricing" aria-current={current('/pricing')}>Precios</a>
           <span class="nsep" aria-hidden="true"></span>
           <button class="tbtn" type="button" data-theme-toggle aria-label="Cambiar tema">tema</button>
+          <span class="lsel" role="group" aria-label="Idioma">
+            <a class="keep" href={pathIn('en', bare)} hreflang="en" lang="en" data-lang-switch="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
+            <a class="keep" href={pathIn('es', bare)} hreflang="es" lang="es" data-lang-switch="es" aria-current={lang === 'es' ? 'true' : undefined}>ES</a>
+          </span>
           <a class="btn nbtn keep" href={editorUrl()}>Abrir el editor</a>
         </nav>
       </div>
@@ -77,16 +99,29 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
     {!full && <Footer />}
     <script>
       // Barra de vidrio: después del primer scroll se vuelve acrílica.
-      const bar = document.querySelector<HTMLElement>('header.top');
-      const glass = () => bar?.classList.toggle('glass', scrollY > 8);
+      const glass = () => document.querySelector<HTMLElement>('header.top')?.classList.toggle('glass', scrollY > 8);
       addEventListener('scroll', glass, { passive: true });
-      glass();
+      document.addEventListener('astro:page-load', glass);
+      // Idioma: solo el selector navega con el router (sin recargar); cualquier otro enlace recarga como siempre.
+      document.addEventListener('click', (e) => {
+        const a = (e.target as Element).closest?.('a');
+        if (!a) return;
+        const l = a.getAttribute('data-lang-switch');
+        if (!l) { a.setAttribute('data-astro-reload', ''); return; }
+        const domain = /(^|\.)euml\.dev$/.test(location.hostname) ? '; domain=.euml.dev' : '';
+        document.cookie = `euml_lang=${l}; path=/; max-age=31536000; samesite=lax${domain}`;
+        try { localStorage.setItem('euml.lang', l); } catch {}
+      }, true);
+      // El router copia los atributos del <html> nuevo: el tema elegido se vuelve a poner.
+      document.addEventListener('astro:after-swap', () => {
+        try { document.documentElement.dataset.theme = localStorage.getItem('euml.theme') === 'dark' ? 'dark' : 'light'; } catch {}
+      });
     </script>
     <script>
       // Tema: claro por defecto hasta que la persona elige otro; la elección se recuerda en este navegador.
       // El cambio es un hexágono que se abre desde el botón (../lib/themeWipe.ts).
       import { themeWipe } from '../lib/themeWipe';
-      document.querySelector('[data-theme-toggle]')?.addEventListener('click', (e) => {
+      document.addEventListener('astro:page-load', () => document.querySelector('[data-theme-toggle]')?.addEventListener('click', (e) => {
         const btn = (e.currentTarget as HTMLElement).getBoundingClientRect();
         const root = document.documentElement;
         const dark = root.dataset.theme === 'dark';
@@ -95,7 +130,7 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
           localStorage.setItem('euml.theme', next);
         } catch {}
         themeWipe(() => { root.dataset.theme = next; }, { x: btn.left + btn.width / 2, y: btn.top + btn.height / 2 });
-      });
+      }));
     </script>
   </body>
 </html>

@@ -6,6 +6,8 @@ import type { EumlDocument } from '@euml/core';
 import { AmbientPackets, Diagram, Legend, useClock } from '@euml/react';
 import { bounds } from '@euml/svg';
 import { Icon, type IconName } from '@euml/icons/react';
+import type { Lang } from '../i18n';
+import { useLang } from './tr';
 
 interface Props {
   doc: EumlDocument;
@@ -14,6 +16,8 @@ interface Props {
   notationHtml: string;
   notationText: string;
   fileName: string;
+  /** Idioma de la página. */
+  lang?: Lang;
 }
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -22,7 +26,8 @@ const Ui = ({ k }: { k: IconName }) => <Icon name={k} className="ui" />;
 
 const STEP_MS = 1700;
 
-export default function DiagramPanel({ doc, steps, editorHref, notationHtml, notationText, fileName }: Props) {
+export default function DiagramPanel({ doc, steps, editorHref, notationHtml, notationText, fileName, lang }: Props) {
+  const t = useLang(lang);
   const base = bounds(doc, doc.views.main!, { pad: 30 });
   const [tab, setTab] = useState<'dg' | 'code'>('dg');
   const [labels, setLabels] = useState(true);
@@ -90,8 +95,8 @@ export default function DiagramPanel({ doc, steps, editorHref, notationHtml, not
 
   const copy = () => {
     navigator.clipboard?.writeText(notationText).then(
-      () => dispatchEvent(new CustomEvent('euml:toast', { detail: 'Notación eUML copiada.' })),
-      () => dispatchEvent(new CustomEvent('euml:toast', { detail: 'No se pudo copiar. Selecciona el texto y cópialo.' })),
+      () => dispatchEvent(new CustomEvent('euml:toast', { detail: t('Notación eUML copiada.') })),
+      () => dispatchEvent(new CustomEvent('euml:toast', { detail: t('No se pudo copiar. Selecciona el texto y cópialo.') })),
     );
   };
 
@@ -99,23 +104,23 @@ export default function DiagramPanel({ doc, steps, editorHref, notationHtml, not
     <div className="dp-sticky" ref={panel}>
       <div className="dtop">
         <div className="seg" role="tablist">
-          <button type="button" role="tab" aria-selected={tab === 'dg'} onClick={() => setTab('dg')}>Diagrama</button>
-          <button type="button" role="tab" aria-selected={tab === 'code'} onClick={() => { setTab('code'); setPlaying(null); }}>Notación eUML</button>
+          <button type="button" role="tab" aria-selected={tab === 'dg'} onClick={() => setTab('dg')}>{t('Diagrama')}</button>
+          <button type="button" role="tab" aria-selected={tab === 'code'} onClick={() => { setTab('code'); setPlaying(null); }}>{t('Notación eUML')}</button>
         </div>
         <div className="tbtns">
           {tab === 'dg' ? (
             <>
-              <button className="tb2" type="button" aria-pressed={labels} title="Etiquetas de conectores" onClick={() => setLabels(!labels)}><Ui k="type" /></button>
-              <button className="tb2" type="button" aria-pressed={stereos} title="Estereotipos" onClick={() => setStereos(!stereos)}><Ui k="tag" /></button>
+              <button className="tb2" type="button" aria-pressed={labels} title={t('Etiquetas de conectores')} onClick={() => setLabels(!labels)}><Ui k="type" /></button>
+              <button className="tb2" type="button" aria-pressed={stereos} title={t('Estereotipos')} onClick={() => setStereos(!stereos)}><Ui k="tag" /></button>
               <span className="sep2" />
-              <button className="tb2" type="button" aria-label="Alejar" onClick={() => zoom(1.25)}><Ui k="minus" /></button>
-              <button className="tb2" type="button" aria-label="Restablecer vista" onClick={() => setVb(base)}><Ui k="fit" /></button>
-              <button className="tb2" type="button" aria-label="Acercar" onClick={() => zoom(1 / 1.25)}><Ui k="plus" /></button>
+              <button className="tb2" type="button" aria-label={t('Alejar')} onClick={() => zoom(1.25)}><Ui k="minus" /></button>
+              <button className="tb2" type="button" aria-label={t('Restablecer vista')} onClick={() => setVb(base)}><Ui k="fit" /></button>
+              <button className="tb2" type="button" aria-label={t('Acercar')} onClick={() => zoom(1 / 1.25)}><Ui k="plus" /></button>
             </>
           ) : (
-            <button className="tb2" type="button" onClick={copy}><Ui k="copy" />Copiar</button>
+            <button className="tb2" type="button" onClick={copy}><Ui k="copy" />{t('Copiar')}</button>
           )}
-          <button className="tb2" type="button" aria-label="Pantalla completa" onClick={fullscreen}><Ui k="fullscreen" /></button>
+          <button className="tb2" type="button" aria-label={t('Pantalla completa')} onClick={fullscreen}><Ui k="fullscreen" /></button>
         </div>
       </div>
 
@@ -139,7 +144,7 @@ export default function DiagramPanel({ doc, steps, editorHref, notationHtml, not
           >
             {motion && <AmbientPackets doc={doc} now={now} only={highlight} />}
           </Diagram>
-          <span className="dv-hint">Arrastra para mover. Ctrl y rueda para zoom.</span>
+          <span className="dv-hint">{t('Arrastra para mover. Ctrl y rueda para zoom.')}</span>
         </div>
       ) : (
         <div className="codeblk dcode">
@@ -156,12 +161,12 @@ export default function DiagramPanel({ doc, steps, editorHref, notationHtml, not
             type="button"
             onClick={() => { if (playing !== null) setPlaying(null); else { setTab('dg'); setPlaying(0); } }}
           >
-            <Ui k={playing !== null ? 'stop' : 'play'} />{playing !== null ? 'Detener' : 'Reproducir flujo'}
+            <Ui k={playing !== null ? 'stop' : 'play'} />{playing !== null ? t('Detener') : t('Reproducir flujo')}
           </button>
-          <button className="abtn" type="button" aria-pressed={motion} title="Movimiento opcional: gestos y paquetes" onClick={() => setMotion(!motion)}>
-            <Ui k="packet" />Movimiento
+          <button className="abtn" type="button" aria-pressed={motion} title={t('Movimiento opcional: gestos y paquetes')} onClick={() => setMotion(!motion)}>
+            <Ui k="packet" />{t('Movimiento')}
           </button>
-          <a className="abtn primary" href={editorHref}><Ui k="edit" />Abrir en el editor</a>
+          <a className="abtn primary" href={editorHref}><Ui k="edit" />{t('Abrir en el editor')}</a>
         </div>
       </div>
     </div>

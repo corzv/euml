@@ -1,18 +1,21 @@
 ---
-import Base from '../../layouts/Base.astro';
-import Ui from '../../components/Ui.astro';
-import DiagramPanel from '../../islands/DiagramPanel';
-import '../../styles/docs.css';
+import Base from '../../../layouts/Base.astro';
+import Ui from '../../../components/Ui.astro';
+import DiagramPanel from '../../../islands/DiagramPanel';
+import '../../../styles/docs.css';
 import { Diagram, Icon } from '@euml/react';
 import { symbolOf } from '@euml/core';
 import { PATTERNS } from '@euml/patterns';
-import { editorUrl } from '../../editor-link';
+import { langOf, withLangs } from '../../../i18n';
+import { localizeDoc } from '@euml/patterns';
+import { tx } from '../../../i18n/html';
+import { editorUrl } from '../../../editor-link';
 import {
   allPatterns, categoryLabel, formatDate, highlightNotation, notation, toMarkdown, LEVEL, type FullPattern,
-} from '../../lib/patterns';
+} from '../../../lib/patterns';
 
 export async function getStaticPaths() {
-  return PATTERNS.map((p) => ({ params: { id: p.id } }));
+  return withLangs(PATTERNS.map((p) => ({ params: { id: p.id } })));
 }
 
 const all = await allPatterns();
@@ -23,15 +26,18 @@ const prev = all[(k + all.length - 1) % all.length]!;
 const next = all[(k + 1) % all.length]!;
 const related = t.related.map((id) => all.find((x) => x.id === id)).filter((x): x is FullPattern => !!x);
 const categories = [...new Set(all.map((x) => x.category))];
-const md = toMarkdown(p, Astro.site?.origin ?? '');
-const code = notation(p);
+// En inglés, el diagrama del patrón (nombres, notas y etiquetas) va traducido en el panel, la notación y el Markdown.
+const lang = langOf(Astro.url.pathname);
+const pl = { ...p, doc: localizeDoc(p.doc, lang) };
+const md = toMarkdown(pl, Astro.site?.origin ?? '', lang);
+const code = notation(pl, lang);
 const minutes = Math.max(1, Math.round(md.split(/\s+/).length / 200));
 const iconOf = (stereotype: string) => symbolOf(stereotype)?.icon ?? 'component';
 const SECTIONS = [
   ['d-prob', 'Problema'], ['d-sol', 'Solución'], ['d-when', 'Cuándo usarlo'], ['d-comp', 'Componentes'],
   ['d-flow', 'Flujo'], ['d-src', 'Notación eUML'], ['d-rel', 'Relacionados'],
 ];
-import { breadcrumbs, techArticle } from '../../lib/seo';
+import { breadcrumbs, techArticle } from '../../../lib/seo';
 ---
 
 <Base title={`${p.title} | Patrones eUML`} description={t.summary} full markdown={`/patterns/${p.id}.md`} jsonLd={[techArticle(p.title, t.summary, `/patterns/${p.id}`), breadcrumbs([['Patrones', '/patterns'], [p.title, `/patterns/${p.id}`]])]}>
@@ -48,7 +54,7 @@ import { breadcrumbs, techArticle } from '../../lib/seo';
             <h6>{categoryLabel(c)}</h6>
             {all.filter((x) => x.category === c).map((x) => (
               <>
-                <a class="dn" href={`/patterns/${x.id}`} aria-current={x.id === p.id ? 'page' : undefined} data-q={`${x.title} ${x.category} ${x.text.summary}`.toLowerCase()}>{x.title}</a>
+                <a class="dn" href={`/patterns/${x.id}`} aria-current={x.id === p.id ? 'page' : undefined} data-q={(lang === 'es' ? `${x.title} ${x.category} ${x.text.summary}` : `${tx(x.title)} ${tx(x.category)} ${tx(x.text.summary)}`).toLowerCase()}>{x.title}</a>
                 {x.id === p.id && (
                   <div class="ntoc">{SECTIONS.map(([id, label]) => <a class="tl2" href={`#${id}`}>{label}</a>)}</div>
                 )}
@@ -116,7 +122,7 @@ import { breadcrumbs, techArticle } from '../../lib/seo';
           <table class="comp">
             <thead><tr><th></th><th>Nombre</th><th>Estereotipo</th><th>Rol</th></tr></thead>
             <tbody>
-              {Object.entries(p.doc.model.elements).map(([id, el]) => (
+              {Object.entries(pl.doc.model.elements).map(([id, el]) => (
                 <tr data-hn={id}>
                   <td><Icon id={iconOf(el.stereotype)} /></td>
                   <td>{el.name}</td>
@@ -147,7 +153,7 @@ import { breadcrumbs, techArticle } from '../../lib/seo';
             <div class="rel">
               {related.map((r) => (
                 <a class="relb" href={`/patterns/${r.id}`}>
-                  <span class="th"><Diagram doc={r.doc} hideLabels hideStereotypes embedStyles={false} /></span>
+                  <span class="th"><Diagram doc={localizeDoc(r.doc, lang)} hideLabels hideStereotypes embedStyles={false} /></span>
                   <span><small>{r.id.toUpperCase()} {categoryLabel(r.category)}</small><b>{r.title}</b></span>
                 </a>
               ))}
@@ -165,7 +171,8 @@ import { breadcrumbs, techArticle } from '../../lib/seo';
     <aside class="dpanel" aria-label="Diagrama">
       <DiagramPanel
         client:load
-        doc={p.doc}
+        doc={pl.doc}
+        lang={lang}
         steps={t.steps.map((s) => s.highlight)}
         editorHref={editorUrl(p.id)}
         notationHtml={highlightNotation(code)}
@@ -178,9 +185,12 @@ import { breadcrumbs, techArticle } from '../../lib/seo';
 </Base>
 
 <script>
+  import { onPage } from '../../../lib/page';
   const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s);
   const highlight = (ids: string[] | null) => dispatchEvent(new CustomEvent('euml:highlight', { detail: ids }));
 
+  onPage(({ on, onDoc, es }) => {
+  if (!$('#toast')) return;
   let toastTimer = 0;
   const toast = (msg: string) => {
     const t = $('#toast')!;
@@ -189,16 +199,16 @@ import { breadcrumbs, techArticle } from '../../lib/seo';
     clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => (t.hidden = true), 2800);
   };
-  addEventListener('euml:toast', (e) => toast((e as CustomEvent<string>).detail));
+  on('euml:toast', (e) => toast((e as CustomEvent<string>).detail));
 
   // Copiar para IA: la página como Markdown, o solo la notación.
   const texts = { md: $('#mdraw')!.textContent ?? '', src: $<HTMLTemplateElement>('#src')!.content.textContent ?? '' };
   const showMarkdown = (on: boolean) => {
     $('#mdraw')!.hidden = !on;
     $('#article')!.hidden = on;
-    $('[data-md-label]')!.textContent = on ? 'Ver documento' : 'Ver como Markdown';
+    $('[data-md-label]')!.textContent = es ? (on ? 'Ver documento' : 'Ver como Markdown') : (on ? 'View document' : 'View as Markdown');
   };
-  document.addEventListener('click', (e) => {
+  onDoc('click', (e) => {
     const el = e.target as HTMLElement;
     const menu = $('#amenu')!;
     const copy = el.closest<HTMLElement>('[data-copy]');
@@ -206,8 +216,10 @@ import { breadcrumbs, techArticle } from '../../lib/seo';
       menu.hidden = true;
       const kind = copy.dataset.copy as 'md' | 'src';
       navigator.clipboard?.writeText(texts[kind]).then(
-        () => toast(kind === 'md' ? 'Copiado como Markdown. Pégalo en tu asistente de IA.' : 'Notación eUML copiada.'),
-        () => { showMarkdown(true); toast('No se pudo copiar automáticamente. Selecciona el texto y cópialo.'); },
+        () => toast(es
+          ? (kind === 'md' ? 'Copiado como Markdown. Pégalo en tu asistente de IA.' : 'Notación eUML copiada.')
+          : (kind === 'md' ? 'Copied as Markdown. Paste it into your AI assistant.' : 'eUML notation copied.')),
+        () => { showMarkdown(true); toast(es ? 'No se pudo copiar automáticamente. Selecciona el texto y cópialo.' : "Couldn't copy automatically. Select the text and copy it."); },
       );
       return;
     }
@@ -233,7 +245,7 @@ import { breadcrumbs, techArticle } from '../../lib/seo';
     row.addEventListener('mouseenter', () => highlight([row.dataset.hn!]));
     row.addEventListener('mouseleave', () => highlight(null));
   }
-  addEventListener('euml:step', (e) => {
+  on('euml:step', (e) => {
     const k = (e as CustomEvent<number | null>).detail;
     playing = k !== null;
     steps.forEach((li, i) => li.classList.toggle('act', i === k));
@@ -246,12 +258,13 @@ import { breadcrumbs, techArticle } from '../../lib/seo';
     for (const a of document.querySelectorAll<HTMLElement>('.doc-nav [data-q]')) a.hidden = !!v && !a.dataset.q!.includes(v);
     for (const g of document.querySelectorAll<HTMLElement>('.ngroup')) g.hidden = !g.querySelector('[data-q]:not([hidden])');
   });
-  addEventListener('keydown', (e) => {
+  on('keydown', (e) => {
     const inField = (e.target as HTMLElement).matches('input, textarea, select');
     if (e.key === 'Escape') { $('#amenu')!.hidden = true; if (inField) (e.target as HTMLElement).blur(); return; }
     if (inField || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === '/') { e.preventDefault(); q.focus(); }
     if (e.key === 'ArrowRight') location.href = $<HTMLAnchorElement>('[data-next]')!.href;
     if (e.key === 'ArrowLeft') location.href = $<HTMLAnchorElement>('[data-prev]')!.href;
+  });
   });
 </script>

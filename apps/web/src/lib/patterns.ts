@@ -2,7 +2,9 @@
 // la notación resaltada y el Markdown de "Copiar para IA".
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { toNotation } from '@euml/core';
-import { PATTERNS, type Pattern } from '@euml/patterns';
+import { CATEGORY_NAMES, PATTERNS, type Pattern } from '@euml/patterns';
+import type { Lang } from '../i18n';
+import { tx } from '../i18n/html';
 
 export type PatternText = CollectionEntry<'patrones'>['data'];
 export interface FullPattern extends Pattern {
@@ -10,11 +12,14 @@ export interface FullPattern extends Pattern {
 }
 
 export const LEVEL = ['', 'Baja', 'Media', 'Alta'] as const;
+const LEVEL_EN = ['', 'Low', 'Medium', 'High'] as const;
 
 export const categoryLabel = (c: string) => c.charAt(0).toUpperCase() + c.slice(1);
 
-export const formatDate = (d: Date) =>
-  d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace('.', '');
+export const formatDate = (d: Date, lang: Lang = 'es') =>
+  lang === 'es'
+    ? d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace('.', '')
+    : d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 export async function allPatterns(): Promise<FullPattern[]> {
   const texts = new Map((await getCollection('patrones')).map((e) => [e.id, e.data]));
@@ -25,7 +30,7 @@ export async function allPatterns(): Promise<FullPattern[]> {
   });
 }
 
-export const notation = (p: Pattern) => toNotation(p.doc, p.category);
+export const notation = (p: Pattern, lang: Lang = 'es') => toNotation(p.doc, CATEGORY_NAMES[lang][p.category] ?? p.category);
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -36,7 +41,7 @@ export function highlightNotation(code: string): string {
     .map((line) => {
       let h = esc(line);
       h = h.replace(/(&quot;[^&]*&quot;)/g, '<span class="q">$1</span>');
-      h = h.replace(/^(\s*)(patrón|categoría:|notación:)/, '$1<span class="k">$2</span>');
+      h = h.replace(/^(\s*)(patrón|categoría:|notación:|pattern|category:|notation:)/, '$1<span class="k">$2</span>');
       h = h.replace(
         /^(\s*)((?:ai|client|actor):?[\w-]*|component|datastore|queue|storage|package|auth|cdn|external|channel|scheduler)(\s+)/,
         '$1<span class="s">$2</span>$3',
@@ -47,31 +52,37 @@ export function highlightNotation(code: string): string {
     .join('');
 }
 
-/** La página completa como Markdown, lista para pegar en un asistente de IA. */
-export function toMarkdown(p: FullPattern, site: string): string {
+/** La página completa como Markdown, lista para pegar en un asistente de IA. Con lang 'en', el diagrama ya debe venir
+ *  traducido (localizeDoc) y el catálogo en inglés; los textos del patrón se traducen con el diccionario del sitio. */
+export function toMarkdown(p: FullPattern, site: string, lang: Lang = 'es'): string {
   const t = p.text;
   const els = p.doc.model.elements;
+  const es = lang === 'es';
+  const w = (a: string, b: string) => (es ? a : b);
+  const x = (s: string) => (es ? s : tx(s));
+  const level = (n: number) => (es ? LEVEL : LEVEL_EN)[n];
+  const path = es ? `/es/patterns/${p.id}` : `/patterns/${p.id}`;
   return [
-    `# ${p.title}`, '',
-    `> ${t.summary}`, '',
-    `- Código: ${p.id.toUpperCase()}`,
-    `- Categoría: ${categoryLabel(p.category)}`,
-    `- Complejidad: ${LEVEL[t.complexity]}`,
-    `- Costo: ${LEVEL[t.cost]}`,
-    `- Latencia: ${LEVEL[t.latency]}`,
-    `- Notación: eUML ${p.doc.euml}`,
-    `- Publicado: ${formatDate(t.date)}`,
-    `- Fuente: ${site}/patterns/${p.id}`, '',
-    '## Problema', '', t.problem, '',
-    '## Solución', '', t.solution, '',
-    `> Consejo: ${t.tip}`, '',
-    '## Cuándo usarlo', '', ...t.when.map((x) => `- ${x}`), '',
-    '## Cuándo evitarlo', '', ...t.avoid.map((x) => `- ${x}`), '',
-    '## Componentes', '',
-    '| Nombre | Estereotipo | Rol |',
+    `# ${x(p.title)}`, '',
+    `> ${x(t.summary)}`, '',
+    `- ${w('Código', 'Code')}: ${p.id.toUpperCase()}`,
+    `- ${w('Categoría', 'Category')}: ${x(categoryLabel(p.category))}`,
+    `- ${w('Complejidad', 'Complexity')}: ${level(t.complexity)}`,
+    `- ${w('Costo', 'Cost')}: ${level(t.cost)}`,
+    `- ${w('Latencia', 'Latency')}: ${level(t.latency)}`,
+    `- ${w('Notación', 'Notation')}: eUML ${p.doc.euml}`,
+    `- ${w('Publicado', 'Published')}: ${formatDate(t.date, lang)}`,
+    `- ${w('Fuente', 'Source')}: ${site}${path}`, '',
+    `## ${w('Problema', 'Problem')}`, '', x(t.problem), '',
+    `## ${w('Solución', 'Solution')}`, '', x(t.solution), '',
+    `> ${w('Consejo', 'Tip')}: ${x(t.tip)}`, '',
+    `## ${w('Cuándo usarlo', 'When to use it')}`, '', ...t.when.map((s) => `- ${x(s)}`), '',
+    `## ${w('Cuándo evitarlo', 'When to avoid it')}`, '', ...t.avoid.map((s) => `- ${x(s)}`), '',
+    `## ${w('Componentes', 'Components')}`, '',
+    w('| Nombre | Estereotipo | Rol |', '| Name | Stereotype | Role |'),
     '| --- | --- | --- |',
-    ...Object.entries(els).map(([id, el]) => `| ${el.name} | «${el.stereotype}» | ${t.roles[id] ?? ''} |`), '',
-    '## Flujo', '', ...t.steps.map((s, k) => `${k + 1}. ${s.text}`), '',
-    '## Notación eUML', '', '```euml', notation(p), '```', '',
+    ...Object.entries(els).map(([id, el]) => `| ${el.name} | «${el.stereotype}» | ${x(t.roles[id] ?? '')} |`), '',
+    `## ${w('Flujo', 'Flow')}`, '', ...t.steps.map((s, k) => `${k + 1}. ${x(s.text)}`), '',
+    `## ${w('Notación eUML', 'eUML notation')}`, '', '```euml', notation(p, lang), '```', '',
   ].join('\n');
 }

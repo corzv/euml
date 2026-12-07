@@ -1,7 +1,10 @@
 ---
 // Términos del servicio. Los precios y límites de cada plan viven en /pricing; aquí solo las reglas del cobro.
-import Legal from '../components/Legal.astro';
+import Legal from '../../components/Legal.astro';
 
+import { langPaths } from '../../i18n';
+// Dos versiones: inglés en la raíz y español en /es.
+export const getStaticPaths = langPaths;
 const toc = [
   { id: 'aceptacion', title: 'Aceptación' },
   { id: 'servicio', title: 'El servicio' },

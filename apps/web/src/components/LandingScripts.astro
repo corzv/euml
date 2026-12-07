@@ -1,0 +1,36 @@
+---
+// Scripts de las páginas que usan public/landing/landing.js (portada, /patterns y /pricing). En inglés, lo que ese script
+// dibuja en el navegador se traduce con src/landing/i18n.js; el diccionario que recibe lleva solo lo que el script usa:
+// sus textos (landing.pairs.txt), las entradas del sitio que aparecen en su código y el catálogo de @euml/core.
+// data-astro-rerun: al cambiar de idioma sin recargar, los tres vuelven a correr sobre la página nueva.
+import { CONNECTORS, SYMBOLS, setCatalogLang } from '@euml/core';
+import { langOf } from '../i18n';
+import { EN, LANDING_EN } from '../i18n/en';
+import i18nScript from '../landing/i18n.js?raw';
+import landingSrc from '../../public/landing/landing.js?raw';
+
+interface Props {
+  /** Datos para window.EUML (el editor, las cifras del hero…). */
+  vars: Record<string, unknown>;
+}
+const lang = langOf(Astro.url.pathname);
+const vars = { ...Astro.props.vars, lang };
+
+const catalogText = () => [...SYMBOLS.flatMap((s) => [s.name, s.description]), ...CONNECTORS.flatMap((c) => [c.name, c.description])];
+const dict = (() => {
+  if (lang !== 'en') return null;
+  setCatalogLang('es');
+  const es = catalogText();
+  setCatalogLang('en');
+  const en = catalogText();
+  const used = Object.fromEntries(Object.entries(EN).filter(([k]) => !k.includes('<') && landingSrc.includes(k)));
+  return { ...Object.fromEntries(es.map((k, i) => [k, en[i]!]).filter(([k, v]) => k !== v)), ...used, ...LANDING_EN };
+})();
+---
+
+<script is:inline data-astro-rerun define:vars={{ vars, dict }}>
+  window.EUML = vars;
+  window.EUML_EN = dict;
+</script>
+<script is:inline data-astro-rerun set:html={i18nScript}></script>
+<script is:inline data-astro-rerun src="/landing/landing.js" defer></script>

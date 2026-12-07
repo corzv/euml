@@ -1,4 +1,14 @@
 // Landing de eUML.
+// Corre dentro de una función para poder volver a correr cuando la página cambia de idioma sin recargar (el router de
+// Astro cambia el <body>). Cada corrida es una generación: las animaciones, temporizadores y escuchas de la ventana de una
+// generación anterior se apagan solos, porque sus nombres aquí adentro tapan a los globales.
+(() => {
+const GEN = (window.__eumlLanding = (window.__eumlLanding || 0) + 1);
+const alive = () => window.__eumlLanding === GEN;
+const requestAnimationFrame = (f) => window.requestAnimationFrame((t) => { if (alive()) f(t); });
+const setTimeout = (f, ms) => window.setTimeout(() => { if (alive()) f(); }, ms);
+const setInterval = (f, ms) => { const id = window.setInterval(() => { if (alive()) f(); else clearInterval(id); }, ms); return id; };
+const addEventListener = (type, f, opt) => window.addEventListener(type, (e) => { if (alive()) f(e); }, opt);
 const NS = 'http://www.w3.org/2000/svg';
 const STEP = 24;
 const el = (tag, attrs, parent) => {
@@ -1591,7 +1601,7 @@ function producto() {
 
 addEventListener('resize', () => { if (document.querySelector('.rule')) rule(); });
 // Este script sirve a la landing y al hub /patterns: cada parte arranca solo si su sección está en la página.
-document.fonts.ready.then(() => {
+document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).then(() => {
   if (document.querySelector('.screen')) {
     // El hero va primero: es lo que se ve al cargar.
     build(document.querySelector('.screen'));
@@ -1610,3 +1620,4 @@ document.fonts.ready.then(() => {
   if (document.querySelector('.pcards')) patrones3();
   if (document.querySelector('.plans3') && !document.querySelector('.screen')) planes3();
 });
+})();

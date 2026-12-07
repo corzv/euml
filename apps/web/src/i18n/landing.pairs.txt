@@ -1,0 +1,533 @@
+# Textos que dibuja public/landing/landing.js en el navegador. Van también al diccionario del servidor, y la portada en
+# inglés los lleva en window.EUML_EN para traducir lo que el script agrega a la página (src/i18n/landing-client.ts).
+
+copiado
+copied
+
+copiar
+copy
+
+no se pudo
+couldn't
+
+Copiado
+Copied
+
+No se pudo copiar
+Couldn't copy
+
+Copiar para IA
+Copy for AI
+
+App móvil
+Mobile app
+
+agente
+agent
+
+modelo
+model
+
+índice
+index
+
+Agente
+Agent
+
+Código
+Code
+
+Infraestructura
+Infrastructure
+
+infraestructura
+infrastructure
+
+Servicios
+Services
+
+servicios
+services
+
+IA
+AI
+
+dónde corre cada pieza
+where each piece runs
+
+En UML, el CDN, la base de datos y el bucket son el mismo nodo 3D y solo el texto los distingue. En eUML cada uno tiene su símbolo y se lee de un vistazo.
+In UML, the CDN, the database and the bucket are the same 3D node and only the text tells them apart. In eUML each one has its own symbol and reads at a glance.
+
+cómo se hablan
+how they talk
+
+UML dibuja igual una llamada REST, un evento en cola y un webhook entrante: una flecha de dependencia. eUML los separa por el tipo de trazo.
+UML draws a REST call, a queued event and an incoming webhook the same way: a dependency arrow. eUML tells them apart by the kind of stroke.
+
+cómo deciden
+how they decide
+
+UML no tiene cómo decir agente, modelo, tool, MCP o RAG: todo termina en «component». eUML los nombra y distingue el stream, la llamada a tool y la recuperación.
+UML has no way to say agent, model, tool, MCP or RAG: everything ends up as «component». eUML names them and tells apart the stream, the tool call and the retrieval.
+
+lo de siempre, igual
+the usual, unchanged
+
+Clases, interfaces y relaciones se quedan exactamente como en UML 2.5. eUML no cambia lo que ya funciona.
+Classes, interfaces and relationships stay exactly as in UML 2.5. eUML doesn't change what already works.
+
+UML clásico
+Classic UML
+
+Personas
+People
+
+ícono
+icon
+
+decoración
+decoration
+
+etiqueta
+label
+
+caja
+box
+
+Forma de UML 2.5: se dibuja igual en las cuatro presentaciones.
+UML 2.5 shape: it's drawn the same in all four presentations.
+
+recuperación
+retrieval
+
+multi-agente
+multi-agent
+
+agentes
+agents
+
+control
+control
+
+memoria
+memory
+
+calidad
+quality
+
+Memoria a largo plazo
+Long-term memory
+
+clásico, por venir
+classic, coming
+
+clásico
+classic
+
+Por venir
+Coming
+
+Una tarea grande se resuelve por partes: en cada paso el agente toma la herramienta justa.
+A big task gets solved in parts: at each step the agent picks the right tool.
+
+Recibe una tarea demasiado grande para un solo paso.
+It gets a task too big for a single step.
+
+En cada paso el modelo elige la tool que hace falta.
+At each step the model picks the tool it needs.
+
+Junta los resultados y entrega la tarea resuelta.
+It gathers the results and delivers the solved task.
+
+Los documentos se parten en fragmentos y se indexan.
+Documents are split into chunks and indexed.
+
+La pregunta trae solo los fragmentos más cercanos.
+The question brings back only the closest chunks.
+
+El modelo responde con ese contexto delante.
+The model answers with that context in front of it.
+
+El supervisor divide el trabajo en partes.
+The supervisor splits the work into parts.
+
+Cada especialista resuelve la suya en paralelo.
+Each specialist solves its own in parallel.
+
+El supervisor revisa y une los resultados.
+The supervisor reviews and merges the results.
+
+El agente propone una acción sensible.
+The agent proposes a sensitive action.
+
+Una persona la revisa y decide.
+A person reviews it and decides.
+
+Solo lo aprobado se ejecuta.
+Only what's approved runs.
+
+rag-basico.euml
+basic-rag.euml
+
+aprobacion-humana.euml
+human-approval.euml
+
+diagrama la arquitectura de este repo
+diagram this repo's architecture
+
+Leo el repositorio para encontrar las apps y los paquetes.
+I'm reading the repository to find the apps and packages.
+
+2 apps encontradas: sitio y editor
+2 apps found: site and editor
+
+4 paquetes y sus dependencias
+4 packages and their dependencies
+
+publica @euml/react en npm
+publishes @euml/react to npm
+
+Listo: arquitectura.euml tiene 7 nodos y 7 conectores. Ábrelo en el editor.
+Done: architecture.euml has 7 nodes and 7 connectors. Open it in the editor.
+
+listo
+done
+
+Kit y notación 0.3
+Kit and notation 0.3
+
+hecho
+done
+
+en curso
+in progress
+
+Editor
+Editor
+
+Sitio y patrones
+Site and patterns
+
+Librerías npm
+npm libraries
+
+Perfiles propios
+Custom profiles
+
+por venir
+coming
+
+Gratis
+Free
+
+para siempre
+forever
+
++ descripciones: en cada pieza
++ descriptions: on every piece
+
++ guardar: .euml en tu equipo
++ save: .euml on your computer
+
++ nube: 3 diagramas
++ cloud: 3 diagrams
+
++ MCP: con tus diagramas en la nube
++ MCP: with your cloud diagrams
+
+USD al mes
+USD a month
+
++ nube: ilimitada
++ cloud: unlimited
+
++ exportar: PNG, SVG, PDF
++ export: PNG, SVG, PDF
+
++ documentación: MD, HTML, PDF
++ docs: MD, HTML, PDF
+
++ MCP: sin límite
++ MCP: unlimited
+
+^ todo lo de Gratis
+^ everything in Free
+
+USD por usuario al mes
+USD per user a month
+
++ usuarios: desde 2
++ users: from 2
+
++ compartir: diagramas
++ share: diagrams
+
++ edición: en tiempo real
++ editing: real time
+
++ comentarios: en el diagrama
++ comments: on the diagram
+
++ documentación: publicada y viva
++ docs: published and live
+
+^ todo lo de Pro Personal
+^ everything in Pro Personal
+
+{recomendado}
+{recommended}
+
++ editor: completo
++ editor: full
+
++ patrones: todos
++ patterns: all
+
++ abrir()
++ open()
+
++ suscribirse()
++ subscribe()
+
++ empezarPrueba()
++ startTrial()
+
+Todos los planes usan el mismo formato: un archivo .euml guardado en tu equipo se abre en cualquiera de ellos.
+Every plan uses the same format: a .euml file saved on your computer opens in any of them.
+
+hereda de
+inherits from
+
+Una hoja en blanco lista para tu primer diagrama
+A blank sheet ready for your first diagram
+
+tú
+you
+
+tu IA
+your AI
+
+entiende tu arquitectura
+understands your architecture
+
+Ver patrones
+See patterns
+
+diagrama.euml
+diagram.euml
+
+No se podía dibujar
+It couldn't be drawn
+
+UML no tiene agente, modelo, tool, MCP ni RAG. Todo termina en una caja «component» con un nombre.
+UML has no agent, model, tool, MCP or RAG. Everything ends up as a «component» box with a name.
+
+servidor MCP
+MCP server
+
+No quedaba claro
+It wasn't clear
+
+Una llamada REST, un evento en cola y un webhook se dibujaban con la misma flecha. En eUML el trazo dice cómo se hablan.
+A REST call, a queued event and a webhook were drawn with the same arrow. In eUML the stroke says how they talk.
+
+Estaba restringido
+It was restricted
+
+UML separa la infraestructura, los componentes y las clases en diagramas distintos. eUML los junta en una sola vista por capas.
+UML splits infrastructure, components and classes into separate diagrams. eUML brings them together in a single layered view.
+
+evento
+event
+
+Stream de tokens
+Token stream
+
+Humano en el loop
+Human in the loop
+
+Memoria
+Memory
+
+Orquestadores
+Orchestrators
+
+Índices vectoriales
+Vector indexes
+
+Fuentes de conocimiento
+Knowledge sources
+
+Agentes
+Agents
+
+Estándares que ya tienen símbolo
+Standards that already have a symbol
+
+Y siguen llegando: cada estándar nuevo gana su símbolo.
+And more keep coming: every new standard earns its symbol.
+
+Del sistema enredado, por la notación de eUML, al plano ordenado
+From the tangled system, through the eUML notation, to the orderly blueprint
+
+actualiza el diagrama de arquitectura con lo que hay hoy en el repo
+update the architecture diagram with what's in the repo today
+
+Reviso arquitectura.euml contra el repositorio.
+I'm checking architecture.euml against the repository.
+
+Encontré una app nueva: editor
+I found a new app: editor
+
+Un paquete nuevo: @euml/patterns
+A new package: @euml/patterns
+
+Agregué la publicación de @euml/react en npm
+I added the @euml/react npm publishing
+
+Listo. El diagrama pasó de 4 a 7 nodos; lo nuevo quedó marcado.
+Done. The diagram went from 4 to 7 nodes; what's new is marked.
+
+faltan 7 piezas: pagos, memoria y RAG
+7 pieces missing: payments, memory and RAG
+
+MCP que cobra en Stripe y guarda en Postgres
+MCP that charges in Stripe and stores in Postgres
+
+memoria de hilos y perfil del cliente
+thread memory and customer profile
+
+pipeline de RAG con el centro de ayuda
+RAG pipeline over the help center
+
+Listo: de 6 a 13 nodos. Ábrelo en el editor para revisarlo.
+Done: from 6 to 13 nodes. Open it in the editor to review it.
+
+Usuario
+User
+
+usuario
+user
+
+detalle A: el loop
+detail A: the loop
+
+un solo proceso, siempre encendido
+a single process, always on
+
+patrón P-01, agentes
+pattern P-01, agents
+
+El usuario hace una pregunta.
+The user asks a question.
+
+Claude razona y responde en tokens.
+Claude reasons and answers in tokens.
+
+Si falta contexto, el agente lo trae del índice.
+If context is missing, the agent fetches it from the index.
+
+Elige una tool; las propias y las de un servidor MCP se invocan igual.
+It picks a tool; its own and an MCP server's are called the same way.
+
+El servidor MCP cobra en Stripe y el loop sigue hasta responder.
+The MCP server charges in Stripe and the loop goes on until it answers.
+
+eUML, catálogo de patrones
+eUML, pattern catalog
+
+lámina
+sheet
+
+fecha
+date
+
+se cita
+cited
+
+// en el documento
+// in the document
+
+de UML 2.5
+from UML 2.5
+
+agente-soporte
+support-agent
+
+runtime / agente-soporte
+runtime / support-agent
+
++ categoría: IA
++ category: AI
+
+Diagramas de sistemas agénticos con eUML
+Diagrams of agentic systems with eUML
+
+Laboratorio de IA
+AI Lab
+
+Universidad Ejemplo
+Example University
+
+Resumen.
+Abstract.
+
+Presentamos un perfil de UML 2.5 para documentar sistemas con agentes, modelos y herramientas. La notación distingue llamadas, streams y recuperación, y se imprime en blanco y negro sin perder lectura.
+We present a UML 2.5 profile for documenting systems with agents, models and tools. The notation tells apart calls, streams and retrieval, and prints in black and white without losing readability.
+
+1. Introducción
+1. Introduction
+
+Las arquitecturas con IA reúnen servicios, modelos y agentes en un mismo plano. eUML los representa como estereotipos que extienden metaclases de UML, de modo que cada pieza conserva su semántica.
+AI architectures bring services, models and agents together on one plane. eUML represents them as stereotypes that extend UML metaclasses, so each piece keeps its semantics.
+
+Agente con tools.
+Agent with tools.
+
+El agente elige la tool que hace falta en cada paso.
+The agent picks the tool it needs at each step.
+
+Servidor MCP
+MCP server
+
+Exportar
+Export
+
+Compartir
+Share
+
+Biblioteca
+Library
+
+Buscar elementos
+Search elements
+
+Propiedades
+Properties
+
+Elementos
+Elements
+
+Nombre
+Name
+
+Notas
+Notes
+
+Tool
+Tool
+
+Índice vectorial
+Vector index
+
+Modelo (LLM)
+Model (LLM)
+
++ exportar: solo .euml
++ export: .euml only
+
+operaciones
+operations
+
+web y móvil
+web and mobile
