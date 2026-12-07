@@ -618,3 +618,19 @@ table.reg { width: 100%; border-collapse: collapse; font-size: 13px; }
 .dfilter button:hover { border-color: var(--ink-3); color: var(--ink) !important; }
 .dfilter button.on { border-color: var(--ink); color: var(--ink) !important; font-weight: 600; box-shadow: 0 0 0 1px var(--ink) inset; }
 .dfilter em { font: 500 11px var(--mono); font-style: normal; color: var(--ink-3); }
+
+/* Verificación en dos pasos: el QR a la izquierda y los pasos a la derecha. */
+.smfa { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px 24px; align-items: start; padding-top: 16px; border-top: 1px solid var(--f1); }
+.smfa-qr { padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; box-shadow: 3px 3px 0 var(--f2); }
+.smfa-qr img { display: block; width: 168px; height: 168px; }
+.smfa-steps { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.smfa-steps li { display: grid; gap: 4px; padding-left: 32px; position: relative; counter-increment: step; }
+.smfa-steps li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--ink); border-radius: 50%; font: 600 11px var(--mono); }
+.smfa-steps b { font-weight: 600; }
+.smfa-steps small { font-size: 12.5px; color: var(--ink-3); }
+.smfa-steps .row { margin-top: 4px; }
+.smfa-secret { justify-self: start; margin-top: 2px; padding: 6px 10px; border: 1px dashed var(--ink-3); border-radius: 6px; background: var(--paper); font: 500 13px var(--mono); letter-spacing: .04em; color: var(--ink) !important; cursor: copy; word-break: break-all; text-align: left; }
+.smfa-secret:hover { border-color: var(--ink); }
+.smono-in { font-family: var(--mono) !important; letter-spacing: .25em; width: 150px !important; }
+.slink { padding: 0; border: 0; background: none; font: inherit; color: var(--ink) !important; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+@media (max-width: 720px) { .smfa { grid-template-columns: minmax(0, 1fr); } .smfa-qr { justify-self: start; } }
