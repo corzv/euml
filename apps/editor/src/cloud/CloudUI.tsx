@@ -199,6 +199,36 @@ function NewPasswordDialog() {
   );
 }
 
+// ---------------------------------------------------------------- verificación en dos pasos al entrar
+
+/** Con la app autenticadora activa, después de la contraseña (o de GitHub, Google) se pide su código. No se cierra:
+ *  sin el segundo paso la base no entrega nada. */
+function MfaGate() {
+  const s = useSession();
+  const [code, setCode] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); setBusy(true); setErr('');
+    try { await s.verifyMfa(code); } catch (x) { setErr(messageOf(x)); setCode(''); } finally { setBusy(false); }
+  };
+  return (
+    <Dialog onClose={() => {}} label="Verificación en dos pasos" gate>
+      <span className="kick">Verificación en dos pasos</span>
+      <h2>Escribe el código de tu app</h2>
+      <p>Abre tu app autenticadora y escribe el código de 6 dígitos que muestra para eUML{s.user?.email ? ` (${s.user.email})` : ''}.</p>
+      <form className="cfield" style={{ gap: 10 }} onSubmit={submit}>
+        <label className="cfield"><span>Código</span>
+          <input autoFocus required inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" style={{ fontFamily: 'var(--mono)', letterSpacing: '.3em', fontSize: 18 }} /></label>
+        {err && <div className="cmsg err" role="alert">{err}</div>}
+        <button type="submit" className="cbtn cfull" disabled={busy || code.replace(/\D/g, '').length < 6}>{busy ? 'Verificando…' : 'Verificar y entrar'}</button>
+      </form>
+      <div className="crow" style={{ justifyContent: 'space-between' }}>
+        <button type="button" className="clink" onClick={() => void s.signOut()}>Entrar con otra cuenta</button>
+        <a className="clink" href="mailto:support@euml.dev?subject=Perd%C3%AD%20mi%20app%20autenticadora">¿Perdiste tu teléfono?</a>
+      </div>
+    </Dialog>
+  );
+}
+
 // ---------------------------------------------------------------- planes
 
 const REASONS = {
@@ -414,6 +444,7 @@ export function CloudLayer() {
       )}
       {invite && !open && <InviteDialog token={invite} onClose={() => { dropParam('invite'); setInvite(null); }} />}
       {s.recovery && <NewPasswordDialog />}
+      {s.user && s.needsMfa && <MfaGate />}
       {note && (
         <div className="ctoast" role="status">
           <span>{note.text}</span>

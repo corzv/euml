@@ -2,7 +2,7 @@
 // equipo (personas, roles, asientos e invitaciones), subir lo guardado en este navegador y llaves de API.
 // Usan las piezas de hub/settingsUi.tsx (Card, Grid, Field, Row) y los botones del hub (.hbtn, .hinput).
 import { useEffect, useState, type FormEvent, type JSX } from 'react';
-import type { UserIdentity } from '@supabase/supabase-js';
+import type { Factor, UserIdentity } from '@supabase/supabase-js';
 import { avatarUri } from '../hub/account';
 import { Card, Field, Grid, Row } from '../hub/settingsUi';
 import { GitHubMark, GoogleColor, MailMark } from './brands';
@@ -30,6 +30,84 @@ export function SignInCard() {
 // ---------------------------------------------------------------- seguridad
 
 /**
+ * Verificación en dos pasos con una app autenticadora (TOTP de Supabase). Al activarla, entrar pide su código además de
+ * la contraseña, GitHub o Google, y la base solo entrega datos a sesiones que pasaron ese paso (migración mfa_enforcement).
+ * Se pueden registrar varias apps: sirve de respaldo si se pierde un teléfono.
+ */
+function TwoStepCard() {
+  const s = useSession();
+  const [factors, setFactors] = useState<Factor[]>([]);
+  const [enroll, setEnroll] = useState<{ id: string; qr: string; secret: string } | null>(null);
+  const [code, setCode] = useState('');
+  const load = async () => { const { data } = await supabase!.auth.mfa.listFactors(); setFactors(data?.totp ?? []); };
+  useEffect(() => { void load(); }, [s.user?.id]);
+
+  const start = guard(async () => {
+    // Un intento sin terminar queda guardado sin verificar: se quita antes de empezar otro.
+    const { data } = await supabase!.auth.mfa.listFactors();
+    for (const f of data?.all ?? []) if (f.factor_type === 'totp' && f.status === 'unverified') await supabase!.auth.mfa.unenroll({ factorId: f.id });
+    const n = (data?.totp.length ?? 0) + 1;
+    const r = await supabase!.auth.mfa.enroll({ factorType: 'totp', issuer: 'eUML', friendlyName: n > 1 ? `App autenticadora ${n}` : 'App autenticadora' });
+    if (r.error) throw r.error;
+    setEnroll({ id: r.data.id, qr: r.data.totp.qr_code, secret: r.data.totp.secret }); setCode('');
+  });
+  const finish = (e: FormEvent) => {
+    e.preventDefault();
+    guard(async () => {
+      const r = await supabase!.auth.mfa.challengeAndVerify({ factorId: enroll!.id, code: code.replace(/\D/g, '') });
+      if (r.error) throw r.error;
+      const first = factors.length === 0;
+      setEnroll(null); await load();
+      toast(first ? 'Listo: al entrar te pediremos el código de tu app.' : 'Listo: agregaste otra app de respaldo.');
+    })();
+  };
+  const cancel = guard(async () => { if (enroll) await supabase!.auth.mfa.unenroll({ factorId: enroll.id }); setEnroll(null); });
+  const remove = (f: Factor) => guard(async () => {
+    const last = factors.length === 1;
+    if (!window.confirm(last ? 'Si la quitas, entrar ya no pedirá el código de tu app. ¿Quitarla?' : `¿Quitar ${f.friendly_name ?? 'esta app'}?`)) return;
+    const r = await supabase!.auth.mfa.unenroll({ factorId: f.id });
+    if (r.error) throw r.error;
+    await supabase!.auth.refreshSession(); await load();
+    toast(last ? 'Quitaste la verificación en dos pasos.' : 'Quitaste esa app.');
+  });
+  const copySecret = () => { if (enroll) void navigator.clipboard.writeText(enroll.secret).then(() => toast('Clave copiada.')); };
+  const badge = (on: boolean) => <span className={on ? 'sbadge on' : 'sbadge'} aria-hidden="true">{on ? '2' : '1'}</span>;
+
+  return (
+    <Card icon="lock" title="Verificación en dos pasos" text="Al entrar te pedimos también un código de tu app autenticadora."
+      note="Registra una segunda app como respaldo por si pierdes tu teléfono. Si te quedas sin ninguna, escribe a support@euml.dev.">
+      {factors.map((f) => (
+        <Row key={f.id} lead={badge(true)} title={f.friendly_name || 'App autenticadora'} text={`Activa desde el ${day(f.created_at)}.`}>
+          <button type="button" className="hbtn ghost sm" onClick={remove(f)}>Quitar</button>
+        </Row>
+      ))}
+      {!enroll && (
+        <Row lead={factors.length ? undefined : badge(false)} title={factors.length ? 'Otra app de respaldo' : 'App autenticadora'}
+          text={factors.length ? 'Un segundo teléfono o tu gestor de contraseñas.' : 'Google Authenticator, 1Password, Authy o la que uses. Apagada.'}>
+          <button type="button" className={factors.length ? 'hbtn ghost sm' : 'hbtn sm'} onClick={start}>{factors.length ? 'Agregar' : 'Activar'}</button>
+        </Row>
+      )}
+      {enroll && (
+        <form className="smfa" onSubmit={finish}>
+          <div className="smfa-qr"><img src={enroll.qr} alt="Código QR para tu app autenticadora" width={168} height={168} /></div>
+          <ol className="smfa-steps">
+            <li><b>Escanea el código</b><small>Desde tu app autenticadora, agrega una cuenta con la cámara.</small></li>
+            <li><b>¿No puedes escanear?</b><small>Escribe esta clave en la app:</small>
+              <button type="button" className="smfa-secret" onClick={copySecret} title="Copiar">{enroll.secret.replace(/(.{4})/g, '$1 ').trim()}</button></li>
+            <li><b>Escribe el código que muestra</b>
+              <span className="row">
+                <input className="hinput smono-in" autoFocus required inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" />
+                <button type="submit" className="hbtn" disabled={code.replace(/\D/g, '').length < 6}>Activar</button>
+                <button type="button" className="hbtn ghost" onClick={cancel}>Cancelar</button>
+              </span></li>
+          </ol>
+        </form>
+      )}
+    </Card>
+  );
+}
+
+/**
  * Los métodos con que se entra a la misma cuenta. Con el mismo correo, Supabase los une solo; con correos distintos
  * (GitHub del trabajo y Google personal) se conectan aquí, ya con la sesión abierta, para no terminar con dos cuentas.
  * Conectar necesita "Manual linking" activo en Supabase → Authentication → Sign In / Providers.
@@ -38,6 +116,8 @@ export function SecurityTab() {
   const s = useSession();
   const [ids, setIds] = useState<UserIdentity[]>([]);
   const [pass, setPass] = useState<string | null>(null);
+  // Código del correo para confirmar el cambio (Supabase lo pide si la sesión no es reciente). null: todavía no se pidió.
+  const [nonce, setNonce] = useState<string | null>(null);
   const load = async () => { const { data } = await supabase!.auth.getUserIdentities(); setIds(data?.identities ?? []); };
   useEffect(() => { void load(); }, [s.user?.id]);
   const of = (p: string) => ids.find((i) => i.provider === p);
@@ -52,13 +132,22 @@ export function SecurityTab() {
     if (error) throw error;
     await load(); toast(`${name} ya no entra a esta cuenta.`);
   });
+  const sendCode = async () => {
+    const { error } = await supabase!.auth.reauthenticate();
+    if (error) throw error;
+    setNonce(''); toast(`Te enviamos un código a ${s.user?.email ?? 'tu correo'}.`);
+  };
   const savePassword = (e: FormEvent) => {
     e.preventDefault();
     guard(async () => {
       if ((pass ?? '').length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.');
-      const { error } = await supabase!.auth.updateUser({ password: pass! });
+      const had = !!of('email');
+      const { error } = await supabase!.auth.updateUser(nonce ? { password: pass!, nonce: nonce.trim() } : { password: pass! });
+      // Sin una entrada reciente, Supabase pide confirmar con un código que llega al correo.
+      if (error && (error.code === 'reauthentication_needed' || /reauthenticat/i.test(error.message)) && nonce === null) { await sendCode(); return; }
       if (error) throw error;
-      setPass(null); await load(); toast('Listo: ya puedes entrar también con tu correo y contraseña.');
+      setPass(null); setNonce(null); await load();
+      toast(had ? 'Listo: tu contraseña cambió.' : 'Listo: ya puedes entrar también con tu correo y contraseña.');
     })();
   };
   // Logotipo de cada app en su mosaico; con una palomita en la esquina si ya está conectado.
@@ -90,11 +179,17 @@ export function SecurityTab() {
               <Field label="Contraseña nueva" help="Al menos 8 caracteres.">
                 <input className="hinput" type="password" autoFocus autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} />
               </Field>
-              <div className="sfield end"><span className="row"><button type="submit" className="hbtn">Guardar</button><button type="button" className="hbtn ghost" onClick={() => setPass(null)}>Cancelar</button></span></div>
+              {nonce !== null && (
+                <Field label="Código del correo" help={<>Lo enviamos a {s.user?.email}. <button type="button" className="slink" onClick={guard(sendCode)}>Enviar otro</button></>}>
+                  <input className="hinput smono-in" required inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={nonce} onChange={(e) => setNonce(e.target.value)} placeholder="12345678" />
+                </Field>
+              )}
+              <div className="sfield end"><span className="row"><button type="submit" className="hbtn">Guardar</button><button type="button" className="hbtn ghost" onClick={() => { setPass(null); setNonce(null); }}>Cancelar</button></span></div>
             </Grid>
           </form>
         )}
       </Card>
+      <TwoStepCard />
       <Card icon="eye" title="Sesión" text="Dónde está abierta tu cuenta.">
         <Row title="Este navegador" text={s.user?.email}>
           <button type="button" className="hbtn ghost sm" onClick={guard(s.signOut)}>Cerrar sesión</button>
