@@ -21,8 +21,8 @@ export function readTheme(): ThemeChoice {
     const t = localStorage.getItem(KEY);
     if (t === 'light' || t === 'dark' || t === 'hour') return t;
   } catch { /* sin almacenamiento */ }
-  // Primera vez: el del sistema.
-  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  // Primera vez: claro, aunque el sistema esté en oscuro; después cada quien lo cambia.
+  return 'light';
 }
 
 // De dónde salió el clic que cambió el tema: el hexágono se abre desde ahí. Sin clic (al cargar, o la hora), el cambio es directo.
