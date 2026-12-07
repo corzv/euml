@@ -9,6 +9,18 @@
 import { decodeDocument, parseDocument, type EumlDocument } from '@euml/core';
 import exampleJson from './example.euml.json';
 import { BlockedError, currentScope, loadDoc, useWorkspace } from './hub/workspace';
+import { cloudEnabled } from './cloud/client';
+import { useSession } from './cloud/session';
+
+/** Sin cuenta (con la nube disponible): el editor se prueba, y para guardar hay que entrar. */
+export const isGuest = () => cloudEnabled && !useSession.getState().user;
+// ¿Dibujó algo sin cuenta? Entonces salir pide guardar (entrar) o descartar.
+let touched = false;
+export const guestTouched = () => touched;
+// Al salir a propósito (ya se eligió descartar o guardar) el navegador no vuelve a preguntar.
+let away = false;
+export const leaving = () => away;
+export const leave = (href: string) => { away = true; location.href = href; };
 
 /** El diagrama del hub que está abierto; el editor guarda ahí. Sin valor (la demo), no se guarda. */
 export let currentId: string | null = new URLSearchParams(location.search).get('d');
@@ -62,7 +74,7 @@ export async function loadInitial(): Promise<{ doc: EumlDocument; origin: Origin
   const hash = new URLSearchParams(location.hash.slice(1)).get('d');
   if (hash) {
     try {
-      return { doc: adopt(await decodeDocument(hash)), origin: 'own', note: 'Abriste una copia de un diagrama compartido; quedó en tus diagramas sueltos.' };
+      return { doc: adopt(await decodeDocument(hash)), origin: 'own', note: 'Abriste una copia de un diagrama compartido; quedó en tus diagramas, sin proyecto.' };
     } catch {
       return { ...fallback(), note: 'El link del diagrama está incompleto o dañado.' };
     }
@@ -78,7 +90,7 @@ export async function loadInitial(): Promise<{ doc: EumlDocument; origin: Origin
   const patternId = params.get('pattern') ?? params.get('patron');
   if (patternId) {
     const doc = await fetchPattern(patternId);
-    if (doc) return { doc: adopt(doc), origin: 'own', note: `Patrón ${patternId.toUpperCase()} abierto como diagrama suelto. Tus cambios se guardan en este navegador.` };
+    if (doc) return { doc: adopt(doc), origin: 'own', note: `Patrón ${patternId.toUpperCase()} abierto como diagrama sin proyecto. Tus cambios se guardan en este navegador.` };
     return { ...fallback(), note: `No se encontró el patrón ${patternId}.` };
   }
 
@@ -104,6 +116,7 @@ async function fetchPattern(id: string): Promise<EumlDocument | null> {
 let blocked = false;
 export function save(doc: EumlDocument) {
   if (isDemo || blocked) return;
+  if (isGuest()) touched = true;
   if (!currentId) {
     adopt(doc);
     if (!currentId) { blocked = true; return; }

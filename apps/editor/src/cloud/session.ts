@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import type { Provider, User } from '@supabase/supabase-js';
 import { useAccount } from '../hub/account';
-import { useWorkspace } from '../hub/workspace';
+import { flushSync, forgetCloud, useWorkspace } from '../hub/workspace';
 import { supabase } from './client';
 
 export type Plan = 'free' | 'pro' | 'team';
@@ -86,19 +86,19 @@ export const useSession = create<SessionState>()((set, get) => ({
       if (was !== now) {
         if (session?.user) rememberSignIn(session.user);
         if (now) void get().reload();
-        else { set({ profile: null, workspaces: [], currentId: null }); void useWorkspace.getState().bind({ kind: 'local' }); }
+        else { set({ profile: null, workspaces: [], currentId: null }); forgetCloud(); void useWorkspace.getState().bind({ kind: 'local' }); }
       }
     });
     // Al volver a la pestaña se trae lo que otros cambiaron.
     addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && get().user) void useWorkspace.getState().pull().catch(() => {}); });
-    // El nombre y el marco que se cambian en Configuración van también al perfil de la nube (con una pausa al teclear).
+    // El nombre, el avatar y el marco que se cambian en Configuración van también al perfil de la nube (con una pausa al teclear).
     let timer: ReturnType<typeof setTimeout> | undefined;
     useAccount.subscribe((a, prev) => {
       const p = get().profile;
-      if (!get().user || !p || (a.name === prev.name && a.framework === prev.framework)) return;
-      if (a.name === p.name && a.framework === p.framework) return;
+      if (!get().user || !p || (a.name === prev.name && a.framework === prev.framework && a.seed === prev.seed)) return;
+      if (a.name === p.name && a.framework === p.framework && a.seed === p.avatarSeed) return;
       clearTimeout(timer);
-      timer = setTimeout(() => void get().saveProfile({ name: a.name, framework: a.framework }).catch(() => {}), 800);
+      timer = setTimeout(() => void get().saveProfile({ name: a.name, framework: a.framework, avatarSeed: a.seed }).catch(() => {}), 800);
     });
   },
 
@@ -159,7 +159,8 @@ export const useSession = create<SessionState>()((set, get) => ({
     set({ recovery: false });
   },
   signOut: async () => {
-    await useWorkspace.getState().pull().catch(() => {});
+    // Lo pendiente se sube antes de salir; luego se cierra la sesión y se borra la copia de la nube (forgetCloud).
+    await flushSync().catch(() => {});
     await supabase!.auth.signOut();
   },
 

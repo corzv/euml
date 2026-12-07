@@ -20,10 +20,17 @@ export const openTeam = () => ask({ dialog: 'team' });
 export const toast = (text: string) => dispatchEvent(new CustomEvent('euml:toast', { detail: text }));
 
 // Lo que se quería hacer antes de iniciar sesión (pagar Pro, crear equipo, aceptar invitación) se retoma al volver.
-type Intent = { kind: 'pro' } | { kind: 'team' } | { kind: 'invite'; token: string };
+type Intent = { kind: 'pro' } | { kind: 'team' } | { kind: 'invite'; token: string } | { kind: 'save' };
 const INTENT = 'euml.intent';
 const remember = (i: Intent) => { try { sessionStorage.setItem(INTENT, JSON.stringify(i)); } catch { /* nada */ } };
+const peek = (): Intent | null => { try { const v = sessionStorage.getItem(INTENT); return v ? JSON.parse(v) : null; } catch { return null; } };
 const recall = (): Intent | null => { try { const v = sessionStorage.getItem(INTENT); sessionStorage.removeItem(INTENT); return v ? JSON.parse(v) : null; } catch { return null; } };
+
+/** Sin cuenta, en el editor: entrar (o crear cuenta) para guardar lo que se dibujó; al volver se sube a la cuenta. */
+export function signInToSave() {
+  remember({ kind: 'save' });
+  openAuth('Entra o crea tu cuenta para guardar tu diagrama y verlo en tus proyectos.');
+}
 
 /** Abre Checkout de Stripe para el plan. Sin sesión, primero pide entrar. */
 export async function startCheckout(plan: 'pro' | 'team', workspaceId?: string, seats?: number) {
@@ -46,16 +53,17 @@ const dropParam = (...names: string[]) => {
 
 // ---------------------------------------------------------------- piezas
 
-function Dialog({ onClose, children, wide, label }: { onClose: () => void; children: ReactNode; wide?: boolean; label: string }) {
+function Dialog({ onClose, children, wide, label, gate }: { onClose: () => void; children: ReactNode; wide?: boolean; label: string; gate?: boolean }) {
   useEffect(() => {
+    if (gate) return;
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, [onClose]);
   return (
-    <div className="cdlg-back" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className={gate ? 'cdlg-back gate' : 'cdlg-back'} onPointerDown={(e) => { if (!gate && e.target === e.currentTarget) onClose(); }}>
       <div className={wide ? 'cdlg wide' : 'cdlg'} role="dialog" aria-modal="true" aria-label={label}>
-        <button type="button" className="x" aria-label="Cerrar" onClick={onClose}>×</button>
+        {!gate && <button type="button" className="x" aria-label="Cerrar" onClick={onClose}>×</button>}
         {children}
       </div>
     </div>
@@ -69,9 +77,36 @@ const GoogleMark = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 12.23c0-.68-.06-1.36-.18-2.02H12v3.83h5.39a4.6 4.6 0 0 1-2 3.02v2.5h3.23c1.9-1.75 2.98-4.32 2.98-7.33ZM12 22c2.7 0 4.96-.9 6.62-2.43l-3.23-2.5c-.9.6-2.04.96-3.39.96-2.6 0-4.81-1.76-5.6-4.12H3.07v2.58A10 10 0 0 0 12 22Zm-5.6-8.09a6 6 0 0 1 0-3.82V7.51H3.07a10 10 0 0 0 0 8.98l3.33-2.58ZM12 5.96c1.47 0 2.79.5 3.83 1.5l2.86-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.93 5.51l3.33 2.58C7.19 7.72 9.4 5.96 12 5.96Z" /></svg>
 );
 
+/** El gestor de proyectos sin sesión: la pantalla de entrar, con la marca y el enlace para probar el editor. */
+export function SignInGate() {
+  useEffect(() => { document.title = 'Entrar | eUML'; }, []);
+  return (
+    <>
+      <AuthDialog gate onClose={() => {}} note="Entra para ver tus proyectos y diagramas. Con cuenta se guardan en la nube y los abres desde cualquier computadora." />
+      <CloudLayer />
+    </>
+  );
+}
+
+/** Sin cuenta, al salir del editor con cambios (o al pulsar Guardar): entrar para guardar, salir sin guardar o seguir. */
+export function GuestSaveDialog({ onClose, onDiscard }: { onClose: () => void; onDiscard?: () => void }) {
+  return (
+    <Dialog onClose={onClose} label="Guardar tu diagrama">
+      <span className="kick">Sin cuenta</span>
+      <h2>Guarda tu diagrama</h2>
+      <p>Lo que dibujaste todavía no está en ninguna cuenta. Entra o crea una gratis y queda guardado en tus diagramas, para abrirlo desde cualquier computadora.</p>
+      <div className="cgrid" style={{ display: 'grid', gap: 8 }}>
+        <button type="button" className="cbtn cfull" onClick={() => { onClose(); signInToSave(); }}>Entrar y guardar</button>
+        {onDiscard && <button type="button" className="cbtn ghost cfull" onClick={onDiscard}>Salir sin guardar</button>}
+        <button type="button" className="clink" onClick={onClose}>Seguir editando</button>
+      </div>
+    </Dialog>
+  );
+}
+
 // ---------------------------------------------------------------- entrar o crear cuenta
 
-function AuthDialog({ onClose, email: initial = '', note }: { onClose: () => void; email?: string; note?: string }) {
+function AuthDialog({ onClose, email: initial = '', note, gate }: { onClose: () => void; email?: string; note?: string; gate?: boolean }) {
   const s = useSession();
   const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in');
   const [email, setEmail] = useState(initial), [password, setPassword] = useState(''), [name, setName] = useState('');
@@ -94,7 +129,7 @@ function AuthDialog({ onClose, email: initial = '', note }: { onClose: () => voi
   });
 
   return (
-    <Dialog onClose={onClose} label="Iniciar sesión">
+    <Dialog onClose={onClose} label="Iniciar sesión" gate={gate}>
       <span className="kick">Tu cuenta de eUML</span>
       <h2>{mode === 'up' ? 'Crea tu cuenta' : mode === 'reset' ? 'Recupera tu contraseña' : 'Entra a eUML'}</h2>
       <p>{note ?? 'Guarda tus diagramas en la nube y ábrelos desde cualquier computadora.'}</p>
@@ -123,7 +158,9 @@ function AuthDialog({ onClose, email: initial = '', note }: { onClose: () => voi
         {mode === 'reset'
           ? <button type="button" className="clink" onClick={() => setMode('in')}>Volver a entrar</button>
           : <button type="button" className="clink" onClick={() => setMode('reset')}>¿Olvidaste tu contraseña?</button>}
-        <small style={{ color: 'var(--ink-3)' }}>Sin cuenta también puedes dibujar.</small>
+        {gate
+          ? <a className="clink" href={location.pathname}>Probar el editor sin cuenta</a>
+          : <small style={{ color: 'var(--ink-3)' }}>Sin cuenta también puedes dibujar.</small>}
       </div>
     </Dialog>
   );
@@ -307,6 +344,9 @@ export function CloudLayer() {
   useEffect(() => {
     const u = s.user, ws = s.current();
     if (!u || !ws) return;
+    // Si entró para guardar desde el editor, se sube solo (sin preguntar); aquí solo se avisa del resultado.
+    try { const saved = sessionStorage.getItem('euml.saved-note'); if (saved) { sessionStorage.removeItem('euml.saved-note'); setNote({ text: saved }); return; } } catch { /* nada */ }
+    if (peek()?.kind === 'save') return;
     const n = useWorkspace.getState().localCount(), key = `euml.offered-upload.${u.id}`;
     try { if (!n || sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { return; }
     setNote({
@@ -325,7 +365,16 @@ export function CloudLayer() {
     if (!s.user || !s.workspaces.length) return;
     const i = recall();
     if (!i) return;
-    if (i.kind === 'pro') void startCheckout('pro').catch((x) => setNote({ text: messageOf(x) }));
+    if (i.kind === 'save') {
+      // Lo dibujado sin cuenta se sube al espacio y se va al gestor, donde ya aparece.
+      setNote({ text: 'Guardando tu diagrama…' });
+      void useWorkspace.getState().uploadLocal()
+        .then((r) => {
+          try { sessionStorage.setItem('euml.saved-note', r.skipped ? `Guardamos ${r.uploaded}; ${r.skipped} no ${r.skipped === 1 ? 'cupo' : 'cupieron'} en el plan Gratis.` : 'Listo: tu diagrama quedó guardado en tu cuenta.'); } catch { /* nada */ }
+          location.href = `${location.pathname}?s=home`;
+        })
+        .catch((x) => setNote({ text: messageOf(x) }));
+    } else if (i.kind === 'pro') void startCheckout('pro').catch((x) => setNote({ text: messageOf(x) }));
     else if (i.kind === 'team') setOpen({ dialog: 'team' });
     else setInvite(i.token);
   }, [s.user?.id, s.workspaces.length]);

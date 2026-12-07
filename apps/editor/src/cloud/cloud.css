@@ -2,7 +2,8 @@
    por eso traen sus propias medidas; usan las variables de @euml/tokens. Los botones van dentro de .cdlg para ganarle a
    ".hub button { color: inherit }" sin depender del orden de las hojas; ojo con nombres que ya usa el hub (.block). */
 .cdlg-back { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--paper) 60%, transparent); backdrop-filter: blur(3px); animation: cdlg-fade .18s ease-out; }
-.cdlg { position: relative; width: min(440px, 100%); max-height: calc(100vh - 32px); overflow: auto; display: grid; gap: 14px; padding: 24px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--sheet); box-shadow: 6px 6px 0 var(--f2); color: var(--ink); font: 400 14px/1.5 var(--sans); animation: cdlg-in .26s cubic-bezier(.22, 1, .36, 1); }
+.cdlg-back.gate { background: var(--paper) radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1.4px) 0 0 / 22px 22px; backdrop-filter: none; z-index: 70; }
+.cdlg { position: relative; width: min(440px, 100%); max-height: calc(100vh - 32px); overflow: auto; display: grid; gap: 14px; padding: 24px; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); box-shadow: 6px 6px 0 var(--f2); color: var(--ink); font: 400 14px/1.5 var(--sans); animation: cdlg-in .26s cubic-bezier(.22, 1, .36, 1); }
 .cdlg.wide { width: min(720px, 100%); }
 .cdlg h2 { margin: 0; font: 700 26px/1.1 var(--cond); letter-spacing: -.01em; }
 .cdlg p { margin: 0; color: var(--ink-2); }
@@ -76,3 +77,4 @@
 .cperson.ghost .dot { width: 32px; height: 32px; border-radius: 50%; border: 1.5px dashed var(--ink-3); }
 .ccode { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px dashed var(--ink-3); border-radius: 5px; font: 400 12px var(--mono); word-break: break-all; }
 .ccode span { flex: 1; }
+.cpeople > .cperson:first-child { border-top: 0; padding-top: 0; }

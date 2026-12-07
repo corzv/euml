@@ -332,7 +332,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
       const view = project?.views.find((v) => v.key === key);
       commit({
         diagrams: get().diagrams.map((m) => (m.id === id ? { ...m, projectId, viewKey: key, updatedAt: Date.now() } : m)),
-        activity: log(get(), { text: project ? `Moviste ${meta?.title} a ${project.name}, ${view?.name}` : `${meta?.title} quedó como diagrama suelto`, diagramId: id, projectId }),
+        activity: log(get(), { text: project ? `Moviste ${meta?.title} a ${project.name}, ${view?.name}` : `${meta?.title} quedó sin proyecto`, diagramId: id, projectId }),
       });
       push(() => remote.updateMeta(id, { projectId, viewKey: key }));
       remoteLog({ text: get().activity[0]!.text, diagramId: id, projectId });
@@ -433,6 +433,26 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
 });
 
 /** Lo que el editor guardaba antes en una sola llave pasa una vez a ser un diagrama suelto. */
+/**
+ * Al cerrar sesión: se borra de este navegador la copia de los espacios de la nube y las copias locales que ya se
+ * subieron a una cuenta. Lo que nunca se subió (borradores sin cuenta) se queda, para ofrecerse al volver a entrar.
+ */
+export function forgetCloud() {
+  try {
+    const drop: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i)!; if (k.startsWith('euml.ws.') || k === 'euml.cloud.workspace') drop.push(k); }
+    const raw = localStorage.getItem('euml.workspace');
+    if (raw) {
+      const idx = JSON.parse(raw) as { diagrams: DiagramMeta[] };
+      const gone = idx.diagrams.filter((m) => m.uploadedAt);
+      for (const m of gone) drop.push(`euml.doc.${m.id}`);
+      idx.diagrams = idx.diagrams.filter((m) => !m.uploadedAt);
+      localStorage.setItem('euml.workspace', JSON.stringify(idx));
+    }
+    for (const k of drop) localStorage.removeItem(k);
+  } catch { /* sin almacenamiento */ }
+}
+
 export function migrateLegacy() {
   try {
     const raw = localStorage.getItem(LEGACY);

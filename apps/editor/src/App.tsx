@@ -8,20 +8,20 @@ import { Ic, type IconName } from './icons';
 import { Library, ZoneGlyph } from './Library';
 import { ContextMenu } from './ContextMenu';
 import { Properties } from './Properties';
-import { currentId, editorHref, example, hubHref, isDemo, loadInitial, save, SITE_URL } from './load';
+import { currentId, editorHref, example, guestTouched, hubHref, isDemo, isGuest, leave, loadInitial, save, SITE_URL } from './load';
 import { BlockedError, flushSync, useWorkspace } from './hub/workspace';
 import { cloudEnabled } from './cloud/client';
-import { CloudLayer, openUpgrade } from './cloud/CloudUI';
-import { isPaid } from './cloud/session';
+import { CloudLayer, GuestSaveDialog, openUpgrade } from './cloud/CloudUI';
+import { isPaid, useSession } from './cloud/session';
 import { useEditor, type Tool } from './store';
-import { applyTheme, nextTheme, readTheme, THEMES, type ThemeChoice } from './theme';
+import { applyTheme, nextTheme, readTheme, themeFrom, THEMES, type ThemeChoice } from './theme';
 
 type Pop = 'menu' | 'conn' | 'zone' | 'motion' | 'help' | 'export' | null;
 
 const SHORTCUTS: [string, string][] = [
   ['Seleccionar', 'V'], ['Mano', 'H'], ['Conector', 'C'], ['Zona', 'F'], ['Biblioteca', 'L'], ['Movimiento', 'M'],
   ['Eliminar', 'Supr'], ['Duplicar', 'Ctrl D'], ['Deshacer', 'Ctrl Z'], ['Rehacer', 'Ctrl Shift Z'],
-  ['Guardar archivo', 'Ctrl S'], ['Ajustar a la pantalla', 'Shift 1'], ['Mover el lienzo', 'Espacio'], ['Acercar y alejar', '+ y -'],
+  ['Guardar archivo', 'Ctrl S'], ['Ajustar a la pantalla', 'Shift 1'], ['Mover el lienzo', 'Espacio o clic derecho'], ['Acercar y alejar', '+ y -'],
 ];
 
 const HINTS: Record<Tool, (c: string, z: string) => string> = {
@@ -47,6 +47,16 @@ export function App() {
   const [ready, setReady] = useState(false);
   const [pop, setPop] = useState<{ kind: Pop; x: number; y: number; up?: boolean }>({ kind: null, x: 0, y: 0 });
   const [confirm, setConfirm] = useState<{ text: string; ok: () => void } | null>(null);
+  // Sin cuenta: el aviso de guardar (al pulsar Guardar o al salir con cambios).
+  const [guestSave, setGuestSave] = useState<{ discard?: () => void } | null>(null);
+  const user = useSession((x) => x.user);
+  const guest = cloudEnabled && !user;
+  /** Salir del editor: sin cuenta y con cambios, primero el aviso de guardar; si se descarta, se borra el borrador. */
+  const exitTo = (href: string) => {
+    if (!isGuest()) { void flushSync().then(() => { location.href = href; }); return; }
+    if (!guestTouched()) { leave(href); return; }
+    setGuestSave({ discard: () => { if (currentId) useWorkspace.getState().purge(currentId); leave(href); } });
+  };
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
   const [theme, setTheme] = useState<ThemeChoice>(readTheme());
@@ -267,8 +277,9 @@ export function App() {
 
       <div className="tr">
         <button className="pbtn ghost" type="button" data-pop onClick={(e) => openPop('export', e.currentTarget)}><Ic k="download" />Exportar</button>
-        <button className="pbtn" type="button" onClick={share}>Compartir</button>
-        <div className="isl"><button className="ib" type="button" aria-label={themeTitle} title={themeTitle} onClick={() => setTheme(nextTheme(theme))}><Ic k={theme === 'hour' ? 'clock' : 'theme'} /></button></div>
+        <button className={guest ? 'pbtn ghost' : 'pbtn'} type="button" onClick={share}>Compartir</button>
+        {guest && <button className="pbtn" type="button" title="Entra o crea una cuenta para guardar este diagrama" onClick={() => setGuestSave({})}><Ic k="upload" />Guardar</button>}
+        <div className="isl"><button className="ib" type="button" aria-label={themeTitle} title={themeTitle} onClick={(e) => { themeFrom(e); setTheme(nextTheme(theme)); }}><Ic k={theme === 'hour' ? 'clock' : 'theme'} /></button></div>
         <div className="isl"><button className="ib" type="button" aria-label="Pantalla completa" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}><Ic k="fullscreen" /></button></div>
         <div className="isl"><button className="ib" type="button" aria-pressed={s.panels.properties} aria-label="Panel de propiedades" onClick={() => togglePanel('properties')}><Ic k="properties" /></button></div>
       </div>
@@ -310,8 +321,8 @@ export function App() {
               {prow('example', <Ic k="undo" />, 'Restaurar ejemplo', () => { closePop(); ask('¿Volver al diagrama de ejemplo? El actual se reemplaza.', () => { ed().load(example(), 'example'); requestAnimationFrame(fit); }); })}
               {prow('clear', <Ic k="trash" />, 'Vaciar lienzo', () => { closePop(); clear(); })}
               <hr />
-              {prow('hub', <Ic k="catalog" />, 'Mis proyectos y diagramas', () => { void flushSync().then(() => { location.href = hubHref(); }); })}
-              {prow('home', <Ic k="home" />, 'Ir al sitio de eUML', () => { location.href = SITE_URL; })}
+              {prow('hub', <Ic k="catalog" />, guest ? 'Entrar a mis proyectos' : 'Mis proyectos y diagramas', () => { closePop(); exitTo(hubHref()); })}
+              {prow('home', <Ic k="home" />, 'Ir al sitio de eUML', () => { closePop(); exitTo(SITE_URL); })}
             </>
           )}
           {pop.kind === 'conn' && ([['eUML', false], ['UML', true]] as const).map(([group, uml]) => [
@@ -368,6 +379,7 @@ export function App() {
       )}
       {s.toast && <div className="toast" role="status">{s.toast}</div>}
       <CloudLayer />
+      {guestSave && <GuestSaveDialog onClose={() => setGuestSave(null)} onDiscard={guestSave.discard} />}
     </div>
   );
 }
