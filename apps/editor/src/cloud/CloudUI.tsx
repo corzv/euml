@@ -157,7 +157,7 @@ function AuthDialog({ onClose, email: initial = '', note, gate, solid }: { onClo
         </>
       )}
       <form className="cfield" style={{ gap: 10 }} onSubmit={submit}>
-        {mode === 'code' && <label className="cfield"><span>Código de confirmación</span><input required inputMode="numeric" autoComplete="one-time-code" maxLength={12} value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" style={{ fontFamily: 'var(--mono)', letterSpacing: '.3em', fontSize: 18 }} /></label>}
+        {mode === 'code' && <label className="cfield"><span>Código de confirmación</span><input required inputMode="numeric" autoComplete="one-time-code" maxLength={12} value={code} onChange={(e) => setCode(e.target.value)} placeholder="12345678" style={{ fontFamily: 'var(--mono)', letterSpacing: '.3em', fontSize: 18 }} /></label>}
         {mode === 'up' && <label className="cfield"><span>Nombre</span><input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Cómo te llamas" /></label>}
         {mode !== 'code' && <label className="cfield"><span>Correo</span><input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" /></label>}
         {mode !== 'reset' && mode !== 'code' && <label className="cfield"><span>Contraseña</span><input type="password" required minLength={mode === 'up' ? 8 : undefined} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === 'up' ? 'Al menos 8 caracteres' : ''} /></label>}
