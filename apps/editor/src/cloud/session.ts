@@ -1,7 +1,7 @@
 // Sesión y espacios de la nube: quién entró, sus espacios (Personal y equipos) con su plan y su rol, y cuál está abierto.
 // Al entrar, el almacén del hub (hub/workspace.ts) se vuelve la caché del espacio abierto; al salir, vuelve a este navegador.
 import { create } from 'zustand';
-import type { Provider, User } from '@supabase/supabase-js';
+import type { Provider, Session, User } from '@supabase/supabase-js';
 import { useAccount } from '../hub/account';
 import { flushSync, forgetCloud, useWorkspace } from '../hub/workspace';
 import { supabase } from './client';
@@ -25,6 +25,8 @@ interface SessionState {
   recovery: boolean;
   /** La cuenta tiene verificación en dos pasos y esta sesión todavía no pasa el segundo paso: no se carga nada. */
   needsMfa: boolean;
+  /** Qué segundo paso tiene la cuenta: app autenticadora, código por correo o los dos. */
+  mfaMethods: { totp: boolean; email: boolean };
   current: () => CloudWorkspace | null;
   init: () => Promise<void>;
   reload: () => Promise<void>;
@@ -39,6 +41,8 @@ interface SessionState {
   updatePassword: (password: string) => Promise<void>;
   /** Segundo paso al entrar: el código de la app autenticadora. */
   verifyMfa: (code: string) => Promise<void>;
+  /** Segundo paso al entrar con el código que llegó por correo. */
+  verifyEmailMfa: (code: string) => Promise<void>;
   signOut: () => Promise<void>;
   createTeam: (name: string) => Promise<string>;
   saveProfile: (p: Partial<Profile>) => Promise<void>;
@@ -46,11 +50,18 @@ interface SessionState {
 
 const CURRENT = 'euml.cloud.workspace';
 
-/** ¿La cuenta pide un segundo paso que esta sesión todavía no dio? */
-async function mfaPending() {
-  const { data } = await supabase!.auth.mfa.getAuthenticatorAssuranceLevel();
-  return !!data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2';
+/** El segundo paso de la cuenta, leído de la sesión sin ir a la red: factores de la app, la marca de correo y el aal del
+ *  token. pending es "le falta el paso" salvo que el correo ya se haya dado en esta sesión (eso lo dice la API). */
+function mfaOf(session: Session) {
+  const totp = !!session.user.factors?.some((f) => f.status === 'verified');
+  const email = session.user.app_metadata?.mfa_email === true;
+  let aal = '';
+  try { aal = JSON.parse(atob(session.access_token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))).aal ?? ''; } catch { /* token raro: se trata como aal1 */ }
+  return { totp, email, pending: (totp || email) && aal !== 'aal2' };
 }
+
+/** La URL de vuelta con una marca (reset=1) para reconocer a qué se volvió. */
+const marked = (key: string) => { const u = new URL(back()); u.searchParams.set(key, '1'); return u.href; };
 const LAST = 'euml.auth.last';
 
 /** Cómo entró la última vez en este navegador (para la etiqueta "Último uso" del diálogo de entrar). */
@@ -80,7 +91,7 @@ export async function api<T>(path: string, body: unknown): Promise<T> {
 }
 
 export const useSession = create<SessionState>()((set, get) => ({
-  ready: false, user: null, profile: null, workspaces: [], currentId: null, recovery: false, needsMfa: false,
+  ready: false, user: null, profile: null, workspaces: [], currentId: null, recovery: false, needsMfa: false, mfaMethods: { totp: false, email: false },
 
   current: () => get().workspaces.find((w) => w.id === get().currentId) ?? null,
 
@@ -88,10 +99,17 @@ export const useSession = create<SessionState>()((set, get) => ({
     if (!supabase) { set({ ready: true }); return; }
     const { data } = await supabase.auth.getSession();
     set({ user: data.session?.user ?? null });
+    // Al volver del enlace para recuperar la contraseña (marca reset=1): Supabase avisa PASSWORD_RECOVERY dentro de
+    // getSession(), antes de que haya quien escuche, así que se reconoce por la URL.
+    const q = new URLSearchParams(location.search);
+    if (q.has('reset')) { q.delete('reset'); history.replaceState(null, '', `${location.pathname}${q.size ? `?${q}` : ''}${location.hash}`); if (data.session) set({ recovery: true }); }
     if (data.session) {
       rememberSignIn(data.session.user);
-      const need = await mfaPending();
-      set({ needsMfa: need });
+      const m = mfaOf(data.session);
+      let need = m.pending;
+      // Con código por correo, solo la API sabe si esta sesión ya lo dio.
+      if (need && m.email) need = !(await api<{ done: boolean }>('/mfa/status', {}).then((r) => r.done).catch(() => false));
+      set({ needsMfa: need, mfaMethods: { totp: m.totp, email: m.email } });
       if (!need) await get().reload().catch(() => { /* sin red: se queda la caché local */ });
     }
     set({ ready: true });
@@ -102,10 +120,15 @@ export const useSession = create<SessionState>()((set, get) => ({
       // Dentro de este aviso no se llama a Supabase (se bloquearía): se hace en la siguiente vuelta.
       if (event === 'MFA_CHALLENGE_VERIFIED' && get().needsMfa) { set({ needsMfa: false }); setTimeout(() => void get().reload(), 0); return; }
       // Solo al cambiar de persona (entrar, salir); el refresco del token no recarga nada.
+      if (session) { const m = mfaOf(session); set({ mfaMethods: { totp: m.totp, email: m.email } }); }
       if (was !== now) {
         if (session?.user) rememberSignIn(session.user);
-        if (now) setTimeout(() => void mfaPending().then((need) => { set({ needsMfa: need }); if (!need) void get().reload(); }), 0);
-        else { set({ profile: null, workspaces: [], currentId: null, needsMfa: false }); forgetCloud(); void useWorkspace.getState().bind({ kind: 'local' }); }
+        if (session && now) {
+          // Se decide aquí mismo, con lo que trae la sesión: si se esperara, el editor alcanzaría a pintarse antes del paso.
+          const need = mfaOf(session).pending;
+          set({ needsMfa: need });
+          if (!need) setTimeout(() => void get().reload(), 0);
+        } else { set({ profile: null, workspaces: [], currentId: null, needsMfa: false }); forgetCloud(); void useWorkspace.getState().bind({ kind: 'local' }); }
       }
     });
     // Al volver a la pestaña se trae lo que otros cambiaron.
@@ -177,7 +200,7 @@ export const useSession = create<SessionState>()((set, get) => ({
     if (error) throw error;
   },
   resetPassword: async (email) => {
-    const { error } = await supabase!.auth.resetPasswordForEmail(email, { redirectTo: back() });
+    const { error } = await supabase!.auth.resetPasswordForEmail(email, { redirectTo: marked('reset') });
     if (error) throw error;
   },
   verifyMfa: async (code) => {
@@ -192,6 +215,11 @@ export const useSession = create<SessionState>()((set, get) => ({
       last = r.error;
     }
     throw last;
+  },
+  verifyEmailMfa: async (code) => {
+    await api('/mfa/email/verify', { code, purpose: 'signin' });
+    set({ needsMfa: false });
+    await get().reload();
   },
   updatePassword: async (password) => {
     const { error } = await supabase!.auth.updateUser({ password });

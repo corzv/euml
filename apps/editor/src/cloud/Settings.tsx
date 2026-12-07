@@ -39,7 +39,25 @@ function TwoStepCard() {
   const [factors, setFactors] = useState<Factor[]>([]);
   const [enroll, setEnroll] = useState<{ id: string; qr: string; secret: string } | null>(null);
   const [code, setCode] = useState('');
+  // Código por correo: la marca vive en app_metadata (la escribe la API). mailCode es null mientras no se está activando.
+  const mailOn = s.user?.app_metadata?.mfa_email === true;
+  const [mailCode, setMailCode] = useState<string | null>(null);
   const load = async () => { const { data } = await supabase!.auth.mfa.listFactors(); setFactors(data?.totp ?? []); };
+  const mailStart = guard(async () => { await api('/mfa/email/send', { purpose: 'enable' }); setMailCode(''); toast(`Te enviamos un código a ${s.user?.email}.`); });
+  const mailFinish = (e: FormEvent) => {
+    e.preventDefault();
+    guard(async () => {
+      await api('/mfa/email/verify', { code: mailCode, purpose: 'enable' });
+      await supabase!.auth.refreshSession();
+      setMailCode(null); toast('Listo: al entrar te enviaremos un código a tu correo.');
+    })();
+  };
+  const mailOff = guard(async () => {
+    if (!window.confirm('Al entrar ya no te enviaremos un código por correo. ¿Quitarlo?')) return;
+    await api('/mfa/email/disable', {});
+    await supabase!.auth.refreshSession();
+    toast('Quitaste los códigos por correo.');
+  });
   useEffect(() => { void load(); }, [s.user?.id]);
 
   const start = guard(async () => {
@@ -71,11 +89,12 @@ function TwoStepCard() {
     toast(last ? 'Quitaste la verificación en dos pasos.' : 'Quitaste esa app.');
   });
   const copySecret = () => { if (enroll) void navigator.clipboard.writeText(enroll.secret).then(() => toast('Clave copiada.')); };
-  const badge = (on: boolean) => <span className={on ? 'sbadge on' : 'sbadge'} aria-hidden="true">{on ? '2' : '1'}</span>;
+  // Activo: palomita en tinta; apagado: el círculo punteado vacío.
+  const badge = (on: boolean) => <span className={on ? 'sbadge on' : 'sbadge'} aria-hidden="true">{on ? '✓' : ''}</span>;
 
   return (
-    <Card icon="lock" title="Verificación en dos pasos" text="Al entrar te pedimos también un código de tu app autenticadora."
-      note="Registra una segunda app como respaldo por si pierdes tu teléfono. Si te quedas sin ninguna, escribe a support@euml.dev.">
+    <Card icon="lock" title="Verificación en dos pasos" text="Al entrar te pedimos también un código: de tu app autenticadora o por correo."
+      note="Con los dos activos eliges cuál usar al entrar. Si te quedas sin acceso a ninguno, escribe a support@euml.dev.">
       {factors.map((f) => (
         <Row key={f.id} lead={badge(true)} title={f.friendly_name || 'App autenticadora'} text={`Activa desde el ${day(f.created_at)}.`}>
           <button type="button" className="hbtn ghost sm" onClick={remove(f)}>Quitar</button>
@@ -101,6 +120,21 @@ function TwoStepCard() {
                 <button type="button" className="hbtn ghost" onClick={cancel}>Cancelar</button>
               </span></li>
           </ol>
+        </form>
+      )}
+      <Row lead={badge(mailOn)} title="Código por correo"
+        text={mailOn ? `Activo. Al entrar te enviamos un código a ${s.user?.email}.` : `Te enviamos un código a ${s.user?.email ?? 'tu correo'} cada vez que entras. Apagado.`}>
+        {mailOn ? <button type="button" className="hbtn ghost sm" onClick={mailOff}>Quitar</button>
+          : mailCode === null && <button type="button" className={factors.length ? 'hbtn ghost sm' : 'hbtn sm'} onClick={mailStart}>Activar</button>}
+      </Row>
+      {mailCode !== null && !mailOn && (
+        <form className="sform" onSubmit={mailFinish}>
+          <Grid>
+            <Field label="Código del correo" help={<>Lo enviamos a {s.user?.email}. <button type="button" className="slink" onClick={mailStart}>Enviar otro</button></>}>
+              <input className="hinput smono-in" autoFocus required inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={mailCode} onChange={(e) => setMailCode(e.target.value)} placeholder="123456" />
+            </Field>
+            <div className="sfield end"><span className="row"><button type="submit" className="hbtn" disabled={mailCode.replace(/\D/g, '').length < 6}>Activar</button><button type="button" className="hbtn ghost" onClick={() => setMailCode(null)}>Cancelar</button></span></div>
+          </Grid>
         </form>
       )}
     </Card>

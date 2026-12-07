@@ -1,6 +1,6 @@
 // Correos de la plataforma que envía la API con Resend (server/email.ts): invitación a un equipo, plan activado y
 // pago fallido. Cada función arma { subject, html, text } con datos reales; el texto del usuario se escapa.
-import { b, btn, callout, checks, esc, fallback, h1, kicker, layout, p, person, plain, rows, small, tally, timeline } from './kit.js';
+import { b, btn, callout, checks, code, esc, fallback, h1, kicker, layout, p, person, plain, rows, small, tally, timeline } from './kit.js';
 
 export interface Email { subject: string; html: string; text: string }
 const done = (subject: string, html: string): Email => ({ subject, html, text: plain(html) });
@@ -15,6 +15,33 @@ const ROLE_TEXT: Record<string, string> = {
   commenter: 'open the team’s diagrams and leave comments',
   viewer: 'open the team’s diagrams',
 };
+
+/** Código del segundo paso por correo: al entrar o al activarlo. */
+export function emailCodeEmail(o: { to: string; code: string; purpose: 'signin' | 'enable'; minutes: number }): Email {
+  const enable = o.purpose === 'enable', to = esc(o.to);
+  return done(`${o.code} is your eUML ${enable ? 'confirmation' : 'sign-in'} code`, layout({
+    preheader: enable ? 'Confirm two-step verification by email.' : 'Enter it in eUML to finish signing in.', stamp: 'Security', hero: ['mfa-email', 'Sign in finishes with a code sent by email'],
+    body: kicker(enable ? 'Two-step verification' : 'Sign-in code') + h1(enable ? 'Confirm your email' : 'Finish signing in') +
+      p(enable ? `Enter this code in eUML to turn on two-step verification by email for ${b(to)}.` : `Your password was correct. Enter this code in eUML to finish signing in as ${b(to)}.`) +
+      code(o.code, `It expires in ${o.minutes} minutes and works once.`),
+    note: enable ? "Didn't ask for this? Ignore this email and nothing changes." : "Didn't try to sign in? Someone knows your password: change it now and write to support@euml.dev.",
+    to, reason: enable ? 'you are turning on two-step verification' : 'two-step verification is on for your eUML account',
+  }));
+}
+
+/** Aviso al activar o quitar el segundo paso por correo (los de la app los envía Supabase). */
+export function emailMfaChangedEmail(o: { to: string; on: boolean; appUrl: string }): Email {
+  const to = esc(o.to);
+  return done(o.on ? 'Two-step verification by email is on' : 'Two-step verification by email was turned off', layout({
+    preheader: o.on ? 'Signing in now asks for a code sent to your email.' : 'Signing in no longer asks for a code by email.', stamp: 'Security',
+    hero: [o.on ? 'mfa-on' : 'mfa-off', o.on ? 'Your account now has a second step' : 'A second step was removed'],
+    body: kicker('Security notice') + h1(o.on ? 'Codes by email are on' : 'Codes by email are off') +
+      p(o.on ? `From now on, signing in to ${b(to)} asks for a code we send to this address.` : `Signing in to ${b(to)} no longer asks for a code by email.`) +
+      rows([['Method', 'Code by email'], ['Account', to]]) +
+      callout("Wasn't you?", `Change your password right away from <a href="${o.appUrl}" style="color:#262624">app.euml.dev</a> and write to <a href="mailto:support@euml.dev" style="color:#262624">support@euml.dev</a>.`),
+    to, reason: 'it is a security notice for your eUML account',
+  }));
+}
 
 export function invitationEmail(o: { to: string; inviter: string; workspace: string; role: string; members: number; expires: Date; link: string }): Email {
   const ws = esc(o.workspace), who = esc(o.inviter), role = ROLES[o.role] ?? 'Editor';

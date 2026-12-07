@@ -2,7 +2,7 @@
 // entrar o crear cuenta, nueva contraseña, planes, crear equipo, aceptar una invitación y el aviso flotante.
 // <CloudLayer /> los monta una vez y escucha lo que piden el almacén (eventos euml:cloud) y la URL
 // (?invite=, ?upgrade=, ?billing=).
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { cloudEnabled, supabase } from './client';
 import { messageOf } from './errors';
 import { api, lastSignIn, PLAN_NAMES, ROLE_NAMES, useSession, type Role } from './session';
@@ -51,6 +51,11 @@ export async function openPortal(workspaceId: string) {
   const { url } = await api<{ url: string }>('/billing/portal', { workspaceId });
   location.href = url;
 }
+
+/** La URL con que se abrió la página, leída una vez al cargar: los diálogos que pide se abren desde el primer pintado
+ *  (si se abrieran en un efecto, el editor alcanzaría a verse un instante antes). */
+const BOOT = new URLSearchParams(location.search);
+const bootUpgrade = () => { const u = BOOT.get('upgrade'); return u === 'pro' || u === 'team' ? u : null; };
 
 const dropParam = (...names: string[]) => {
   const u = new URL(location.href);
@@ -205,25 +210,48 @@ function NewPasswordDialog() {
  *  sin el segundo paso la base no entrega nada. */
 function MfaGate() {
   const s = useSession();
-  const [code, setCode] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const { totp, email } = s.mfaMethods;
+  const [via, setVia] = useState<'app' | 'email'>(totp ? 'app' : 'email');
+  const [code, setCode] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [ok, setOk] = useState('');
+  const sent = useRef(false);
+  // Por correo, el código se pide solo al llegar (una vez; "Reenviar" pide otro).
+  const send = async () => {
+    setErr(''); setOk('');
+    try {
+      const r = await api<{ sent: boolean; email?: string; done?: boolean }>('/mfa/email/send', { purpose: 'signin' });
+      if (r.done) { useSession.setState({ needsMfa: false }); await s.reload(); return; }
+      setOk(`Te enviamos un código a ${r.email ?? s.user?.email ?? 'tu correo'}.`);
+    } catch (x) { setErr(messageOf(x)); }
+  };
+  useEffect(() => { if (via === 'email' && !sent.current) { sent.current = true; void send(); } }, [via]);
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setErr('');
-    try { await s.verifyMfa(code); } catch (x) { setErr(messageOf(x)); setCode(''); } finally { setBusy(false); }
+    try { await (via === 'app' ? s.verifyMfa(code) : s.verifyEmailMfa(code)); } catch (x) { setErr(messageOf(x)); setCode(''); } finally { setBusy(false); }
   };
+  const swap = () => { setVia(via === 'app' ? 'email' : 'app'); setCode(''); setErr(''); setOk(''); };
   return (
     <Dialog onClose={() => {}} label="Verificación en dos pasos" gate>
       <span className="kick">Verificación en dos pasos</span>
-      <h2>Escribe el código de tu app</h2>
-      <p>Abre tu app autenticadora y escribe el código de 6 dígitos que muestra para eUML{s.user?.email ? ` (${s.user.email})` : ''}.</p>
+      <h2>{via === 'app' ? 'Escribe el código de tu app' : 'Revisa tu correo'}</h2>
+      <p>{via === 'app'
+        ? `Abre tu app autenticadora y escribe el código de 6 dígitos que muestra para eUML${s.user?.email ? ` (${s.user.email})` : ''}.`
+        : 'Escribe el código de 6 dígitos que te enviamos para terminar de entrar. Vence en 10 minutos.'}</p>
+      {ok && <div className="cmsg ok" role="status">{ok}</div>}
       <form className="cfield" style={{ gap: 10 }} onSubmit={submit}>
         <label className="cfield"><span>Código</span>
           <input autoFocus required inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" style={{ fontFamily: 'var(--mono)', letterSpacing: '.3em', fontSize: 18 }} /></label>
         {err && <div className="cmsg err" role="alert">{err}</div>}
         <button type="submit" className="cbtn cfull" disabled={busy || code.replace(/\D/g, '').length < 6}>{busy ? 'Verificando…' : 'Verificar y entrar'}</button>
       </form>
+      {(via === 'email' || (totp && email)) && (
+        <div className="crow" style={{ justifyContent: 'space-between' }}>
+          {via === 'email' ? <button type="button" className="clink" onClick={() => void send()}>Reenviar el código</button> : <span />}
+          {totp && email && <button type="button" className="clink" onClick={swap}>{via === 'app' ? 'Usar un código por correo' : 'Usar mi app autenticadora'}</button>}
+        </div>
+      )}
       <div className="crow" style={{ justifyContent: 'space-between' }}>
         <button type="button" className="clink" onClick={() => void s.signOut()}>Entrar con otra cuenta</button>
-        <a className="clink" href="mailto:support@euml.dev?subject=Perd%C3%AD%20mi%20app%20autenticadora">¿Perdiste tu teléfono?</a>
+        <a className="clink" href="mailto:support@euml.dev?subject=No%20puedo%20dar%20el%20segundo%20paso">¿No te llega o perdiste tu teléfono?</a>
       </div>
     </Dialog>
   );
@@ -341,12 +369,23 @@ function InviteDialog({ token, onClose }: { token: string; onClose: () => void }
 
 export function CloudLayer() {
   const s = useSession();
-  const [open, setOpen] = useState<Open | null>(null);
+  // Lo que se abre de entrada: los planes desde la landing (?upgrade=) o lo que se pidió antes de entrar.
+  const [open, setOpen] = useState<Open | null>(() => {
+    if (!cloudEnabled) return null;
+    const up = bootUpgrade(), intent = s.user && !s.needsMfa ? peek() : null;
+    if (up === 'team' || intent?.kind === 'team') return { dialog: 'team' };
+    if (up === 'pro' && !(s.user && intent?.kind === 'pro')) return { dialog: 'upgrade' };
+    return null;
+  });
   const [note, setNote] = useState<{ text: string; action?: [string, () => void] } | null>(null);
-  const [invite, setInvite] = useState<string | null>(() => new URLSearchParams(location.search).get('invite'));
+  const [invite, setInvite] = useState<string | null>(() => {
+    const i = s.user && !s.needsMfa ? peek() : null;
+    return new URLSearchParams(location.search).get('invite') ?? (i?.kind === 'invite' ? i.token : null);
+  });
   // Desde la página de precios (?upgrade=) o de vuelta para pagar: los diálogos tapan el editor por completo.
   const [solid, setSolid] = useState(() => new URLSearchParams(location.search).has('upgrade') || ['pro', 'team'].includes(peek()?.kind ?? ''));
-  const [paying, setPaying] = useState(false);
+  // De vuelta de entrar para pagar Pro: la pantalla de "Abriendo el pago" va desde el primer pintado.
+  const [paying, setPaying] = useState(() => !!s.user && !s.needsMfa && peek()?.kind === 'pro');
 
   useEffect(() => {
     const onOpen = (e: Event) => setOpen((e as CustomEvent<Open>).detail);
@@ -383,7 +422,8 @@ export function CloudLayer() {
         void tick();
       }
     }
-    if (upgrade === 'pro' || upgrade === 'team') { dropParam('upgrade'); setOpen(upgrade === 'team' ? { dialog: 'team' } : { dialog: 'upgrade' }); }
+    // El diálogo ya se abrió desde el primer pintado (estado inicial); aquí solo se limpia la URL.
+    if (upgrade === 'pro' || upgrade === 'team') dropParam('upgrade');
   }, [s.ready]);
 
   // Al entrar con diagramas guardados sin cuenta en este navegador, se ofrece subirlos (una vez por sesión del navegador).
