@@ -1,13 +1,23 @@
 {
   "name": "@euml/react",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Componentes de React para eUML: <Diagram>, leyendas y movimiento.",
+  "license": "MIT",
+  "homepage": "https://euml.dev",
+  "keywords": [
+    "euml",
+    "uml",
+    "diagram",
+    "ai",
+    "architecture"
+  ],
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
   },
   "scripts": {
+    "build": "tsdown",
     "check": "tsc -p .",
     "test": "vitest run"
   },
@@ -23,5 +33,19 @@
     "@types/react-dom": "^19.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
   }
 }
