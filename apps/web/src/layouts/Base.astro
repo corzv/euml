@@ -27,7 +27,7 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -51,8 +51,9 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
     <style is:inline set:html={DIAGRAM_CSS}></style>
     <script is:inline>
       try {
+        // Claro por defecto; si la persona ya eligió uno, ese.
         const t = localStorage.getItem('euml.theme');
-        if (t) document.documentElement.dataset.theme = t;
+        document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
       } catch {}
     </script>
   </head>
@@ -82,13 +83,13 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
       glass();
     </script>
     <script>
-      // Tema: sigue al sistema hasta que la persona elige uno; la elección se recuerda en este navegador.
+      // Tema: claro por defecto hasta que la persona elige otro; la elección se recuerda en este navegador.
       // El cambio es un hexágono que se abre desde el botón (../lib/themeWipe.ts).
       import { themeWipe } from '../lib/themeWipe';
       document.querySelector('[data-theme-toggle]')?.addEventListener('click', (e) => {
         const btn = (e.currentTarget as HTMLElement).getBoundingClientRect();
         const root = document.documentElement;
-        const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        const dark = root.dataset.theme === 'dark';
         const next = dark ? 'light' : 'dark';
         try {
           localStorage.setItem('euml.theme', next);
