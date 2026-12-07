@@ -1,0 +1,131 @@
+---
+// Términos del servicio. Los precios y límites de cada plan viven en /pricing; aquí solo las reglas del cobro.
+import Legal from '../components/Legal.astro';
+
+const toc = [
+  { id: 'aceptacion', title: 'Aceptación' },
+  { id: 'servicio', title: 'El servicio' },
+  { id: 'cuentas', title: 'Tu cuenta' },
+  { id: 'planes', title: 'Planes y pagos' },
+  { id: 'contenido', title: 'Tu contenido' },
+  { id: 'uso', title: 'Uso aceptable' },
+  { id: 'api', title: 'API, MCP y llaves' },
+  { id: 'propiedad', title: 'Propiedad intelectual y licencias' },
+  { id: 'garantias', title: 'Disponibilidad y garantías' },
+  { id: 'responsabilidad', title: 'Límite de responsabilidad' },
+  { id: 'terminacion', title: 'Suspensión y cancelación' },
+  { id: 'ley', title: 'Ley aplicable' },
+  { id: 'cambios', title: 'Cambios a estos términos' },
+];
+const points = [
+  { title: 'Tus diagramas son tuyos', text: 'Solo los guardamos y mostramos para darte el servicio.' },
+  { title: 'Pagas mes a mes', text: 'Sin plazos forzosos: cancelas cuando quieras desde Ajustes.' },
+  { title: 'Te avisamos antes', text: 'Al menos 30 días antes de cualquier cambio de precio.' },
+  { title: 'Siempre puedes llevártelos', text: 'Descarga tus diagramas como archivo .euml en cualquier momento.' },
+];
+---
+
+<Legal
+  title="Términos del servicio"
+  path="/terms"
+  description="Las reglas para usar eUML: cuentas, planes y pagos, tu contenido, uso aceptable, API y licencias."
+  updated="6 de diciembre de 2026"
+  updatedIso="2026-12-06"
+  intro="Estos términos son el acuerdo entre tú y eUML para usar el sitio, el editor y la API. Los escribimos para que se entiendan; si algo no queda claro, pregúntanos."
+  points={points}
+  related={{ href: '/privacy', title: 'Aviso de privacidad' }}
+  toc={toc}
+>
+  <section id="aceptacion">
+    <h2>Aceptación</h2>
+    <p>Al crear una cuenta o usar <a href="https://euml.dev">euml.dev</a>, el editor <a href="https://app.euml.dev">app.euml.dev</a> o la API (juntos, “el servicio”), aceptas estos términos y el <a href="/privacy">aviso de privacidad</a>. Si usas el servicio en nombre de una empresa, aceptas en su nombre y confirmas que puedes hacerlo.</p>
+  </section>
+
+  <section id="servicio">
+    <h2>El servicio</h2>
+    <p>eUML es una notación visual que extiende UML, con un editor en el navegador para dibujar diagramas. El editor se puede usar sin cuenta; con una cuenta puedes guardar diagramas en la nube y, según tu plan, exportarlos, compartirlos y trabajar en equipo.</p>
+    <p>La notación está en borrador y el servicio sigue creciendo: podemos agregar, cambiar o retirar funciones. Si retiramos algo incluido en un plan de pago, te avisaremos con anticipación.</p>
+  </section>
+
+  <section id="cuentas">
+    <h2>Tu cuenta</h2>
+    <ul>
+      <li>Debes tener al menos 13 años y, si eres menor de edad en tu país, el permiso de tu madre, padre o tutor.</li>
+      <li>Danos un correo válido: lo usamos para avisos importantes sobre tu cuenta y tus pagos.</li>
+      <li>Eres responsable de lo que pase con tu cuenta. Cuida tu contraseña y avísanos en <a href="mailto:support@euml.dev">support@euml.dev</a> si crees que alguien más entró.</li>
+    </ul>
+  </section>
+
+  <section id="planes">
+    <h2>Planes y pagos</h2>
+    <p>Los planes, sus precios y lo que incluye cada uno están en la <a href="/pricing">página de precios</a>. Los precios son en dólares estadounidenses y no incluyen los impuestos que correspondan.</p>
+    <dl class="lg-rows">
+      <div><dt>Cobro mensual por adelantado</dt><dd>Los planes de pago se cobran al inicio de cada mes y se renuevan solos hasta que los canceles. El pago lo procesa Stripe.</dd></div>
+      <div><dt>Team se cobra por persona</dt><dd>Al agregar o quitar asientos, la diferencia proporcional del mes se ajusta en la siguiente factura.</dd></div>
+      <div><dt>Cancelas cuando quieras</dt><dd>Desde Ajustes del editor. El plan sigue activo hasta el final del periodo pagado; después tu espacio pasa al plan gratuito, con sus límites.</dd></div>
+      <div><dt>Reembolsos</dt><dd>No reembolsamos meses parciales, salvo cuando la ley lo exija o haya un cobro por error. Si crees que te cobramos mal, escríbenos a <a href="mailto:billing@euml.dev">billing@euml.dev</a>.</dd></div>
+      <div><dt>Cambios de precio</dt><dd>Te avisaremos por correo al menos 30 días antes. El nuevo precio aplica desde la siguiente renovación, y puedes cancelar antes si no estás de acuerdo.</dd></div>
+      <div><dt>Pagos fallidos</dt><dd>Si un pago no pasa, Stripe lo reintentará. Si no se resuelve, el espacio pasa al plan gratuito.</dd></div>
+    </dl>
+  </section>
+
+  <section id="contenido">
+    <h2>Tu contenido</h2>
+    <p><strong>Tus diagramas son tuyos.</strong> No reclamamos ningún derecho sobre ellos. Nos das solo el permiso necesario para guardarlos, mostrarlos, procesarlos y respaldarlos con el fin de darte el servicio, y para mostrarlos a las personas con quienes decidas compartirlos.</p>
+    <p>No usamos tu contenido para entrenar modelos de inteligencia artificial ni lo mostramos a nadie más sin tu permiso.</p>
+    <p>En un espacio de equipo, los diagramas pertenecen al espacio, y sus propietarios y administradores deciden quién tiene acceso. Eres responsable de tener derecho a lo que subes y compartes.</p>
+    <p>Puedes descargar tus diagramas como archivo <code>.euml</code> en cualquier momento.</p>
+  </section>
+
+  <section id="uso">
+    <h2>Uso aceptable</h2>
+    <p>No uses el servicio para:</p>
+    <ul>
+      <li>Publicar o compartir contenido ilegal, que infrinja derechos de otros, o que acose, engañe o ponga en riesgo a alguien.</li>
+      <li>Distribuir malware o intentar entrar a cuentas, datos o sistemas sin permiso.</li>
+      <li>Sobrecargar el servicio, saltarte los límites de tu plan o revender el acceso sin un acuerdo con nosotros.</li>
+      <li>Hacer scraping masivo o copiar el servicio para construir uno competidor.</li>
+    </ul>
+    <p>Para reportar contenido o un problema de seguridad, escríbenos a <a href="mailto:support@euml.dev">support@euml.dev</a>.</p>
+  </section>
+
+  <section id="api">
+    <h2>API, MCP y llaves</h2>
+    <p>Las llaves de API dan acceso a tus diagramas a otras aplicaciones, como un asistente de IA a través del MCP. Trátalas como contraseñas: no las publiques y revoca las que ya no uses. Eres responsable de lo que se haga con tus llaves. La API puede tener límites de uso según el plan.</p>
+  </section>
+
+  <section id="propiedad">
+    <h2>Propiedad intelectual y licencias</h2>
+    <p>El servicio, su código, su diseño y la marca eUML son nuestros. Las librerías <code>@euml/react</code>, <code>@euml/svg</code> y <code>@euml/icons</code> se publican con licencia MIT y puedes usarlas conforme a ella; esa licencia no incluye el nombre ni el logo de eUML.</p>
+    <p>La notación es una extensión de UML, que es una marca de Object Management Group. eUML no está afiliado a Object Management Group.</p>
+    <p>Si nos mandas sugerencias o ideas, podemos usarlas libremente y sin obligación contigo.</p>
+  </section>
+
+  <section id="garantias">
+    <h2>Disponibilidad y garantías</h2>
+    <p>Hacemos lo posible por que el servicio esté disponible y tus datos seguros, pero se ofrece “tal cual” y “según disponibilidad”. No garantizamos que funcione sin interrupciones ni errores, ni que cumpla un propósito particular. Te recomendamos descargar copias de los diagramas que te importan.</p>
+  </section>
+
+  <section id="responsabilidad">
+    <h2>Límite de responsabilidad</h2>
+    <p>En la medida que permita la ley, no somos responsables de daños indirectos, como pérdida de ganancias, de datos o de oportunidades de negocio. Nuestra responsabilidad total por cualquier reclamación relacionada con el servicio no superará lo que nos hayas pagado en los 12 meses anteriores al hecho que la origina.</p>
+    <p>Nada de esto limita los derechos que te reconocen las leyes de protección al consumidor.</p>
+  </section>
+
+  <section id="terminacion">
+    <h2>Suspensión y cancelación</h2>
+    <p>Puedes dejar de usar el servicio cuando quieras y pedirnos borrar tu cuenta escribiendo a <a href="mailto:legal@euml.dev">legal@euml.dev</a>.</p>
+    <p>Podemos suspender o cerrar una cuenta que viole estos términos o ponga en riesgo el servicio o a otras personas. Salvo en casos graves o cuando la ley lo impida, te avisaremos antes y te daremos tiempo para descargar tus diagramas.</p>
+  </section>
+
+  <section id="ley">
+    <h2>Ley aplicable</h2>
+    <p>Estos términos se rigen por las leyes de los Estados Unidos Mexicanos. Cualquier controversia se resolverá ante los tribunales competentes de México, sin perjuicio de los derechos que te correspondan como consumidor, incluido acudir a la Procuraduría Federal del Consumidor.</p>
+  </section>
+
+  <section id="cambios">
+    <h2>Cambios a estos términos</h2>
+    <p>Si cambiamos estos términos, actualizaremos la fecha de arriba. Si el cambio es importante, te avisaremos por correo al menos 15 días antes de que entre en vigor. Si sigues usando el servicio después, aceptas la nueva versión.</p>
+    <p>¿Dudas? Escríbenos a <a href="mailto:legal@euml.dev">legal@euml.dev</a>.</p>
+  </section>
+</Legal>

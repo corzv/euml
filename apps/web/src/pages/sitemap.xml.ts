@@ -7,7 +7,7 @@ import { CONNECTORS, SYMBOLS } from '@euml/core';
 import { connectorHref, symbolHref } from '../lib/spec';
 import { TOOLS, toolHref } from '../lib/tools';
 
-const STATIC = ['/', '/specification', '/specification/symbols', '/specification/connectors', '/patterns', '/tools', '/pricing'];
+const STATIC = ['/', '/specification', '/specification/symbols', '/specification/connectors', '/patterns', '/tools', '/pricing', '/privacy', '/terms'];
 
 export const GET: APIRoute = ({ site }) => {
   const base = (site?.href ?? 'https://euml.dev/').replace(/\/$/, '');
