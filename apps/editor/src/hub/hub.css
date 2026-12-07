@@ -475,6 +475,7 @@ table.reg { width: 100%; border-collapse: collapse; font-size: 13px; }
 .sact { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .sbadge { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border: 1.5px dashed var(--ink-3); border-radius: 50%; font: 700 13px var(--mono); color: var(--ink-3); }
 .sbadge.on { border-style: solid; border-color: var(--ink); background: var(--ink); color: var(--sheet); }
+.sbadge .uic, .sbadge svg { width: 15px; height: 15px; }
 .sbrand { position: relative; display: grid; place-items: center; width: 38px; height: 38px; flex: none; border: 1px solid var(--line); border-radius: 9px; background: var(--sheet); color: var(--ink); box-shadow: 0 1px 0 var(--f2); }
 .sbrand > svg { width: 20px; height: 20px; }
 .sbrand i { position: absolute; right: -5px; bottom: -5px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--sheet); }

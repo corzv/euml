@@ -8,7 +8,8 @@ import { Card, Field, Grid, Row } from '../hub/settingsUi';
 import { GitHubMark, GoogleColor, MailMark } from './brands';
 import { FREE_LIMIT, useWorkspace } from '../hub/workspace';
 import { supabase } from './client';
-import { openAuth, openPortal, openTeam, openUpgrade, startCheckout, toast } from './CloudUI';
+import { askConfirm, openAuth, openPortal, openTeam, openUpgrade, startCheckout, toast } from './CloudUI';
+import { Ic } from '../icons';
 import { messageOf } from './errors';
 import { api, PLAN_NAMES, ROLE_NAMES, useSession, type CloudWorkspace, type Role } from './session';
 
@@ -42,6 +43,10 @@ function TwoStepCard() {
   // Código por correo: la marca vive en app_metadata (la escribe la API). mailCode es null mientras no se está activando.
   const mailOn = s.user?.app_metadata?.mfa_email === true;
   const [mailCode, setMailCode] = useState<string | null>(null);
+  // Quitar un segundo paso pide un código que llega al correo: qué se va a quitar y el código escrito.
+  const [removing, setRemoving] = useState<{ kind: 'totp'; factor: Factor } | { kind: 'email' } | null>(null);
+  const [removeCode, setRemoveCode] = useState('');
+  const askCode = async () => { await api('/mfa/email/send', { purpose: 'confirm' }); toast(`Te enviamos un código a ${s.user?.email}.`); };
   const load = async () => { const { data } = await supabase!.auth.mfa.listFactors(); setFactors(data?.totp ?? []); };
   const mailStart = guard(async () => { await api('/mfa/email/send', { purpose: 'enable' }); setMailCode(''); toast(`Te enviamos un código a ${s.user?.email}.`); });
   const mailFinish = (e: FormEvent) => {
@@ -53,11 +58,21 @@ function TwoStepCard() {
     })();
   };
   const mailOff = guard(async () => {
-    if (!window.confirm('Al entrar ya no te enviaremos un código por correo. ¿Quitarlo?')) return;
-    await api('/mfa/email/disable', {});
-    await supabase!.auth.refreshSession();
-    toast('Quitaste los códigos por correo.');
+    if (!await askConfirm({ title: '¿Quitar el código por correo?', text: 'Al entrar ya no te enviaremos un código. Para confirmarlo te mandamos uno ahora a tu correo.', confirm: 'Enviar código' })) return;
+    await askCode(); setRemoving({ kind: 'email' }); setRemoveCode('');
   });
+  const finishRemove = (e: FormEvent) => {
+    e.preventDefault();
+    guard(async () => {
+      if (!removing) return;
+      if (removing.kind === 'totp') await api('/mfa/totp/remove', { factorId: removing.factor.id, code: removeCode });
+      else await api('/mfa/email/disable', { code: removeCode });
+      await supabase!.auth.refreshSession(); await load();
+      const lastTotp = removing.kind === 'totp' && factors.length === 1;
+      toast(removing.kind === 'email' ? 'Quitaste el código por correo.' : lastTotp ? 'Quitaste tu app autenticadora.' : 'Quitaste esa app.');
+      setRemoving(null); setRemoveCode('');
+    })();
+  };
   useEffect(() => { void load(); }, [s.user?.id]);
 
   const start = guard(async () => {
@@ -82,15 +97,15 @@ function TwoStepCard() {
   const cancel = guard(async () => { if (enroll) await supabase!.auth.mfa.unenroll({ factorId: enroll.id }); setEnroll(null); });
   const remove = (f: Factor) => guard(async () => {
     const last = factors.length === 1;
-    if (!window.confirm(last ? 'Si la quitas, entrar ya no pedirá el código de tu app. ¿Quitarla?' : `¿Quitar ${f.friendly_name ?? 'esta app'}?`)) return;
-    const r = await supabase!.auth.mfa.unenroll({ factorId: f.id });
-    if (r.error) throw r.error;
-    await supabase!.auth.refreshSession(); await load();
-    toast(last ? 'Quitaste la verificación en dos pasos.' : 'Quitaste esa app.');
+    if (!await askConfirm({
+      title: last ? '¿Quitar tu app autenticadora?' : `¿Quitar ${f.friendly_name ?? 'esta app'}?`,
+      text: `${last ? 'Entrar ya no pedirá el código de tu app. ' : ''}Para confirmarlo te mandamos un código a tu correo.`, confirm: 'Enviar código',
+    })) return;
+    await askCode(); setRemoving({ kind: 'totp', factor: f }); setRemoveCode('');
   });
   const copySecret = () => { if (enroll) void navigator.clipboard.writeText(enroll.secret).then(() => toast('Clave copiada.')); };
   // Activo: palomita en tinta; apagado: el círculo punteado vacío.
-  const badge = (on: boolean) => <span className={on ? 'sbadge on' : 'sbadge'} aria-hidden="true">{on ? '✓' : ''}</span>;
+  const badge = (on: boolean) => <span className={on ? 'sbadge on' : 'sbadge'} aria-hidden="true">{on && <Ic k="check" />}</span>;
 
   return (
     <Card icon="lock" title="Verificación en dos pasos" text="Al entrar te pedimos también un código: de tu app autenticadora o por correo."
@@ -127,6 +142,17 @@ function TwoStepCard() {
         {mailOn ? <button type="button" className="hbtn ghost sm" onClick={mailOff}>Quitar</button>
           : mailCode === null && <button type="button" className={factors.length ? 'hbtn ghost sm' : 'hbtn sm'} onClick={mailStart}>Activar</button>}
       </Row>
+      {removing && (
+        <form className="sform" onSubmit={finishRemove}>
+          <Grid>
+            <Field label={removing.kind === 'email' ? 'Código para quitar el código por correo' : `Código para quitar ${removing.factor.friendly_name || 'la app'}`}
+              help={<>Lo enviamos a {s.user?.email}. <button type="button" className="slink" onClick={guard(askCode)}>Enviar otro</button></>}>
+              <input className="hinput smono-in" autoFocus required inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={removeCode} onChange={(e) => setRemoveCode(e.target.value)} placeholder="123456" />
+            </Field>
+            <div className="sfield end"><span className="row"><button type="submit" className="hbtn" disabled={removeCode.replace(/\D/g, '').length < 6}>Quitar</button><button type="button" className="hbtn ghost" onClick={() => setRemoving(null)}>Cancelar</button></span></div>
+          </Grid>
+        </form>
+      )}
       {mailCode !== null && !mailOn && (
         <form className="sform" onSubmit={mailFinish}>
           <Grid>
@@ -150,7 +176,7 @@ export function SecurityTab() {
   const s = useSession();
   const [ids, setIds] = useState<UserIdentity[]>([]);
   const [pass, setPass] = useState<string | null>(null);
-  // Código del correo para confirmar el cambio (Supabase lo pide si la sesión no es reciente). null: todavía no se pidió.
+  // Código del correo para confirmar el cambio: agregar o cambiar la contraseña siempre lo pide. null: todavía no se envió.
   const [nonce, setNonce] = useState<string | null>(null);
   const load = async () => { const { data } = await supabase!.auth.getUserIdentities(); setIds(data?.identities ?? []); };
   useEffect(() => { void load(); }, [s.user?.id]);
@@ -161,7 +187,7 @@ export function SecurityTab() {
     if (error) throw error;
   });
   const disconnect = (i: UserIdentity, name: string) => guard(async () => {
-    if (!window.confirm(`¿Quitar ${name} como método para entrar? Tu cuenta y tus diagramas no cambian.`)) return;
+    if (!await askConfirm({ title: `¿Desconectar ${name}?`, text: 'Ya no podrás entrar con esa cuenta. Tu cuenta de eUML y tus diagramas no cambian.', confirm: 'Desconectar' })) return;
     const { error } = await supabase!.auth.unlinkIdentity(i);
     if (error) throw error;
     await load(); toast(`${name} ya no entra a esta cuenta.`);
@@ -176,9 +202,10 @@ export function SecurityTab() {
     guard(async () => {
       if ((pass ?? '').length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.');
       const had = !!of('email');
-      const { error } = await supabase!.auth.updateUser(nonce ? { password: pass!, nonce: nonce.trim() } : { password: pass! });
-      // Sin una entrada reciente, Supabase pide confirmar con un código que llega al correo.
-      if (error && (error.code === 'reauthentication_needed' || /reauthenticat/i.test(error.message)) && nonce === null) { await sendCode(); return; }
+      // Primero el código al correo (aunque Supabase no lo exija por una entrada reciente): quien tenga la sesión abierta
+      // no puede poner o cambiar la contraseña sin acceso al correo.
+      if (nonce === null) { await sendCode(); return; }
+      const { error } = await supabase!.auth.updateUser({ password: pass!, nonce: nonce.trim() });
       if (error) throw error;
       setPass(null); setNonce(null); await load();
       toast(had ? 'Listo: tu contraseña cambió.' : 'Listo: ya puedes entrar también con tu correo y contraseña.');
@@ -210,7 +237,7 @@ export function SecurityTab() {
         {pass !== null && (
           <form className="sform" onSubmit={savePassword}>
             <Grid>
-              <Field label="Contraseña nueva" help="Al menos 8 caracteres.">
+              <Field label="Contraseña nueva" help={nonce === null ? 'Al menos 8 caracteres. Te enviaremos un código a tu correo para confirmarla.' : 'Al menos 8 caracteres.'}>
                 <input className="hinput" type="password" autoFocus autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} />
               </Field>
               {nonce !== null && (
@@ -218,7 +245,7 @@ export function SecurityTab() {
                   <input className="hinput smono-in" required inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={nonce} onChange={(e) => setNonce(e.target.value)} placeholder="12345678" />
                 </Field>
               )}
-              <div className="sfield end"><span className="row"><button type="submit" className="hbtn">Guardar</button><button type="button" className="hbtn ghost" onClick={() => { setPass(null); setNonce(null); }}>Cancelar</button></span></div>
+              <div className="sfield end"><span className="row"><button type="submit" className="hbtn">{nonce === null ? 'Enviar código' : 'Guardar'}</button><button type="button" className="hbtn ghost" onClick={() => { setPass(null); setNonce(null); }}>Cancelar</button></span></div>
             </Grid>
           </form>
         )}
@@ -230,7 +257,7 @@ export function SecurityTab() {
         </Row>
         <Row title="Todos los dispositivos" text="Cierra la sesión en todas las computadoras y navegadores donde entraste.">
           <button type="button" className="hbtn ghost sm" onClick={guard(async () => {
-            if (!window.confirm('¿Cerrar la sesión en todos los dispositivos, este incluido?')) return;
+            if (!await askConfirm({ title: '¿Cerrar sesión en todos lados?', text: 'Se cierra en todas las computadoras y navegadores donde entraste, este incluido.', confirm: 'Cerrar en todos' })) return;
             await useWorkspace.getState().pull().catch(() => {});
             const { error } = await supabase!.auth.signOut({ scope: 'global' });
             if (error) throw error;
@@ -333,13 +360,13 @@ export function TeamTab({ ws }: { ws: CloudWorkspace }) {
                 : <small>{ROLE_NAMES[p.role]}</small>}
               {admin && p.role !== 'owner'
                 ? <button type="button" className="hbtn ghost sm" onClick={guard(async () => {
-                    if (!window.confirm(`¿Sacar a ${p.name || p.email} del equipo?`)) return;
+                    if (!await askConfirm({ title: `¿Quitar a ${p.name || p.email}?`, text: 'Deja de ver los proyectos y diagramas del equipo. Su asiento queda libre.', confirm: 'Quitar del equipo' })) return;
                     const { error } = await supabase!.from('workspace_members').delete().eq('workspace_id', ws.id).eq('user_id', p.user_id);
                     if (error) throw error; await load();
                   })}>Quitar</button>
                 : p.user_id === s.user?.id && p.role !== 'owner'
                   ? <button type="button" className="hbtn ghost sm" onClick={guard(async () => {
-                      if (!window.confirm('¿Salir de este equipo?')) return;
+                      if (!await askConfirm({ title: '¿Salir de este equipo?', text: 'Dejas de ver sus proyectos y diagramas. Para volver necesitas otra invitación.', confirm: 'Salir del equipo' })) return;
                       const { error } = await supabase!.from('workspace_members').delete().eq('workspace_id', ws.id).eq('user_id', p.user_id);
                       if (error) throw error; await s.reload();
                     })}>Salir</button>
@@ -434,7 +461,7 @@ export function ApiTab({ ws }: { ws: CloudWorkspace }) {
       {keys.length
         ? keys.map((k) => (
           <Row key={k.id} lead={<span className="sbadge on">#</span>} title={k.name} text={<span className="smono">{k.prefix}… {k.last_used_at ? `usada el ${day(k.last_used_at)}` : 'sin usar todavía'}</span>}>
-            <button type="button" className="hbtn ghost sm" onClick={guard(async () => { if (!window.confirm(`¿Revocar la llave “${k.name}”? Lo que la use deja de funcionar.`)) return; const { error } = await supabase!.from('api_keys').update({ revoked_at: new Date().toISOString() }).eq('id', k.id); if (error) throw error; await load(); })}>Revocar</button>
+            <button type="button" className="hbtn ghost sm" onClick={guard(async () => { if (!await askConfirm({ title: `¿Revocar la llave “${k.name}”?`, text: 'Lo que la use deja de funcionar en ese momento. No se puede deshacer.', confirm: 'Revocar' })) return; const { error } = await supabase!.from('api_keys').update({ revoked_at: new Date().toISOString() }).eq('id', k.id); if (error) throw error; await load(); })}>Revocar</button>
           </Row>
         ))
         : <div className="sempty">Todavía no hay llaves.</div>}

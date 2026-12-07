@@ -19,6 +19,34 @@ export const openUpgrade = (reason?: 'limit' | 'export' | 'docs') => ask({ dialo
 export const openTeam = () => ask({ dialog: 'team' });
 export const toast = (text: string) => dispatchEvent(new CustomEvent('euml:toast', { detail: text }));
 
+/** Confirmación con el diseño de eUML (nunca el confirm del navegador). Resuelve true si se acepta. */
+export interface ConfirmOptions { title: string; text?: string; confirm?: string; cancel?: string; danger?: boolean }
+type ConfirmAsk = ConfirmOptions & { resolve: (ok: boolean) => void };
+export const askConfirm = (o: ConfirmOptions) => new Promise<boolean>((resolve) => dispatchEvent(new CustomEvent<ConfirmAsk>('euml:confirm', { detail: { ...o, resolve } })));
+
+/** Anfitrión de las confirmaciones: lo monta CloudLayer (también sin nube) y atiende askConfirm. */
+function ConfirmHost() {
+  const [ask, setAsk] = useState<ConfirmAsk | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setAsk((e as CustomEvent<ConfirmAsk>).detail);
+    addEventListener('euml:confirm', on);
+    return () => removeEventListener('euml:confirm', on);
+  }, []);
+  if (!ask) return null;
+  const done = (ok: boolean) => { ask.resolve(ok); setAsk(null); };
+  return (
+    <Dialog onClose={() => done(false)} label={ask.title}>
+      <span className="kick">Confirmar</span>
+      <h2>{ask.title}</h2>
+      {ask.text && <p>{ask.text}</p>}
+      <div className="crow cconfirm">
+        <button type="button" className="cbtn ghost" autoFocus onClick={() => done(false)}>{ask.cancel ?? 'Cancelar'}</button>
+        <button type="button" className={ask.danger ? 'cbtn danger' : 'cbtn'} onClick={() => done(true)}>{ask.confirm ?? 'Continuar'}</button>
+      </div>
+    </Dialog>
+  );
+}
+
 // Lo que se quería hacer antes de iniciar sesión (pagar Pro, crear equipo, aceptar invitación) se retoma al volver.
 // Va en localStorage y no en sessionStorage: el enlace para confirmar el correo se abre en otra pestaña. Caduca en una hora.
 type Intent = { kind: 'pro' } | { kind: 'team' } | { kind: 'invite'; token: string } | { kind: 'save' };
@@ -396,6 +424,8 @@ export function CloudLayer() {
   // Desde la página de precios (?upgrade=) o de vuelta para pagar: los diálogos tapan el editor por completo.
   const [solid, setSolid] = useState(() => new URLSearchParams(location.search).has('upgrade') || ['pro', 'team'].includes(peek()?.kind ?? ''));
   const savedShown = useRef<string | null>(null);
+  // Subiendo lo hecho sin cuenta: pantalla opaca hasta que lleva al gestor (sin dejar ver el editor en medio).
+  const [saving, setSaving] = useState(false);
   // De vuelta de entrar para pagar Pro: la pantalla de "Abriendo el pago" va desde el primer pintado.
   const [paying, setPaying] = useState(() => !!s.user && !s.needsMfa && peek()?.kind === 'pro');
 
@@ -468,13 +498,13 @@ export function CloudLayer() {
     if (!i) return;
     if (i.kind === 'save') {
       // Lo dibujado sin cuenta se sube al espacio y se va al gestor, donde ya aparece.
-      setNote({ text: 'Guardando tu diagrama…' });
+      setSaving(true);
       void useWorkspace.getState().uploadLocal()
         .then((r) => {
           try { sessionStorage.setItem('euml.saved-note', savedNote(r)); } catch { /* nada */ }
           location.href = `${location.pathname}?s=home`;
         })
-        .catch((x) => setNote({ text: messageOf(x) }));
+        .catch((x) => { setSaving(false); setNote({ text: messageOf(x) }); });
     } else if (i.kind === 'pro') {
       setPaying(true);
       void startCheckout('pro').catch((x) => { setPaying(false); setSolid(false); setNote({ text: messageOf(x) }); });
@@ -482,11 +512,12 @@ export function CloudLayer() {
     else setInvite(i.token);
   }, [s.user?.id, s.currentId]);
 
-  if (!cloudEnabled) return null;
+  if (!cloudEnabled) return <ConfirmHost />;
   // Lo que se pidió antes de entrar (pagar Pro, crear equipo) se muestra en el mismo render en que llega la sesión.
   // Si esperara al efecto de arriba (que corre cuando ya cargaron los espacios), el gestor se vería un momento.
   const pending = s.user && !s.needsMfa ? peek() : null;
   const showPaying = paying || pending?.kind === 'pro';
+  const showSaving = saving || pending?.kind === 'save';
   const showTeam = open?.dialog === 'team' || (!open && pending?.kind === 'team');
   // Cerrar lleva al editor y los diálogos vuelven a ser transparentes. Si se cerró porque ya entró (el diálogo de entrar se
   // cierra solo), lo pendiente sigue con fondo sólido; si se cerró a mano sin entrar, se olvida lo que se iba a hacer.
@@ -502,6 +533,13 @@ export function CloudLayer() {
       {open?.dialog === 'auth' && <AuthDialog onClose={close} email={open.email} note={open.note} solid={solid} />}
       {open?.dialog === 'upgrade' && <UpgradeDialog onClose={close} reason={open.reason} solid={solid} />}
       {showTeam && <TeamDialog onClose={close} solid={solid || pending?.kind === 'team'} />}
+      {showSaving && (
+        <Dialog onClose={() => {}} label="Guardando tu diagrama" gate>
+          <span className="kick">Tu cuenta</span>
+          <h2>Guardando tu diagrama…</h2>
+          <p>Lo subimos a tu cuenta y te llevamos a tus diagramas.</p>
+        </Dialog>
+      )}
       {showPaying && (
         <Dialog onClose={() => {}} label="Abriendo el pago" gate>
           <span className="kick">Pro Personal</span>
@@ -512,6 +550,7 @@ export function CloudLayer() {
       {invite && !open && <InviteDialog token={invite} onClose={() => { dropParam('invite'); setInvite(null); }} />}
       {s.recovery && <NewPasswordDialog />}
       {s.user && s.needsMfa && <MfaGate />}
+      <ConfirmHost />
       {note && (
         <div className="ctoast" role="status">
           <span>{note.text}</span>

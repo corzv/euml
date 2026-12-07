@@ -21,6 +21,8 @@
 .cdlg .cbtn:disabled { opacity: .45; cursor: default; transform: none; }
 .cdlg .cbtn.ghost { background: var(--sheet); color: var(--ink); }
 .cdlg .cbtn.ghost:hover { background: var(--f1); }
+/* Botones de una confirmación: a la derecha, el de aceptar al final. */
+.cdlg .cconfirm { justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .cdlg .cbtn.sm { height: 30px; padding: 0 10px; font-size: 12.5px; box-shadow: none; }
 .cdlg .cbtn.cfull { width: 100%; }
 .cdlg .cbtn svg { width: 18px; height: 18px; flex: none; }
