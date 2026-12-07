@@ -30,6 +30,9 @@ interface SessionState {
   signInWith: (provider: Extract<Provider, 'github' | 'google'>) => Promise<void>;
   signInEmail: (email: string, password: string) => Promise<void>;
   signUpEmail: (email: string, password: string, name: string) => Promise<'signed-in' | 'confirm-email'>;
+  /** Confirma la cuenta con el código del correo (el mismo correo trae el enlace). */
+  verifySignupCode: (email: string, code: string) => Promise<void>;
+  resendSignup: (email: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -148,6 +151,14 @@ export const useSession = create<SessionState>()((set, get) => ({
     const { data, error } = await supabase!.auth.signUp({ email, password, options: { data: { full_name: name.trim() }, emailRedirectTo: back() } });
     if (error) throw error;
     return data.session ? 'signed-in' : 'confirm-email';
+  },
+  verifySignupCode: async (email, code) => {
+    const { error } = await supabase!.auth.verifyOtp({ email, token: code.replace(/\D/g, ''), type: 'signup' });
+    if (error) throw error;
+  },
+  resendSignup: async (email) => {
+    const { error } = await supabase!.auth.resend({ type: 'signup', email, options: { emailRedirectTo: back() } });
+    if (error) throw error;
   },
   resetPassword: async (email) => {
     const { error } = await supabase!.auth.resetPasswordForEmail(email, { redirectTo: back() });

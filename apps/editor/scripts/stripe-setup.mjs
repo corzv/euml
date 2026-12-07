@@ -64,7 +64,7 @@ async function ensurePortal(products) {
 }
 
 async function ensureWebhook(url) {
-  const events = ['checkout.session.completed', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted'];
+  const events = ['checkout.session.completed', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted', 'invoice.payment_failed'];
   const list = await stripe.webhookEndpoints.list({ limit: 100 });
   const mine = list.data.find((w) => w.url === url);
   if (mine) {
