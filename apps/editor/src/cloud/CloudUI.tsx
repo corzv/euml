@@ -20,11 +20,18 @@ export const openTeam = () => ask({ dialog: 'team' });
 export const toast = (text: string) => dispatchEvent(new CustomEvent('euml:toast', { detail: text }));
 
 // Lo que se quería hacer antes de iniciar sesión (pagar Pro, crear equipo, aceptar invitación) se retoma al volver.
+// Va en localStorage y no en sessionStorage: el enlace para confirmar el correo se abre en otra pestaña. Caduca en una hora.
 type Intent = { kind: 'pro' } | { kind: 'team' } | { kind: 'invite'; token: string } | { kind: 'save' };
 const INTENT = 'euml.intent';
-const remember = (i: Intent) => { try { sessionStorage.setItem(INTENT, JSON.stringify(i)); } catch { /* nada */ } };
-const peek = (): Intent | null => { try { const v = sessionStorage.getItem(INTENT); return v ? JSON.parse(v) : null; } catch { return null; } };
-const recall = (): Intent | null => { try { const v = sessionStorage.getItem(INTENT); sessionStorage.removeItem(INTENT); return v ? JSON.parse(v) : null; } catch { return null; } };
+const INTENT_TTL = 60 * 60 * 1000;
+const remember = (i: Intent) => { try { localStorage.setItem(INTENT, JSON.stringify({ ...i, at: Date.now() })); } catch { /* nada */ } };
+const peek = (): Intent | null => {
+  try {
+    const v = JSON.parse(localStorage.getItem(INTENT) ?? 'null') as (Intent & { at?: number }) | null;
+    return v && Date.now() - (v.at ?? 0) < INTENT_TTL ? v : null;
+  } catch { return null; }
+};
+const recall = (): Intent | null => { const i = peek(); try { localStorage.removeItem(INTENT); } catch { /* nada */ } return i; };
 
 /** Sin cuenta, en el editor: entrar (o crear cuenta) para guardar lo que se dibujó; al volver se sube a la cuenta. */
 export function signInToSave() {
@@ -53,7 +60,8 @@ const dropParam = (...names: string[]) => {
 
 // ---------------------------------------------------------------- piezas
 
-function Dialog({ onClose, children, wide, label, gate }: { onClose: () => void; children: ReactNode; wide?: boolean; label: string; gate?: boolean }) {
+/** gate: pantalla completa sin cerrar (entrar al gestor). solid: el mismo fondo opaco pero se puede cerrar (llegar desde la landing). */
+function Dialog({ onClose, children, wide, label, gate, solid }: { onClose: () => void; children: ReactNode; wide?: boolean; label: string; gate?: boolean; solid?: boolean }) {
   useEffect(() => {
     if (gate) return;
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -61,7 +69,7 @@ function Dialog({ onClose, children, wide, label, gate }: { onClose: () => void;
     return () => removeEventListener('keydown', k);
   }, [onClose]);
   return (
-    <div className={gate ? 'cdlg-back gate' : 'cdlg-back'} onPointerDown={(e) => { if (!gate && e.target === e.currentTarget) onClose(); }}>
+    <div className={gate || solid ? 'cdlg-back gate' : 'cdlg-back'} onPointerDown={(e) => { if (!gate && e.target === e.currentTarget) onClose(); }}>
       <div className={wide ? 'cdlg wide' : 'cdlg'} role="dialog" aria-modal="true" aria-label={label}>
         {!gate && <button type="button" className="x" aria-label="Cerrar" onClick={onClose}>×</button>}
         {children}
@@ -106,7 +114,7 @@ export function GuestSaveDialog({ onClose, onDiscard }: { onClose: () => void; o
 
 // ---------------------------------------------------------------- entrar o crear cuenta
 
-function AuthDialog({ onClose, email: initial = '', note, gate }: { onClose: () => void; email?: string; note?: string; gate?: boolean }) {
+function AuthDialog({ onClose, email: initial = '', note, gate, solid }: { onClose: () => void; email?: string; note?: string; gate?: boolean; solid?: boolean }) {
   const s = useSession();
   const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in');
   const [email, setEmail] = useState(initial), [password, setPassword] = useState(''), [name, setName] = useState('');
@@ -129,7 +137,7 @@ function AuthDialog({ onClose, email: initial = '', note, gate }: { onClose: () 
   });
 
   return (
-    <Dialog onClose={onClose} label="Iniciar sesión" gate={gate}>
+    <Dialog onClose={onClose} label="Iniciar sesión" gate={gate} solid={solid}>
       <span className="kick">Tu cuenta de eUML</span>
       <h2>{mode === 'up' ? 'Crea tu cuenta' : mode === 'reset' ? 'Recupera tu contraseña' : 'Entra a eUML'}</h2>
       <p>{note ?? 'Guarda tus diagramas en la nube y ábrelos desde cualquier computadora.'}</p>
@@ -194,7 +202,7 @@ const REASONS = {
   docs: 'La documentación generada es de Pro Personal y Team.',
 };
 
-function UpgradeDialog({ onClose, reason }: { onClose: () => void; reason?: keyof typeof REASONS }) {
+function UpgradeDialog({ onClose, reason, solid }: { onClose: () => void; reason?: keyof typeof REASONS; solid?: boolean }) {
   const s = useSession();
   const cur = s.current();
   const [busy, setBusy] = useState(''), [err, setErr] = useState('');
@@ -205,7 +213,7 @@ function UpgradeDialog({ onClose, reason }: { onClose: () => void; reason?: keyo
   };
   const personalPaid = s.workspaces.find((w) => w.kind === 'personal')?.plan === 'pro';
   return (
-    <Dialog onClose={onClose} wide label="Planes">
+    <Dialog onClose={onClose} wide label="Planes" solid={solid}>
       <span className="kick">{cur ? `Plan actual: ${PLAN_NAMES[cur.plan]}` : 'Sin cuenta'}</span>
       <h2>Más espacio para tus planos</h2>
       <p>{reason ? REASONS[reason] : 'Cada plan hereda todo lo del anterior. Pagas mes a mes y cancelas cuando quieras.'}</p>
@@ -225,7 +233,7 @@ function UpgradeDialog({ onClose, reason }: { onClose: () => void; reason?: keyo
   );
 }
 
-function TeamDialog({ onClose }: { onClose: () => void }) {
+function TeamDialog({ onClose, solid }: { onClose: () => void; solid?: boolean }) {
   const s = useSession();
   const [name, setName] = useState(''), [seats, setSeats] = useState(2), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const create = async (e: FormEvent) => {
@@ -238,7 +246,7 @@ function TeamDialog({ onClose }: { onClose: () => void }) {
     } catch (x) { setErr(messageOf(x)); setBusy(false); }
   };
   return (
-    <Dialog onClose={onClose} label="Crear un equipo">
+    <Dialog onClose={onClose} label="Crear un equipo" solid={solid}>
       <span className="kick">Plan Team</span>
       <h2>Crea un equipo</h2>
       <p>Un espacio compartido con sus propios proyectos. Pagas por persona, desde 2, y cambias los asientos cuando quieras.</p>
@@ -301,6 +309,9 @@ export function CloudLayer() {
   const [open, setOpen] = useState<Open | null>(null);
   const [note, setNote] = useState<{ text: string; action?: [string, () => void] } | null>(null);
   const [invite, setInvite] = useState<string | null>(() => new URLSearchParams(location.search).get('invite'));
+  // Desde la página de precios (?upgrade=) o de vuelta para pagar: los diálogos tapan el editor por completo.
+  const [solid, setSolid] = useState(() => new URLSearchParams(location.search).has('upgrade') || ['pro', 'team'].includes(peek()?.kind ?? ''));
+  const [paying, setPaying] = useState(false);
 
   useEffect(() => {
     const onOpen = (e: Event) => setOpen((e as CustomEvent<Open>).detail);
@@ -374,18 +385,28 @@ export function CloudLayer() {
           location.href = `${location.pathname}?s=home`;
         })
         .catch((x) => setNote({ text: messageOf(x) }));
-    } else if (i.kind === 'pro') void startCheckout('pro').catch((x) => setNote({ text: messageOf(x) }));
-    else if (i.kind === 'team') setOpen({ dialog: 'team' });
+    } else if (i.kind === 'pro') {
+      setPaying(true);
+      void startCheckout('pro').catch((x) => { setPaying(false); setSolid(false); setNote({ text: messageOf(x) }); });
+    } else if (i.kind === 'team') setOpen({ dialog: 'team' });
     else setInvite(i.token);
   }, [s.user?.id, s.workspaces.length]);
 
   if (!cloudEnabled) return null;
-  const close = () => setOpen(null);
+  // Cerrar a mano lleva al editor: desde ahí los diálogos vuelven a ser transparentes.
+  const close = () => { setOpen(null); setSolid(false); };
   return (
     <>
-      {open?.dialog === 'auth' && <AuthDialog onClose={close} email={open.email} note={open.note} />}
-      {open?.dialog === 'upgrade' && <UpgradeDialog onClose={close} reason={open.reason} />}
-      {open?.dialog === 'team' && <TeamDialog onClose={close} />}
+      {open?.dialog === 'auth' && <AuthDialog onClose={close} email={open.email} note={open.note} solid={solid} />}
+      {open?.dialog === 'upgrade' && <UpgradeDialog onClose={close} reason={open.reason} solid={solid} />}
+      {open?.dialog === 'team' && <TeamDialog onClose={close} solid={solid} />}
+      {paying && (
+        <Dialog onClose={() => {}} label="Abriendo el pago" gate>
+          <span className="kick">Pro Personal</span>
+          <h2>Abriendo el pago…</h2>
+          <p>Te llevamos a Stripe para terminar la suscripción.</p>
+        </Dialog>
+      )}
       {invite && !open && <InviteDialog token={invite} onClose={() => { dropParam('invite'); setInvite(null); }} />}
       {s.recovery && <NewPasswordDialog />}
       {note && (

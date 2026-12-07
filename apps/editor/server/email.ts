@@ -1,7 +1,7 @@
 // Envío de correos de la plataforma (avisos, invitaciones, diagramas compartidos) con Resend.
 // Las plantillas concretas se agregan como funciones que arman { subject, html, text } y llaman a sendEmail.
-import { resendClient } from './clients';
-import { HttpError } from './env';
+import { resendClient } from './clients.js';
+import { HttpError } from './env.js';
 
 /** Remitentes y a dónde llegan las respuestas. El dominio está verificado en Resend; los buzones se rutean en Cloudflare. */
 const SENDERS = {

@@ -1,11 +1,11 @@
 // Todas las rutas de /api en una sola función de Vercel: en el plan gratuito cuenta cada función, y así la API pública
 // y el MCP se agregan como rutas nuevas sin crear funciones. Los manejadores usan Request y Response de la API web,
 // así que corren igual en Vercel, en el dev server de Vite (vite.config.ts) o en otro proveedor.
-import { HttpError } from './env';
-import { corsHeaders, json } from './http';
-import { checkout, portal, seats } from './routes/billing';
-import { createKey } from './routes/keys';
-import { stripeWebhook } from './routes/stripe-webhook';
+import { HttpError } from './env.js';
+import { corsHeaders, json } from './http.js';
+import { checkout, portal, seats } from './routes/billing.js';
+import { createKey } from './routes/keys.js';
+import { stripeWebhook } from './routes/stripe-webhook.js';
 
 type Handler = (req: Request) => Promise<Response> | Response;
 const routes: Record<string, Partial<Record<string, Handler>>> = {
@@ -22,7 +22,10 @@ const routes: Record<string, Partial<Record<string, Handler>>> = {
 export async function handle(req: Request): Promise<Response> {
   const cors = corsHeaders(req);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-  const path = new URL(req.url).pathname.replace(/\/+$/, '') || '/';
+  // En Vercel la ruta llega en ?__path (vercel.json); en el dev server de Vite, tal cual en la URL.
+  const url = new URL(req.url);
+  const rewritten = url.searchParams.get('__path');
+  const path = (rewritten !== null ? `/api/${rewritten}` : url.pathname).replace(/\/+$/, '') || '/';
   const route = routes[path];
   const fn = route?.[req.method];
   try {

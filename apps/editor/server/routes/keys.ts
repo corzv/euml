@@ -1,7 +1,7 @@
 // Llaves de API (para el MCP y la API pública). Solo se guarda su hash; la llave completa se muestra una vez.
-import { supabaseAdmin } from '../clients';
-import { HttpError } from '../env';
-import { isUuid, json, readJson, requireUser, roleIn } from '../http';
+import { supabaseAdmin } from '../clients.js';
+import { HttpError } from '../env.js';
+import { isUuid, json, readJson, requireUser, roleIn } from '../http.js';
 
 const toHex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const toB64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
