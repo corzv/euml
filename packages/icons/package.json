@@ -1,7 +1,7 @@
 {
   "name": "@euml/icons",
-  "version": "0.1.0",
-  "description": "Íconos de interfaz de eUML: redondeados, con versión sólida para el estado activo.",
+  "version": "0.1.1",
+  "description": "eUML interface icons: rounded, with a solid version for the active state.",
   "license": "MIT",
   "homepage": "https://euml.dev",
   "keywords": [

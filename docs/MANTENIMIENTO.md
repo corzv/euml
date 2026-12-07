@@ -113,4 +113,4 @@ pnpm build
 pnpm -r publish --access public   # publica solo los que no están en npm con esa versión; pide OTP
 ```
 
-Para revisar qué lleva cada paquete antes: `pnpm --filter @euml/<paquete> pack`.
+Para revisar qué lleva cada paquete antes: `pnpm --filter @euml/<paquete> pack`. Los README y las descripciones de los paquetes van en inglés.
