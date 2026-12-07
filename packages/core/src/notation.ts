@@ -1,4 +1,4 @@
-// Notación textual eUML (doc/decisiones.md, sección 10). Por ahora solo se genera desde el modelo;
+// Notación textual eUML. Por ahora solo se genera desde el modelo;
 // el parser para "pegar desde IA" queda pendiente hasta validar la sintaxis.
 import { connectorOf } from './catalog';
 import type { EumlDocument } from './schema';

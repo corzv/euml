@@ -30,18 +30,30 @@
 <section class="sec" id="producto">
   <div class="wrap">
     <div class="inner">
-      <div class="sec-head">
-        <h2>Un editor online para dibujar tu sistema</h2>
-        <p>Abre el navegador y dibuja: arrastra símbolos, conéctalos y agrúpalos en zonas, sin instalar nada ni crear cuenta. Este es el Asistente Acme abierto en el editor.</p>
+      <div class="ed-head">
+        <div class="ed-ttl">
+          <span class="pt-k">lámina 02 / el editor</span>
+          <h2>Un editor online para dibujar tu sistema</h2>
+          <p>Abre el navegador y dibuja: arrastra símbolos, conéctalos y agrúpalos en zonas, sin instalar nada ni crear cuenta. Abajo, el Asistente Acme abierto en el editor.</p>
+          <div class="cta"><a class="btn" href="__EDITOR__">Abrir el editor</a><a class="btn ghost" href="__EDITOR__/?demo=acme">Abrir esta demo</a></div>
+        </div>
+        <dl class="ed-block" aria-label="Ficha del editor">
+          <div class="wide"><dt>pieza</dt><dd>Editor de eUML</dd></div>
+          <div><dt>dónde</dt><dd>en el navegador</dd></div>
+          <div><dt>instalación</dt><dd>ninguna</dd></div>
+          <div><dt>cuenta</dt><dd>no hace falta</dd></div>
+          <div><dt>precio</dt><dd>gratis</dd></div>
+          <div><dt>archivo</dt><dd>.euml</dd></div>
+          <div><dt>notación</dt><dd>UML 2.5 + eUML</dd></div>
+        </dl>
       </div>
       __DEMO_FIGURE__
-      <ol class="prod-feats">
-        <li><div class="pf-art" data-art="editor" aria-hidden="true"></div><i class="kn">1</i><small>editor</small><b>Dibuja arrastrando</b><p>Biblioteca de símbolos, conectores con tipo, zonas y deshacer. Sin instalar nada.</p><code>gratis</code></li>
-        <li><div class="pf-art" data-art="exportar" aria-hidden="true"></div><i class="kn">2</i><small>exportar</small><b>Llévalo a donde sea</b><p>El archivo .euml se abre en cualquier plan; con Pro Personal también salen imágenes listas para presentar.</p><code>.euml, PNG, SVG y PDF</code></li>
-        <li><div class="pf-art" data-art="docs" aria-hidden="true"></div><i class="kn">3</i><small>documentación</small><b>Se escribe sola</b><p>Cada pieza lleva su descripción y el diagrama se vuelve un documento con índice y glosario.</p><code>Markdown, HTML y PDF</code></li>
-        <li><div class="pf-art" data-art="componentes" aria-hidden="true"></div><i class="kn">4</i><small>componentes</small><b>Ponlo en tu sitio</b><p>Cada símbolo, conector y la leyenda son componentes que usas en tu landing o tu documentación.</p><code>pnpm add @euml/react</code></li>
-        <li><div class="pf-art" data-art="spec" aria-hidden="true"></div><i class="kn">5</i><small>especificación</small><b>Un perfil formal de UML 2.5</b><p>Cada símbolo es un estereotipo que extiende una metaclase, con su definición publicada.</p><code>/specification</code></li>
-        <li><div class="pf-art" data-art="research" aria-hidden="true"></div><i class="kn">6</i><small>research</small><b>Diagramas para papers</b><p>SVG y PDF vectoriales en blanco y negro, con leyenda, que se leen igual impresos.</p><code>leyenda incluida</code></li>
+      <ol class="ed-parts">
+        <li data-k="1"><i class="kn">1</i><small>biblioteca</small><b>Símbolos a la mano</b><p>Agentes, modelos, tools, MCP y los clasificadores de UML. Búscalos y arrástralos al lienzo.</p></li>
+        <li data-k="2"><i class="kn">2</i><small>herramientas</small><b>Conecta con tipo</b><p>Cada conector dice cómo hablan las piezas: llamada, tool, stream, datos o delegación.</p></li>
+        <li data-k="3"><i class="kn">3</i><small>lienzo</small><b>Agrupa en zonas</b><p>Capas, límites y destinos de despliegue que ordenan el sistema de un vistazo.</p></li>
+        <li data-k="4"><i class="kn">4</i><small>propiedades</small><b>Describe cada pieza</b><p>Nombre, notas y presentación del elemento seleccionado, sin salir del lienzo.</p></li>
+        <li data-k="5"><i class="kn">5</i><small>exportar</small><b>Llévalo a donde sea</b><p>El .euml se abre en cualquier plan; con Pro Personal salen PNG, SVG y PDF.</p></li>
       </ol>
     </div>
   </div>

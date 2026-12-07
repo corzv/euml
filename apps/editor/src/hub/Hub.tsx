@@ -1,34 +1,44 @@
-// Hub de diagramas (doc/decisiones.md, sección 25). Todas las páginas siguen el mismo esquema (la propuesta E de
-// showcase/hub-proyecto.html): cabecera con rótulo, título condensado y datos en mono; una barra con lo que falta y el
+// Hub de diagramas. Todas las páginas siguen el mismo esquema:
+// cabecera con rótulo, título condensado y datos en mono; una barra con lo que falta y el
 // modo (tarjetas o lista); pestañas cuando hay vistas; y el contenido, con selección múltiple y barra flotante.
 // Arriba la ruta, la búsqueda (Ctrl K), Nuevo y la cuenta; a la izquierda el espacio y los proyectos con su huella.
-// Todo vive en este navegador (workspace.ts) hasta que haya cuentas.
+// Sin sesión todo vive en este navegador; con sesión, en el espacio de la nube abierto (workspace.ts y cloud/).
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react';
 import { emptyDocument, parseDocument, type DiagramType } from '@euml/core';
 import { Diagram } from '@euml/react';
 import { bounds } from '@euml/svg';
 import { Ic, type IconName } from '../icons';
 import { editorHref, SITE_URL } from '../load';
-import { applyTheme, nextTheme, readTheme, THEMES, type ThemeChoice } from '../theme';
+import { applyTheme, nextTheme, readTheme, themeFrom, THEMES, type ThemeChoice } from '../theme';
 import { FRAMEWORKS, AI_VIEW, frameworkOf, type Framework, type ViewDef } from './frameworks';
 import { avatarUri, useAccount } from './account';
 import { emptyDiagramScene, emptyProjectsScene, emptySlotScene, IsoArt, projectScene, trashScene } from './scenes';
 import { newTitleOf, TYPE_NAMES, TypeArt } from './types';
-import { diagramTypeOf, loadDoc, relatedDiagrams, sharedElements, useWorkspace, viewFor, type DiagramMeta, type Project } from './workspace';
+import { diagramTypeOf, flushSync, loadDoc, relatedDiagrams, sharedElements, useWorkspace, viewFor, type DiagramMeta, type Project } from './workspace';
+import { cloudEnabled } from '../cloud/client';
+import { CloudLayer, openAuth, openTeam, openUpgrade } from '../cloud/CloudUI';
+import { SettingsPage } from './SettingsPage';
+import { Keys, Palette, ShortcutsDialog, type Action } from './Palette';
+import { assignTramas, ProjectMark } from './ProjectMark';
+import { match } from './search';
+import { TitleBlock } from './TitleBlock';
+import { PLAN_NAMES, ROLE_NAMES, useSession } from '../cloud/session';
 import './hub.css';
 
 // ---------------------------------------------------------------- navegación y utilidades
 
 /** En un proyecto, sin vista son todas las pestañas. */
-type Route = { page: 'home' } | { page: 'project'; id: string; view?: string } | { page: 'loose' } | { page: 'trash' } | { page: 'config' };
+type Route = { page: 'home' } | { page: 'project'; id: string; view?: string } | { page: 'diagrams' } | { page: 'trash' } | { page: 'settings' };
+// Las rutas van en inglés (?s=home, diagrams, trash, settings). Los valores de antes siguen abriendo lo mismo.
+const LEGACY_S: Record<string, string> = { inicio: 'home', sueltos: 'diagrams', loose: 'diagrams', papelera: 'trash', config: 'settings' };
 const readRoute = (): Route => {
   const q = new URLSearchParams(location.search);
   if (q.get('p')) return { page: 'project', id: q.get('p')!, view: q.get('v') ?? undefined };
-  const s = q.get('s');
-  return s === 'sueltos' ? { page: 'loose' } : s === 'papelera' ? { page: 'trash' } : s === 'config' ? { page: 'config' } : { page: 'home' };
+  const raw = q.get('s') ?? '', s = LEGACY_S[raw] ?? raw;
+  return s === 'diagrams' ? { page: 'diagrams' } : s === 'trash' ? { page: 'trash' } : s === 'settings' ? { page: 'settings' } : { page: 'home' };
 };
 const hrefOf = (r: Route) =>
-  r.page === 'project' ? `?p=${r.id}${r.view ? `&v=${r.view}` : ''}` : r.page === 'loose' ? '?s=sueltos' : r.page === 'trash' ? '?s=papelera' : r.page === 'config' ? '?s=config' : '?s=inicio';
+  r.page === 'project' ? `?p=${r.id}${r.view ? `&v=${r.view}` : ''}` : r.page === 'diagrams' ? '?s=diagrams' : r.page === 'trash' ? '?s=trash' : r.page === 'settings' ? '?s=settings' : '?s=home';
 function useRoute() {
   const [route, setRoute] = useState(readRoute);
   useEffect(() => { const on = () => setRoute(readRoute()); addEventListener('popstate', on); return () => removeEventListener('popstate', on); }, []);
@@ -45,12 +55,13 @@ const ago = (t?: number) => {
   if (s < 86400 * 7) return `hace ${Math.round(s / 86400)} días`;
   return new Date(t).toLocaleDateString('es', { day: 'numeric', month: 'short' });
 };
-const open = (id: string) => { location.href = editorHref(id); };
+// Antes de ir al editor se sube lo pendiente (un diagrama recién creado debe existir en la nube al abrirlo).
+const open = (id: string) => { void flushSync().then(() => { location.href = editorHref(id); }); };
 const DRAG = 'application/x-euml-diagram';
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } } };
 
-/** Modo del contenido, recordado por lugar (cada proyecto, sueltos). */
+/** Modo del contenido, recordado por lugar (cada proyecto, todos los diagramas). */
 type Mode = 'cards' | 'list';
 function useMode(scope: string) {
   const key = `euml.hub.mode.${scope}`;
@@ -143,15 +154,22 @@ const confirmDelete = (p: Project) => {
 // ---------------------------------------------------------------- pantalla
 
 export function Hub() {
+  const session = useSession();
   const ws = useWorkspace();
   const [route, go] = useRoute();
-  const [q, setQ] = useState('');
+  const [palette, setPalette] = useState(false);
+  const [keysOpen, setKeysOpen] = useState(false);
+  // Barra lateral contraída (solo íconos), recordada en este navegador.
+  const [slim, setSlim] = useState(() => store.get('euml.hub.slim') === '1');
+  const toggleSlim = () => setSlim((v) => { store.set('euml.hub.slim', v ? '0' : '1'); return !v; });
+  const [scrolled, setScrolled] = useState(false);
+  const [theme, setTheme] = useState<ThemeChoice>(readTheme());
+  useEffect(() => applyTheme(theme), [theme]);
   const [newMenu, setNewMenu] = useState(false);
   const [wizard, setWizard] = useState(false);
   const [pop, setPop] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
   const [renaming, rename] = useState<string | null>(null);
   const [moving, setMoving] = useState<string[] | null>(null);
-  const search = useRef<HTMLInputElement>(null);
   useEffect(() => { document.title = 'Mis diagramas | eUML'; }, []);
   useEffect(() => {
     if (!pop) return;
@@ -159,107 +177,145 @@ export function Hub() {
     addEventListener('pointerdown', close, true); addEventListener('wheel', close, true);
     return () => { removeEventListener('pointerdown', close, true); removeEventListener('wheel', close, true); };
   }, [pop]);
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); search.current?.focus(); search.current?.select(); } };
-    addEventListener('keydown', key);
-    return () => removeEventListener('keydown', key);
-  }, []);
 
   const ctx: HubCtx = { move: setMoving, menu: (e, items) => setPop({ x: Math.min(e.clientX, innerWidth - 270), y: Math.max(8, Math.min(e.clientY, innerHeight - 36 * items.length - 24)), items }), renaming, rename, go };
   const live = ws.diagrams.filter((d) => !d.deletedAt);
   const projects = [...ws.projects].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.updatedAt - a.updatedAt);
+  assignTramas(ws.projects);
   const loose = live.filter((d) => !d.projectId);
   const trash = ws.diagrams.filter((d) => d.deletedAt).sort((a, b) => b.deletedAt! - a.deletedAt!);
   const newLoose = () => { const m = ws.createDiagram({ title: 'Diagrama sin título', doc: emptyDocument('Diagrama sin título') }); open(m.id); };
   const allow = (e: DragEvent) => { if (e.dataTransfer.types.includes(DRAG)) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } };
   const drop = (projectId?: string, viewKey?: string) => (e: DragEvent) => { const id = e.dataTransfer.getData(DRAG); if (id) { e.preventDefault(); ws.move(id, projectId, viewKey); } };
 
-  const results = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    if (!t) return null;
-    return live.filter((d) => {
-      if (d.title.toLowerCase().includes(t)) return true;
-      const doc = loadDoc(d.id);
-      return !!doc && Object.values(doc.model.elements).some((e) => e.name.toLowerCase().includes(t) || e.stereotype.toLowerCase().includes(t));
-    }).slice(0, 10);
-  }, [q, ws.diagrams]);
   const project = route.page === 'project' ? ws.projects.find((p) => p.id === route.id) : undefined;
   const view = project && route.page === 'project' ? project.views.find((v) => v.key === route.view) : undefined;
+  /** Diagrama nuevo en una vista de un proyecto. */
+  const newIn = (p: Project, v: ViewDef) => { const m = ws.createDiagram({ title: 'Diagrama sin título', projectId: p.id, viewKey: v.key, doc: emptyDocument('Diagrama sin título') }); open(m.id); };
+  /** N: en la vista abierta; en un proyecto sin vista elegida, el menú Nuevo para escoger la vista; fuera, sin proyecto. */
+  const newDiagram = () => { if (project && view) newIn(project, view); else if (project) setNewMenu(true); else newLoose(); };
+
+  // Acciones de la paleta y atajos de teclado (los de una tecla, solo fuera de campos de texto).
+  const whereOf = (d: DiagramMeta) => { const p = ws.projects.find((x) => x.id === d.projectId); return p ? `${p.name} / ${p.views.find((v) => v.key === d.viewKey)?.name ?? ''}` : 'Sin proyecto'; };
+  const flipTheme = () => setTheme((t) => nextTheme(t));
+  const actions: Action[] = [
+    { id: 'new-loose', label: project ? `Nuevo diagrama en ${project.name}` : 'Nuevo diagrama', note: project ? (view ? `En ${view.name.toLowerCase()}` : 'Eliges la vista') : 'Sin proyecto todavía; lo ordenas después', icon: 'file', keys: ['N'], run: newDiagram, also: 'crear agregar añadir dibujar plano lamina new diagram' },
+    { id: 'new-project', label: 'Nuevo proyecto', note: 'Con marco de vistas', icon: 'library', keys: ['P'], run: () => setWizard(true), also: 'crear agregar sistema carpeta new project' },
+    { id: 'home', label: 'Ir al inicio', icon: 'home', keys: ['G', 'I'], run: () => go({ page: 'home' }), also: 'home portada principal' },
+    { id: 'loose', label: 'Ir a todos los diagramas', icon: 'diagram', keys: ['G', 'D'], run: () => go({ page: 'diagrams' }), also: 'lista todos sin proyecto sueltos all diagrams' },
+    { id: 'trash', label: 'Ir a la papelera', icon: 'trash', keys: ['G', 'P'], run: () => go({ page: 'trash' }), also: 'borrados eliminados restaurar trash' },
+    { id: 'settings', label: 'Abrir configuración', note: 'Perfil, plan, equipo y datos', icon: 'properties', keys: [','], run: () => go({ page: 'settings' }), also: 'ajustes preferencias cuenta perfil plan facturacion equipo llaves api settings' },
+    { id: 'theme', label: 'Cambiar el tema', note: `Ahora: ${THEMES.find(([t]) => t === theme)![1]}`, icon: 'theme', keys: ['T'], run: flipTheme, also: 'modo oscuro claro noche dia apariencia dark light' },
+    { id: 'slim', label: slim ? 'Abrir la barra lateral' : 'Contraer la barra lateral', icon: slim ? 'chevron-right' : 'chevron-left', keys: ['['], run: toggleSlim, also: 'menu lateral sidebar ocultar mostrar colapsar' },
+    { id: 'keys', label: 'Ver los atajos de teclado', icon: 'help', keys: ['?'], run: () => setKeysOpen(true), also: 'teclado shortcuts ayuda teclas' },
+  ];
+  const latest = useRef(actions);
+  latest.current = actions;
+  useEffect(() => {
+    let chord = '';
+    let chordAt = 0;
+    const key = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((v) => !v); return; }
+      const t = e.target as HTMLElement;
+      if (e.ctrlKey || e.metaKey || e.altKey || t.closest('input, textarea, select, [contenteditable="true"], .hpal-back, .hmodal')) return;
+      const run = (id: string) => { e.preventDefault(); latest.current.find((a) => a.id === id)?.run(); };
+      // Dos teclas seguidas: G y luego I, S o P.
+      if (chord === 'g' && Date.now() - chordAt < 900) {
+        chord = '';
+        const to = ({ i: 'home', d: 'loose', p: 'trash' } as Record<string, string>)[e.key.toLowerCase()];
+        if (to) run(to);
+        return;
+      }
+      switch (e.key) {
+        case '/': e.preventDefault(); setPalette(true); break;
+        case '?': run('keys'); break;
+        case 'n': case 'N': run('new-loose'); break;
+        case 'p': case 'P': run('new-project'); break;
+        case 't': case 'T': run('theme'); break;
+        case '[': run('slim'); break;
+        case ',': run('settings'); break;
+        case 'g': case 'G': chord = 'g'; chordAt = Date.now(); break;
+      }
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, []);
   const crumbs: [string, Route | null][] = route.page === 'project' && project
     ? [[project.name, view ? { page: 'project', id: project.id } : null], ...(view ? [[view.name, null] as [string, null]] : [])]
-    : route.page === 'loose' ? [['Diagramas sueltos', null]] : route.page === 'trash' ? [['Papelera', null]] : route.page === 'config' ? [['Configuración', null]] : [];
+    : route.page === 'diagrams' ? [['Todos los diagramas', null]] : route.page === 'trash' ? [['Papelera', null]] : route.page === 'settings' ? [['Configuración', null]] : [];
 
   return (
     <Ctx.Provider value={ctx}>
-      <div className="hub">
-        <header className="hbar">
-          <a className="hlogo" href="?s=inicio" onClick={(e) => { e.preventDefault(); go({ page: 'home' }); }} aria-label="eUML, inicio">
-            <svg className="hmark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="var(--ink)" /><g fill="none" stroke="var(--sheet)" strokeWidth="2.4" strokeLinejoin="round"><rect x="10" y="10" width="12" height="12" rx="3.4" /><rect x="26" y="10" width="12" height="12" rx="3.4" /><rect x="10" y="26" width="12" height="12" rx="3.4" /></g><circle cx="32" cy="32" r="6.4" fill="var(--sheet)" /></svg>
-            <b><span>e</span>UML</b>
-          </a>
-          <nav className="crumbs" aria-label="Ruta">
-            <button type="button" onClick={() => go({ page: 'home' })}>Personal</button>
-            {crumbs.map(([label, to], i) => (
-              <span key={i}><i>/</i>{to ? <button type="button" onClick={() => go(to)}>{label}</button> : <b>{label}</b>}</span>
-            ))}
-          </nav>
-          <div className="hsearch">
-            <Ic k="search" />
-            <input ref={search} type="search" placeholder={project ? `Buscar en todo, también en ${project.name}` : 'Buscar diagramas o elementos'} aria-label="Buscar" value={q}
-              onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { setQ(''); (e.target as HTMLInputElement).blur(); } }} />
-            <kbd>Ctrl K</kbd>
-            {results && (
-              <div className="hresults hfloat">
-                {results.length ? results.map((d) => {
-                  const p = ws.projects.find((x) => x.id === d.projectId), v = p?.views.find((x) => x.key === d.viewKey);
-                  return <button key={d.id} type="button" onClick={() => open(d.id)}><Thumb id={d.id} stamp={d.updatedAt} /><span><b>{d.title}</b><small>{p ? `${p.name} / ${v?.name ?? ''}` : 'Suelto'}</small></span></button>;
-                }) : <p>Nada coincide con "{q}".</p>}
-              </div>
-            )}
-          </div>
-          <div className="hwrap">
-            <button className="hbtn" type="button" aria-expanded={newMenu} onClick={() => setNewMenu(!newMenu)}><Ic k="plus" />Nuevo</button>
-            {newMenu && (
-              <div className="hfloat hmenu right" onMouseLeave={() => setNewMenu(false)}>
-                <button type="button" onClick={() => { setNewMenu(false); newLoose(); }}><Ic k="file" /><span><b>Diagrama suelto</b><small>Sin proyecto, para dibujar ya</small></span></button>
-                <button type="button" onClick={() => { setNewMenu(false); setWizard(true); }}><Ic k="library" /><span><b>Proyecto</b><small>Con marco de vistas</small></span></button>
-              </div>
-            )}
-          </div>
-          <AccountMenu go={go} />
-        </header>
-
-        <div className="hbody">
-          <nav className="hside" aria-label="Navegación">
+      <div className={slim ? 'hub slim' : 'hub'}>
+        <nav className="hside" aria-label="Navegación">
+          <div className="hside-top">
+            <a className="hlogo" href="?s=home" onClick={(e) => { e.preventDefault(); go({ page: 'home' }); }} aria-label="eUML, inicio" title="eUML">
+              <svg className="hmark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="var(--ink)" /><g fill="none" stroke="var(--sheet)" strokeWidth="2.4" strokeLinejoin="round"><rect x="10" y="10" width="12" height="12" rx="3.4" /><rect x="26" y="10" width="12" height="12" rx="3.4" /><rect x="10" y="26" width="12" height="12" rx="3.4" /></g><circle cx="32" cy="32" r="6.4" fill="var(--sheet)" /></svg>
+            </a>
             <SpaceSwitcher go={go} />
-            <button type="button" className={route.page === 'home' ? 'hit on' : 'hit'} onClick={() => go({ page: 'home' })}><Ic k="home" />Inicio</button>
-            <div className="hsec">Proyectos<button type="button" className="hadd" aria-label="Nuevo proyecto" title="Nuevo proyecto" onClick={() => setWizard(true)}><Ic k="plus" /></button></div>
-            {projects.map((p) => (
-              renaming === `p:${p.id}`
-                ? <Rename key={p.id} value={p.name} className="side" onDone={(v) => { if (v?.trim()) ws.updateProject(p.id, { name: v.trim() }); rename(null); }} />
-                : <button key={p.id} type="button" className={route.page === 'project' && route.id === p.id ? 'hit on' : 'hit'} onDragOver={allow} onDrop={drop(p.id)}
-                    onClick={() => go({ page: 'project', id: p.id })} onContextMenu={(e) => { e.preventDefault(); ctx.menu(e, projectItems(p, ctx)); }}>
-                    <Ic k={p.pinned ? 'pin' : 'library'} /><span className="t">{p.name}</span>
-                    <span className="dots" title={`${plural(p.views.filter((v) => live.some((d) => d.projectId === p.id && d.viewKey === v.key)).length, 'vista', 'vistas')} de ${p.views.length} con diagramas`}>
-                      {p.views.map((v) => <i key={v.key} className={live.some((d) => d.projectId === p.id && d.viewKey === v.key) ? '' : 'o'} />)}
-                    </span>
-                  </button>
-            ))}
-            {!projects.length && <button type="button" className="hit ghost" onClick={() => setWizard(true)}><Ic k="plus" />Crear un proyecto</button>}
-            <div className="hsec">Otros</div>
-            <button type="button" className={route.page === 'loose' ? 'hit on' : 'hit'} onDragOver={allow} onDrop={drop(undefined)} onClick={() => go({ page: 'loose' })}><Ic k="file" />Diagramas sueltos<small>{loose.length}</small></button>
-            <button type="button" className={route.page === 'trash' ? 'hit on' : 'hit'} onClick={() => go({ page: 'trash' })}><Ic k="trash" />Papelera<small>{trash.length || ''}</small></button>
-            <div className="hfootn"><button type="button" className="hit" onClick={() => search.current?.focus()}><Ic k="search" />Buscar todo<small>Ctrl K</small></button></div>
-          </nav>
+            <button type="button" className="hcollapse" aria-label={slim ? 'Abrir la barra' : 'Contraer la barra'} title={`${slim ? 'Abrir' : 'Contraer'} la barra  [`} onClick={toggleSlim}><Ic k={slim ? 'chevron-right' : 'chevron-left'} /></button>
+          </div>
+          <button type="button" className={route.page === 'home' ? 'hit on' : 'hit'} title="Inicio" onClick={() => go({ page: 'home' })}><Ic k="home" /><span className="t">Inicio</span></button>
+          <button type="button" className={route.page === 'diagrams' ? 'hit on' : 'hit'} title="Todos los diagramas" onClick={() => go({ page: 'diagrams' })}><Ic k="diagram" /><span className="t">Todos los diagramas</span><small>{live.length || ''}</small></button>
+          <div className="hsec"><span>Proyectos</span><button type="button" className="hadd" aria-label="Nuevo proyecto" title="Nuevo proyecto  P" onClick={() => setWizard(true)}><Ic k="plus" /></button></div>
+          {projects.map((p) => (
+            renaming === `p:${p.id}`
+              ? <Rename key={p.id} value={p.name} className="side" onDone={(v) => { if (v?.trim()) ws.updateProject(p.id, { name: v.trim() }); rename(null); }} />
+              : <button key={p.id} type="button" title={p.name} className={route.page === 'project' && route.id === p.id ? 'hit proj on' : 'hit proj'} onDragOver={allow} onDrop={drop(p.id)}
+                  onClick={() => go({ page: 'project', id: p.id })} onContextMenu={(e) => { e.preventDefault(); ctx.menu(e, projectItems(p, ctx)); }}>
+                  <ProjectMark id={p.id} name={p.name} size={20} /><span className="t">{p.name}</span>
+                  {p.pinned ? <Ic k="pin" className="uic pinned" /> : <small>{live.filter((d) => d.projectId === p.id).length || ''}</small>}
+                </button>
+          ))}
+          {!projects.length && <button type="button" className="hit ghost" title="Crear un proyecto" onClick={() => setWizard(true)}><Ic k="plus" /><span className="t">Crear un proyecto</span></button>}
+          <div className="hgrow" />
+          <button type="button" title="Papelera" className={route.page === 'trash' ? 'hit on' : 'hit'} onClick={() => go({ page: 'trash' })}><Ic k="trash" /><span className="t">Papelera</span><small>{trash.length || ''}</small></button>
+          <div className="hfootn"><AccountMenu go={go} theme={theme} setTheme={setTheme} /></div>
+        </nav>
 
-          <main className="hmain">
+        <div className="hcolm">
+          <header className={scrolled ? 'hbar scrolled' : 'hbar'}>
+            <nav className="crumbs" aria-label="Ruta">
+              <button type="button" onClick={() => go({ page: 'home' })}>{session.current()?.name ?? 'Personal'}</button>
+              {(crumbs.length ? crumbs : [['Inicio', null] as [string, null]]).map(([label, to], i) => (
+                <span key={i}><i>/</i>{to ? <button type="button" onClick={() => go(to)}>{label}</button> : <b>{label}</b>}</span>
+              ))}
+            </nav>
+            <button type="button" className="hsearch" onClick={() => setPalette(true)} aria-label="Buscar y acciones">
+              <Ic k="search" /><span>{project ? `Buscar en ${project.name} y en todo` : 'Buscar diagramas, piezas o acciones'}</span><Keys keys={['Ctrl', 'K']} />
+            </button>
+            <div className="htools">
+              <button type="button" className="htool" title={`Tema: ${THEMES.find(([t]) => t === theme)![1]}  T`} aria-label="Cambiar el tema" onClick={(e) => { themeFrom(e); setTheme(nextTheme(theme)); }}><Ic k={theme === 'hour' ? 'clock' : 'theme'} /></button>
+              <button type="button" className="htool" title="Atajos de teclado  ?" aria-label="Atajos de teclado" onClick={() => setKeysOpen(true)}><Ic k="help" /></button>
+              <div className="hwrap">
+                <button className="hbtn" type="button" aria-expanded={newMenu} onClick={() => setNewMenu(!newMenu)}><Ic k="plus" />Nuevo</button>
+                {newMenu && (
+                  <div className="hfloat hmenu right wide" onMouseLeave={() => setNewMenu(false)}>
+                    {project && <>
+                      <h6 className="msec">Diagrama en {project.name}</h6>
+                      {project.views.map((v) => (
+                        <button key={v.key} type="button" className={view?.key === v.key ? 'on' : ''} onClick={() => { setNewMenu(false); newIn(project, v); }}>
+                          <span className="lay">{v.short}</span><span><b>{v.name}</b><small>{v.question}</small></span>{view?.key === v.key && <Keys keys={['N']} />}
+                        </button>
+                      ))}
+                      <hr />
+                    </>}
+                    <button type="button" onClick={() => { setNewMenu(false); newLoose(); }}><Ic k="file" /><span><b>{project ? 'Diagrama sin proyecto' : 'Diagrama'}</b><small>Lo ordenas después</small></span>{!project && <Keys keys={['N']} />}</button>
+                    <button type="button" onClick={() => { setNewMenu(false); setWizard(true); }}><Ic k="library" /><span><b>Proyecto</b><small>Con marco de vistas</small></span><Keys keys={['P']} /></button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </header>
+
+          <main className="hmain" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}>
             {route.page === 'home' && <Home projects={projects} live={live} loose={loose} newLoose={newLoose} newProject={() => setWizard(true)} />}
             {route.page === 'project' && (project
               ? <ProjectPage key={project.id} project={project} live={live} view={view} />
               : <div className="epage"><Empty scene={emptySlotScene()} label="Hueco vacío" title="Ese proyecto ya no existe" text="Puede que se haya borrado. Sus diagramas están en la papelera." action={['Ir al inicio', () => go({ page: 'home' })]} /></div>)}
-            {route.page === 'loose' && <LoosePage list={loose} newLoose={newLoose} />}
+            {route.page === 'diagrams' && <AllDiagrams live={live} projects={projects} newLoose={newLoose} />}
             {route.page === 'trash' && <TrashPage list={trash} />}
-            {route.page === 'config' && <ConfigPage />}
+            {route.page === 'settings' && <SettingsPage />}
           </main>
         </div>
 
@@ -276,7 +332,16 @@ export function Hub() {
           </div>
         )}
         {moving && <MoveDialog ids={moving} onClose={() => setMoving(null)} />}
+        <CloudLayer />
         {wizard && <NewProject onClose={() => setWizard(false)} onCreated={(p) => { setWizard(false); go({ page: 'project', id: p.id }); }} />}
+        {palette && <Palette diagrams={live} projects={projects} actions={actions} where={whereOf} openDiagram={open} openProject={(id) => go({ page: 'project', id })}
+          thumb={(d) => <Thumb id={d.id} stamp={d.updatedAt} />} onClose={() => setPalette(false)} />}
+        {keysOpen && <ShortcutsDialog onClose={() => setKeysOpen(false)} groups={[
+          ['General', [[['Ctrl', 'K'], 'Buscar y acciones'], [['/'], 'Buscar'], [['?'], 'Esta lista'], [['T'], 'Cambiar el tema'], [['['], 'Contraer o abrir la barra']]],
+          ['Crear', [[['N'], 'Diagrama'], [['P'], 'Proyecto']]],
+          ['Ir a', [[['G', 'I'], 'Inicio'], [['G', 'D'], 'Todos los diagramas'], [['G', 'P'], 'Papelera'], [[','], 'Configuración']]],
+          ['En la búsqueda', [[['↑', '↓'], 'Moverse'], [['Enter'], 'Abrir'], [['Tab'], 'Cambiar el filtro'], [['Esc'], 'Cerrar']]],
+        ]} />}
       </div>
     </Ctx.Provider>
   );
@@ -284,47 +349,79 @@ export function Hub() {
 
 // ---------------------------------------------------------------- cuenta y espacio de trabajo
 
-function AccountMenu({ go }: { go: (r: Route) => void }) {
-  const acc = useAccount();
+/** La cuenta, abajo a la izquierda: avatar, nombre y plan; el menú se abre hacia arriba. */
+function AccountMenu({ go, theme, setTheme }: { go: (r: Route) => void; theme: ThemeChoice; setTheme: (t: ThemeChoice) => void }) {
+  const acc = useAccount(), session = useSession();
   const [openMenu, setOpen] = useState(false);
-  const [theme, setTheme] = useState<ThemeChoice>(readTheme());
-  useEffect(() => applyTheme(theme), [theme]);
+  const btn = useRef<HTMLButtonElement>(null);
+  // Fijo a la ventana: la barra lateral (que se desplaza y se contrae) no lo recorta.
+  const at = openMenu ? btn.current?.getBoundingClientRect() : undefined;
   const label = THEMES.find(([t]) => t === theme)![1];
+  const cur = session.current();
+  const plan = cur ? PLAN_NAMES[cur.plan] : 'Gratis';
+  const where = !cloudEnabled ? 'Plan Gratis, guardado en este navegador'
+    : session.user ? `Plan ${plan} con ${session.user.email}` : 'Sin cuenta: guardado en este navegador';
+  const name = acc.name.trim() || session.user?.email?.split('@')[0] || 'Tu cuenta';
+  useEffect(() => {
+    if (!openMenu) return;
+    const close = (e: Event) => { if (!(e.target as Element).closest?.('.hacct-wrap')) setOpen(false); };
+    addEventListener('pointerdown', close, true);
+    return () => removeEventListener('pointerdown', close, true);
+  }, [openMenu]);
   return (
-    <div className="hwrap">
-      <button type="button" className="havatar" aria-label="Cuenta" aria-expanded={openMenu} onClick={() => setOpen(!openMenu)}><img src={avatarUri(acc.seed)} alt="" /></button>
+    <div className="hwrap hacct-wrap">
+      <button ref={btn} type="button" className="hacct" aria-label="Cuenta" title={name} aria-expanded={openMenu} onClick={() => setOpen(!openMenu)}>
+        <span className="havatar"><img src={avatarUri(acc.seed)} alt="" /></span>
+        <span className="t"><b>{name}</b><small>{session.user ? `Plan ${plan}` : 'Sin cuenta'}</small></span>
+        <Ic k="chevron-down" />
+      </button>
       {openMenu && (
-        <div className="hfloat hmenu right acc" onMouseLeave={() => setOpen(false)}>
-          <div className="acchead"><span className="havatar big"><img src={avatarUri(acc.seed)} alt="" /></span><span><b>{acc.name || 'Tu cuenta'}</b><small>Plan Gratis, guardado en este navegador</small></span></div>
+        <div className="hfloat hmenu up acc" style={at ? { position: 'fixed', left: at.left, bottom: innerHeight - at.top + 6 } : undefined}>
+          <div className="acchead"><span className="havatar big"><img src={avatarUri(acc.seed)} alt="" /></span><span><b>{name}</b><small>{where}</small></span></div>
           <hr />
-          <button type="button" onClick={() => { setOpen(false); go({ page: 'config' }); }}><Ic k="properties" /><span><b>Configuración</b></span></button>
-          <button type="button" onClick={() => setTheme(nextTheme(theme))}><Ic k={theme === 'hour' ? 'clock' : 'theme'} /><span><b>Tema</b><small>{label[0]!.toUpperCase() + label.slice(1)}</small></span></button>
+          <button type="button" onClick={() => { setOpen(false); go({ page: 'settings' }); }}><Ic k="properties" /><span><b>Configuración</b></span><Keys keys={[',']} /></button>
+          <button type="button" onClick={(e) => { themeFrom(e); setTheme(nextTheme(theme)); }}><Ic k={theme === 'hour' ? 'clock' : 'theme'} /><span><b>Tema</b><small>{label[0]!.toUpperCase() + label.slice(1)}</small></span><Keys keys={['T']} /></button>
+          {cloudEnabled && cur?.plan === 'free' && session.user && <button type="button" onClick={() => { setOpen(false); openUpgrade(); }}><Ic k="plus" /><span><b>Mejorar el plan</b><small>Diagramas ilimitados, PNG, SVG y PDF</small></span></button>}
           <button type="button" onClick={() => { location.href = SITE_URL; }}><Ic k="home" /><span><b>Ir al sitio de eUML</b></span></button>
           <hr />
-          <button type="button" disabled><Ic k="link" /><span><b>Iniciar sesión</b><small>Pronto: tus diagramas en la nube</small></span></button>
+          {!cloudEnabled
+            ? <button type="button" disabled><Ic k="link" /><span><b>Iniciar sesión</b><small>Pronto: tus diagramas en la nube</small></span></button>
+            : session.user
+              ? <button type="button" onClick={() => { setOpen(false); void session.signOut(); }}><Ic k="link" /><span><b>Cerrar sesión</b><small>Tus diagramas siguen en la nube</small></span></button>
+              : <button type="button" onClick={() => { setOpen(false); openAuth(); }}><Ic k="link" /><span><b>Iniciar sesión</b><small>Tus diagramas en la nube, en cualquier computadora</small></span></button>}
         </div>
       )}
     </div>
   );
 }
 
-/** Espacio de trabajo como en Teams: Personal ahora, los equipos del plan Team después. */
+/** Espacios: este navegador sin cuenta; con cuenta, Personal y los equipos, cada uno con su plan. */
 function SpaceSwitcher({ go }: { go: (r: Route) => void }) {
+  const session = useSession();
   const [openMenu, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const at = openMenu ? btn.current?.getBoundingClientRect() : undefined;
+  const cur = session.current();
+  const letter = (name: string) => name.trim()[0]?.toUpperCase() ?? 'P';
+  const sub = (w: { kind: string; plan: keyof typeof PLAN_NAMES; role: keyof typeof ROLE_NAMES }) => `Plan ${PLAN_NAMES[w.plan]}${w.kind === 'team' ? ` como ${ROLE_NAMES[w.role].toLowerCase()}` : ''}`;
   return (
     <div className="hwrap space">
       <button ref={btn} type="button" className="hspace" aria-expanded={openMenu} onClick={() => setOpen(!openMenu)}>
-        <span className="sq">P</span><span><b>Personal</b><small>Plan Gratis</small></span><Ic k="chevron-down" />
+        <span><b>{cur?.name ?? 'Personal'}</b><small>{cur ? `Plan ${PLAN_NAMES[cur.plan]}` : session.user || !cloudEnabled ? 'Plan Gratis' : 'En este navegador'}</small></span><Ic k="chevron-down" />
       </button>
       {openMenu && (
-        <div className="hfloat hmenu wide" style={at ? { left: at.left, top: at.bottom + 6, width: at.width } : undefined} onMouseLeave={() => setOpen(false)}>
+        <div className="hfloat hmenu wide" style={at ? { left: Math.max(8, at.left - 40), top: at.bottom + 8 } : undefined} onMouseLeave={() => setOpen(false)}>
           <h6 className="msec">Espacios</h6>
-          <button type="button" className="on" onClick={() => setOpen(false)}><span className="sq">P</span><span><b>Personal</b><small>Solo tú</small></span><Ic k="check" /></button>
-          <button type="button" disabled><span className="sq ghost"><Ic k="plus" /></span><span><b>Crear un equipo</b><small>Proyectos compartidos con el plan Team</small></span></button>
+          {session.user ? session.workspaces.map((w) => (
+            <button key={w.id} type="button" className={w.id === cur?.id ? 'on' : ''} onClick={() => { setOpen(false); void session.switchTo(w.id).then(() => go({ page: 'home' })); }}>
+              <span className="sq">{letter(w.name)}</span><span><b>{w.name}</b><small>{w.kind === 'personal' ? `Solo tú en plan ${PLAN_NAMES[w.plan]}` : sub(w)}</small></span>{w.id === cur?.id && <Ic k="check" />}
+            </button>
+          )) : <button type="button" className="on" onClick={() => setOpen(false)}><span className="sq">P</span><span><b>Personal</b><small>En este navegador</small></span><Ic k="check" /></button>}
+          {cloudEnabled
+            ? <button type="button" onClick={() => { setOpen(false); session.user ? openTeam() : openAuth('Entra para crear un equipo.'); }}><span className="sq ghost"><Ic k="plus" /></span><span><b>Crear un equipo</b><small>Proyectos compartidos con el plan Team</small></span></button>
+            : <button type="button" disabled><span className="sq ghost"><Ic k="plus" /></span><span><b>Crear un equipo</b><small>Proyectos compartidos con el plan Team</small></span></button>}
           <hr />
-          <button type="button" onClick={() => { setOpen(false); go({ page: 'config' }); }}><Ic k="properties" /><span><b>Configuración del espacio</b></span></button>
+          <button type="button" onClick={() => { setOpen(false); go({ page: 'settings' }); }}><Ic k="properties" /><span><b>Configuración del espacio</b></span></button>
         </div>
       )}
     </div>
@@ -345,11 +442,11 @@ function Empty({ scene, title, text, action, label }: { scene: string; title: st
 }
 
 /** Cabecera de página: rótulo en mono, título condensado, datos en fichas y las acciones a la derecha. */
-function PageHead({ kick, title, chips, children }: { kick: string; title: ReactNode; chips?: string[]; children?: ReactNode }) {
+function PageHead({ kick, title, chips, children }: { kick: string; title: ReactNode; chips?: [string, ReactNode][]; children?: ReactNode }) {
   return (
     <div className="ehead">
       <div className="et"><span className="kick">{kick}</span>{title}</div>
-      {!!chips?.length && <div className="echips">{chips.map((c) => <span key={c}>{c}</span>)}</div>}
+      {!!chips?.length && <TitleBlock items={chips} label="Datos" />}
       <span className="sp" />
       {children}
     </div>
@@ -388,7 +485,7 @@ function BulkBar({ count, actions, onClear }: { count: number; actions: { label:
 }
 
 /** Tarjeta de diagrama: miniatura, nombre, tipo y número; casilla para elegir varias. */
-function DCard({ d, sub, code, checked, selecting, onToggle }: { d: DiagramMeta; sub: string; code?: string; checked?: boolean; selecting?: boolean; onToggle?: () => void }) {
+function DCard({ d, sub, code, checked, selecting, onToggle, placed }: { d: DiagramMeta; sub: string; code?: string; checked?: boolean; selecting?: boolean; onToggle?: () => void; placed?: boolean }) {
   const ctx = useContext(Ctx), ws = useWorkspace();
   const editing = ctx.renaming === `d:${d.id}`;
   const click = (e: MouseEvent) => {
@@ -406,11 +503,20 @@ function DCard({ d, sub, code, checked, selecting, onToggle }: { d: DiagramMeta;
       <div className="fb">
         {editing ? <Rename value={d.title} onDone={(v) => { if (v) ws.renameDiagram(d.id, v); ctx.rename(null); }} /> : <b>{d.title}</b>}
         {code && <span className="lay">{code}</span>}
+        {placed && <Place d={d} />}
         <small className="meta">{sub}</small>
         <button type="button" className="more" aria-label="Acciones del diagrama" onClick={(e) => { e.stopPropagation(); ctx.menu(anchor(e), diagramItems(d, ctx)); }}><Ic k="menu" /></button>
       </div>
     </div>
   );
+}
+
+/** Dónde vive un diagrama: la seña y el nombre de su proyecto con la vista, o "Sin proyecto" punteado. */
+function Place({ d }: { d: DiagramMeta }) {
+  const p = useWorkspace((x) => x.projects.find((q) => q.id === d.projectId));
+  if (!p) return <span className="fplace none"><i className="nomark" />Sin proyecto</span>;
+  const v = p.views.find((x) => x.key === d.viewKey);
+  return <span className="fplace"><ProjectMark id={p.id} name={p.name} size={16} /><b>{p.name}</b>{v && <em>{v.short}</em>}</span>;
 }
 
 interface Group { view: ViewDef; items: DiagramMeta[]; onNew: () => void; onPick: () => void }
@@ -420,8 +526,8 @@ interface Group { view: ViewDef; items: DiagramMeta[]; onNew: () => void; onPick
  * láminas con número, tipo y cifras en columnas y, a la derecha, la lámina elegida con su cajetín y con qué comparte
  * elementos. En los dos, Ctrl o la casilla eligen varias y la barra flotante actúa sobre ellas.
  */
-function Browser({ items, groups, mode, code, place, newTile, empty }: {
-  items: DiagramMeta[]; groups?: Group[]; mode: Mode; code?: Map<string, string>;
+function Browser({ items, groups, mode, code, place, newTile, empty, placed }: {
+  items: DiagramMeta[]; groups?: Group[]; mode: Mode; code?: Map<string, string>; placed?: boolean;
   place: (d: DiagramMeta) => { project: string; view: string };
   newTile?: [string, () => void]; empty: ReactNode;
 }) {
@@ -442,7 +548,7 @@ function Browser({ items, groups, mode, code, place, newTile, empty }: {
   }, [sel]);
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const sub = (d: DiagramMeta) => `${typeLabel(types.get(d.id))}, ${d.stats.nodes} el., ${ago(d.updatedAt)}`;
-  const card = (d: DiagramMeta) => <DCard key={d.id} d={d} sub={sub(d)} code={code?.get(d.id)} checked={sel.has(d.id)} selecting={sel.size > 0} onToggle={() => toggle(d.id)} />;
+  const card = (d: DiagramMeta) => <DCard key={d.id} d={d} sub={sub(d)} code={code?.get(d.id)} checked={sel.has(d.id)} selecting={sel.size > 0} onToggle={() => toggle(d.id)} placed={placed} />;
   const bulk = sel.size > 0 && (
     <BulkBar count={sel.size} onClear={() => setSel(new Set())} actions={[
       { label: 'Mover a…', icon: 'move', main: true, run: () => ctx.move([...sel]) },
@@ -486,19 +592,20 @@ function Browser({ items, groups, mode, code, place, newTile, empty }: {
           <td className="c"><button type="button" className="ck" aria-label="Elegir" aria-pressed={sel.has(d.id)} onClick={(e) => { e.stopPropagation(); toggle(d.id); }}>{sel.has(d.id) && <Ic k="check" />}</button></td>
           {code && <td className="n">{code.get(d.id)}</td>}
           <td className="t"><span className="mini"><Thumb id={d.id} stamp={d.updatedAt} /></span><b>{d.title}</b>{d.pinned && <Ic k="pin" />}</td>
+          {placed && <td><Place d={d} /></td>}
           <td>{typeLabel(types.get(d.id))}</td>
           <td className="m">{d.stats.nodes}</td>
           <td className="m">{d.stats.edges}</td>
           <td className="m">{ago(d.updatedAt)}</td>
         </tr>
   );
-  const cols = code ? 7 : 6;
+  const cols = (code ? 7 : 6) + (placed ? 1 : 0);
   return (
     <div className="ebody list">
       <div className="elist">
         <div className="etable">
           <table className="reg">
-            <thead><tr><th className="c" />{code && <th>N.º</th>}<th>Diagrama</th><th>Tipo</th><th className="m">Elem.</th><th className="m">Conex.</th><th className="m">Cambio</th></tr></thead>
+            <thead><tr><th className="c" />{code && <th>N.º</th>}<th>Diagrama</th>{placed && <th>Proyecto</th>}<th>Tipo</th><th className="m">Elem.</th><th className="m">Conex.</th><th className="m">Cambio</th></tr></thead>
             <tbody>
               {groups ? groups.map((g) => [
                 <tr key={`g-${g.view.key}`} className="g"><td colSpan={cols}><span><span className="lay">{g.view.short}</span><button type="button" className="glink" onClick={g.onPick}>{g.view.name}</button><small>{g.view.question}</small><em>{g.items.length}</em></span></td></tr>,
@@ -533,7 +640,7 @@ function Inspector({ d, code, type, place, codes }: { d: DiagramMeta; code?: str
         <span className="kick">Comparte elementos con</span>
         {related.length ? related.slice(0, 4).map((r) => (
           <button key={r.meta.id} type="button" className="trow2" onClick={() => open(r.meta.id)}>
-            <code>{codes?.get(r.meta.id) ?? (r.meta.projectId ? '...' : 'suelto')}</code><span>{r.meta.title}</span><small>{plural(r.count, 'elemento', 'elementos')}</small>
+            <code>{codes?.get(r.meta.id) ?? (r.meta.projectId ? '...' : 'sin proy.')}</code><span>{r.meta.title}</span><small>{plural(r.count, 'elemento', 'elementos')}</small>
           </button>
         )) : <p className="hint">Ningún otro diagrama usa sus elementos.</p>}
       </div>
@@ -560,6 +667,7 @@ function ProjectCard({ p, live }: { p: Project; live: DiagramMeta[] }) {
       onContextMenu={(e) => { e.preventDefault(); ctx.menu(e, projectItems(p, ctx)); }}>
       <div className="pc-art"><IsoArt svg={scene} label={`Vistas de ${p.name}`} /></div>
       <div className="pc-h">
+        <ProjectMark id={p.id} name={p.name} size={30} className="pc-mark" />
         <small>«proyecto»</small>
         {ctx.renaming === `p:${p.id}` ? <Rename value={p.name} onDone={(v) => { if (v?.trim()) ws.updateProject(p.id, { name: v.trim() }); ctx.rename(null); }} /> : <b>{p.name}</b>}
         <em>{p.pinned ? '{fijado}' : ' '}</em>
@@ -577,55 +685,56 @@ function ProjectCard({ p, live }: { p: Project; live: DiagramMeta[] }) {
 
 function Home({ projects, live, loose, newLoose, newProject }: { projects: Project[]; live: DiagramMeta[]; loose: DiagramMeta[]; newLoose: () => void; newProject: () => void }) {
   const ws = useWorkspace(), acc = useAccount(), ctx = useContext(Ctx);
-  const recent = [...live].filter((d) => d.openedAt).sort((a, b) => b.openedAt! - a.openedAt!).slice(0, 4);
-  const looseSorted = sortList(loose, 'recent');
+  // Recientes: lo último que se abrió (o, si nada se ha abierto, lo último que cambió).
+  const opened = [...live].filter((d) => d.openedAt).sort((a, b) => b.openedAt! - a.openedAt!);
+  const recent = (opened.length ? opened : sortList(live, 'recent')).slice(0, 6);
   const shared = useMemo(() => sharedElements(ws.projects, ws.diagrams).slice(0, 6), [ws.projects, ws.diagrams]);
-  const where = (d: DiagramMeta) => { const p = ws.projects.find((x) => x.id === d.projectId); return p ? `${p.name} / ${p.views.find((v) => v.key === d.viewKey)?.short ?? ''}, ${ago(d.openedAt)}` : `suelto, ${ago(d.openedAt)}`; };
   const cta = useMemo(() => emptyProjectsScene(), []);
   const first = acc.name.trim().split(' ')[0];
-  // Primera vez, sin proyectos: el cierre de la landing (una plataforma lista para su primer diagrama) como bienvenida.
-  if (!projects.length && !loose.length) return (
+  // Primera vez, sin nada: el cierre de la landing (una plataforma lista para su primer diagrama) como bienvenida.
+  if (!projects.length && !live.length) return (
     <div className="epage">
       <section className="welcome">
         <div><span className="kick">Mis proyectos y diagramas</span><h1>{first ? `Hola, ${first}. ` : ''}Tu primer plano empieza aquí.</h1>
-          <p>Un proyecto ordena los diagramas de un sistema en vistas estándar, como el modelo 4+1. Si solo quieres dibujar, empieza con un diagrama suelto y lo ordenas después.</p>
-          <div className="acts"><button type="button" className="hbtn" onClick={newProject}><Ic k="plus" />Crear un proyecto</button><button type="button" className="hbtn ghost" onClick={newLoose}>Dibujar un diagrama suelto</button></div></div>
+          <p>Un proyecto ordena los diagramas de un sistema en vistas estándar, como el modelo 4+1. Si solo quieres dibujar, empieza con un diagrama y lo ordenas después.</p>
+          <div className="acts"><button type="button" className="hbtn" onClick={newProject}><Ic k="plus" />Crear un proyecto</button><button type="button" className="hbtn ghost" onClick={newLoose}>Dibujar un diagrama</button></div></div>
         <IsoArt svg={cta} label="Una plataforma lista para su primer diagrama" className="wart" />
       </section>
     </div>
   );
-  const withDiagrams = projects.filter((p) => live.some((d) => d.projectId === p.id)).length;
   return (
     <div className="epage">
-      <PageHead kick="Mis proyectos y diagramas" title={<h1>{first ? `Hola, ${first}` : 'Inicio'}</h1>} chips={[plural(projects.length, 'proyecto', 'proyectos'), plural(live.length, 'diagrama', 'diagramas'), plural(loose.length, 'suelto', 'sueltos')]}>
-        <button type="button" className="hbtn ghost" onClick={newLoose}><Ic k="file" />Diagrama suelto</button>
-        <button type="button" className="hbtn" onClick={newProject}><Ic k="plus" />Proyecto</button>
-      </PageHead>
-      <InfoBar>
-        {projects.length ? <span><b>{withDiagrams} de {projects.length}</b> {projects.length === 1 ? 'proyecto tiene' : 'proyectos tienen'} diagramas.{loose.length > 0 && <> {plural(loose.length, 'diagrama suelto espera', 'diagramas sueltos esperan')} un proyecto.</>}</span> : 'Todavía no hay proyectos. Un proyecto ordena los diagramas de un sistema en vistas estándar.'}
-      </InfoBar>
+      <PageHead kick="Mis proyectos y diagramas" title={<h1>{first ? `Hola, ${first}` : 'Inicio'}</h1>}
+        chips={[['Proyectos', projects.length], ['Diagramas', live.length], ...(loose.length ? [['Sin proyecto', loose.length] as [string, number]] : [])]} />
       <div className={shared.length ? 'ebody home with-aside' : 'ebody home'}>
         <div className="hcol">
-          {recent.length > 0 && (
-            <section className="block">
-              <div className="bhead"><h2>Continuar</h2><small>lo último que abriste</small></div>
-              <div className="egrid">{recent.map((d) => <DCard key={d.id} d={d} sub={where(d)} />)}</div>
-            </section>
-          )}
           <section className="block">
-            <div className="bhead"><h2>Proyectos</h2><small>la escena muestra sus vistas, más alta la que tiene más diagramas</small></div>
+            <div className="bhead">
+              <span className="bico"><Ic k="library" /></span><h2>Proyectos</h2><em>{projects.length}</em>
+              <small>cada uno con su seña; la escena muestra sus vistas, más alta la que tiene más diagramas</small>
+            </div>
             {projects.length ? (
               <div className="pgrid">
                 {projects.map((p) => <ProjectCard key={p.id} p={p} live={live} />)}
                 <button type="button" className="pclass add" onClick={newProject}><Ic k="plus" />Nuevo proyecto</button>
               </div>
-            ) : <Empty scene={cta} label="Plataforma vacía" title="Ordena tus diagramas en proyectos" text="Un proyecto agrupa los diagramas de un sistema en vistas estándar (4+1, C4, arc42)." action={['Crear un proyecto', newProject]} />}
+            ) : (
+              <div className="pnone">
+                <IsoArt svg={cta} label="Plataforma vacía" className="pnone-art" />
+                <span><b>Ordena tus diagramas en proyectos</b><small>Un proyecto agrupa los diagramas de un sistema en vistas estándar (4+1, C4, arc42).{loose.length ? ` Tienes ${plural(loose.length, 'diagrama', 'diagramas')} sin proyecto esperando uno.` : ''}</small></span>
+                <button type="button" className="hbtn" onClick={newProject}><Ic k="plus" />Crear un proyecto</button>
+              </div>
+            )}
           </section>
           <section className="block">
-            <div className="bhead"><h2>Diagramas sueltos</h2><small>sin proyecto; arrastra uno a un proyecto de la barra lateral para ordenarlo</small><span className="sp" />{loose.length > 7 && <button type="button" className="glink" onClick={() => ctx.go({ page: 'loose' })}>Ver los {loose.length}<Ic k="chevron-right" /></button>}</div>
+            <div className="bhead">
+              <span className="bico"><Ic k="diagram" /></span><h2>Diagramas recientes</h2><em>{live.length}</em>
+              <small>cada tarjeta dice a qué proyecto pertenece</small>
+              <span className="sp" /><button type="button" className="glink" onClick={() => ctx.go({ page: 'diagrams' })}>Ver todos<Ic k="chevron-right" /></button>
+            </div>
             <div className="egrid">
-              {looseSorted.slice(0, 7).map((d) => <DCard key={d.id} d={d} sub={`${plural(d.stats.nodes, 'elemento', 'elementos')}, ${ago(d.updatedAt)}`} />)}
-              <button type="button" className="fc newc" onClick={newLoose}><span><Ic k="plus" />Diagrama suelto</span></button>
+              {recent.map((d) => <DCard key={d.id} d={d} sub={d.openedAt ? `abierto ${ago(d.openedAt)}` : `cambio ${ago(d.updatedAt)}`} placed />)}
+              <button type="button" className="fc newc" onClick={newLoose}><span><Ic k="plus" />Diagrama</span></button>
             </div>
           </section>
         </div>
@@ -656,21 +765,16 @@ function ProjectPage({ project, live, view }: { project: Project; live: DiagramM
   };
   const pick = (key?: string) => ctx.go({ page: 'project', id: project.id, view: key });
   const dropOn = (key: string) => (e: DragEvent) => { const id = e.dataTransfer.getData(DRAG); if (id) { e.preventDefault(); ws.move(id, project.id, key); } };
-  const newMenu = (e: MouseEvent) => {
-    if (view) return create(view);
-    ctx.menu(anchor(e), [{ label: 'En la vista', head: true, run: () => {} }, ...project.views.map((v) => ({ label: v.name, note: v.question, run: () => create(v) }))]);
-  };
   const items = sortList(view ? own.filter((d) => d.viewKey === view.key) : own, sort, code);
   const groups: Group[] | undefined = view ? undefined : project.views.map((v) => ({ view: v, items: items.filter((d) => d.viewKey === v.key), onNew: () => create(v), onPick: () => pick(v.key) }));
   const place = (d: DiagramMeta) => ({ project: project.name, view: project.views.find((v) => v.key === d.viewKey)?.name ?? '' });
   return (
     <div className="epage">
-      <PageHead kick="«proyecto»" chips={[`marco ${frameworkOf(project.framework).name}`, plural(own.length, 'diagrama', 'diagramas'), `cambio ${ago(project.updatedAt)}`]}
+      <PageHead kick="«proyecto»" chips={[['Marco', frameworkOf(project.framework).name], ['Diagramas', own.length], ['Último cambio', ago(project.updatedAt)]]}
         title={ctx.renaming === `p:${project.id}`
           ? <Rename value={project.name} className="h1" onDone={(val) => { if (val?.trim()) ws.updateProject(project.id, { name: val.trim() }); ctx.rename(null); }} />
           : <h1 onDoubleClick={() => ctx.rename(`p:${project.id}`)} title="Doble clic para renombrar">{project.name}</h1>}>
-        <button type="button" className="hbtn ghost" onClick={(e) => ctx.menu(anchor(e), projectItems(project, ctx))}><Ic k="menu" />Proyecto</button>
-        <button type="button" className="hbtn" onClick={newMenu}><Ic k="plus" />Diagrama</button>
+        <button type="button" className="hbtn ghost" onClick={(e) => ctx.menu(anchor(e), projectItems(project, ctx))}><Ic k="menu" />Acciones del proyecto</button>
       </PageHead>
       <InfoBar sort={sort} setSort={setSort} sorts={['recent', 'name', 'code']} mode={mode} setMode={setMode}>
         <span className="cover" aria-hidden="true">{project.views.map((v) => <i key={v.key} className={count(v.key) ? '' : 'o'} title={v.name} />)}</span>
@@ -699,20 +803,41 @@ function ProjectPage({ project, live, view }: { project: Project; live: DiagramM
   );
 }
 
-function LoosePage({ list, newLoose }: { list: DiagramMeta[]; newLoose: () => void }) {
-  const [mode, setMode] = useMode('loose');
+/** Todos los diagramas del espacio, con filtros por proyecto (también "Sin proyecto") y por tipo. */
+function AllDiagrams({ live, projects, newLoose }: { live: DiagramMeta[]; projects: Project[]; newLoose: () => void }) {
+  const ctx = useContext(Ctx);
+  const [mode, setMode] = useMode('all');
   const [sort, setSort] = useSort();
-  const items = sortList(list, sort === 'code' ? 'recent' : sort);
+  const [where, setWhere] = useState<string>('all'); // 'all', 'none' o el id de un proyecto
+  const [type, setType] = useState<string>('all');
+  const types = useTypes(live);
+  const inScope = live.filter((d) => where === 'all' || (where === 'none' ? !d.projectId : d.projectId === where));
+  const typeKeys = [...new Set(inScope.map((d) => types.get(d.id) ?? ''))];
+  const items = sortList(inScope.filter((d) => type === 'all' || (types.get(d.id) ?? '') === type), sort === 'code' ? 'recent' : sort);
+  const none = live.filter((d) => !d.projectId).length;
+  const proj = projects.find((p) => p.id === where);
+  const place = (d: DiagramMeta) => { const p = projects.find((x) => x.id === d.projectId); return { project: p?.name ?? 'sin proyecto', view: p?.views.find((v) => v.key === d.viewKey)?.name ?? 'ninguna' }; };
+  const pickType = (e: MouseEvent) => ctx.menu(anchor(e), [
+    { label: 'Todos los tipos', icon: type === 'all' ? 'check' : undefined, run: () => setType('all') },
+    ...typeKeys.map((k) => ({ label: typeLabel((k || null) as DiagramType | null), icon: (type === k ? 'check' : undefined) as IconName | undefined, run: () => setType(k) })),
+  ]);
   return (
     <div className="epage">
-      <PageHead kick="Sin proyecto" title={<h1>Diagramas sueltos</h1>} chips={[plural(list.length, 'diagrama', 'diagramas')]}>
-        <button type="button" className="hbtn" onClick={newLoose}><Ic k="plus" />Diagrama suelto</button>
-      </PageHead>
+      <PageHead kick="En este espacio" title={<h1>Todos los diagramas</h1>} chips={[['Diagramas', live.length], ['En proyectos', live.length - none], ['Sin proyecto', none]]} />
+      <div className="dfilter" role="tablist" aria-label="Proyecto">
+        <button type="button" role="tab" aria-selected={where === 'all'} className={where === 'all' ? 'on' : ''} onClick={() => setWhere('all')}>Todos<em>{live.length}</em></button>
+        {projects.map((p) => {
+          const n = live.filter((d) => d.projectId === p.id).length;
+          return <button key={p.id} type="button" role="tab" aria-selected={where === p.id} className={where === p.id ? 'on' : ''} onClick={() => setWhere(p.id)}><ProjectMark id={p.id} name={p.name} size={18} />{p.name}<em>{n}</em></button>;
+        })}
+        {none > 0 && <button type="button" role="tab" aria-selected={where === 'none'} className={where === 'none' ? 'on' : ''} onClick={() => setWhere('none')}><i className="nomark" />Sin proyecto<em>{none}</em></button>}
+      </div>
       <InfoBar sort={sort === 'code' ? 'recent' : sort} setSort={setSort} sorts={['recent', 'name']} mode={mode} setMode={setMode}>
-        Para dibujar sin decidir proyecto. Arrastra uno a un proyecto de la barra lateral o elige varios y usa Mover a.
+        <button type="button" className="fchip" onClick={pickType}><Ic k="filter" />{type === 'all' ? 'Todos los tipos' : typeLabel((type || null) as DiagramType | null)}</button>
+        <span>{where === 'none' ? 'Sin proyecto todavía: elige varios y usa Mover a, o arrástralos a un proyecto de la barra lateral.' : proj ? <>Los de <b>{proj.name}</b>. <button type="button" className="glink" onClick={() => ctx.go({ page: 'project', id: proj.id })}>Abrir el proyecto con sus vistas</button></> : 'Cada tarjeta dice a qué proyecto pertenece.'}</span>
       </InfoBar>
-      <Browser items={items} mode={mode} place={() => ({ project: 'sin proyecto', view: 'ninguna' })} newTile={['Diagrama suelto', newLoose]}
-        empty={<Empty scene={emptySlotScene()} label="Una pieza por bajar a su hueco" title="No hay diagramas sueltos" text="Un diagrama suelto es para dibujar ya, sin decidir proyecto. Cuando crezca, lo mueves a uno." action={['Nuevo diagrama suelto', newLoose]} />} />
+      <Browser items={items} mode={mode} place={place} placed={where === 'all' || where === 'none'} newTile={where === 'none' || where === 'all' ? ['Diagrama', newLoose] : undefined}
+        empty={<Empty scene={emptySlotScene()} label="Una pieza por bajar a su hueco" title="Ningún diagrama aquí" text={type !== 'all' ? 'Ninguno de ese tipo con este filtro.' : 'Crea un diagrama; puedes ordenarlo en un proyecto después.'} action={['Nuevo diagrama', newLoose]} />} />
     </div>
   );
 }
@@ -721,14 +846,14 @@ function TrashPage({ list }: { list: DiagramMeta[] }) {
   const ws = useWorkspace();
   const [sel, setSel] = useState<Set<string>>(new Set());
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const was = (d: DiagramMeta) => { const p = ws.projects.find((x) => x.id === d.projectId); return p ? `${p.name} / ${p.views.find((v) => v.key === d.viewKey)?.name ?? ''}` : 'suelto'; };
+  const was = (d: DiagramMeta) => { const p = ws.projects.find((x) => x.id === d.projectId); return p ? `${p.name} / ${p.views.find((v) => v.key === d.viewKey)?.name ?? ''}` : 'sin proyecto'; };
   const empty = () => { if (window.confirm(`¿Borrar para siempre ${plural(list.length, 'diagrama', 'diagramas')}? No se puede deshacer.`)) list.forEach((d) => ws.purge(d.id)); };
   return (
     <div className="epage">
-      <PageHead kick="Papelera" title={<h1>Papelera</h1>} chips={[plural(list.length, 'diagrama', 'diagramas')]}>
+      <PageHead kick="Papelera" title={<h1>Papelera</h1>} chips={[['Diagramas', list.length]]}>
         {list.length > 0 && <button type="button" className="hbtn ghost" onClick={empty}><Ic k="trash" />Vaciar papelera</button>}
       </PageHead>
-      <InfoBar>Restaura un diagrama a donde estaba (si su proyecto ya no existe, queda suelto) o bórralo para siempre.</InfoBar>
+      <InfoBar>Restaura un diagrama a donde estaba (si su proyecto ya no existe, queda sin proyecto) o bórralo para siempre.</InfoBar>
       {list.length ? (
         <div className="ebody list">
           <div className="elist one">
@@ -756,49 +881,6 @@ function TrashPage({ list }: { list: DiagramMeta[] }) {
           ]} />}
         </div>
       ) : <div className="eempty"><Empty scene={trashScene()} label="Papelera vacía" title="La papelera está vacía" text="Lo que mandes a la papelera aparece aquí y se puede restaurar." /></div>}
-    </div>
-  );
-}
-
-function ConfigPage() {
-  const acc = useAccount(), ws = useWorkspace();
-  const [theme, setTheme] = useState<ThemeChoice>(readTheme());
-  useEffect(() => applyTheme(theme), [theme]);
-  const [tips, setTips] = useState(() => store.get('euml.hub.suggest') !== 'off');
-  const [msg, setMsg] = useState('');
-  const file = useRef<HTMLInputElement>(null);
-  const backup = () => {
-    const url = URL.createObjectURL(new Blob([ws.exportAll()], { type: 'application/json' }));
-    const a = document.createElement('a'); a.href = url; a.download = `euml-respaldo-${new Date().toISOString().slice(0, 10)}.json`; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-  return (
-    <div className="epage">
-      <PageHead kick="Cuenta y preferencias" title={<h1>Configuración</h1>} chips={['guardado en este navegador']} />
-      <InfoBar>Todo vive en este navegador hasta que haya inicio de sesión. Descarga un respaldo de vez en cuando.</InfoBar>
-      <div className="ebody cfgs">
-        <section className="cfg">
-          <h2>Cuenta</h2>
-          <div className="cfgrow"><span className="havatar big"><img src={avatarUri(acc.seed)} alt="" /></span><span><b>Nombre</b><small>Así te saluda el inicio.</small></span><input className="hinput" value={acc.name} placeholder="Tu nombre" onChange={(e) => acc.set({ name: e.target.value })} aria-label="Nombre" /></div>
-          <div className="cfgrow"><span><b>Plan</b><small>Gratis. Pro Personal y Team llegan con el inicio de sesión.</small></span><a className="hbtn ghost" href={`${SITE_URL}/pricing`}>Ver planes</a></div>
-        </section>
-        <section className="cfg">
-          <h2>Preferencias</h2>
-          <div className="cfgrow"><span><b>Tema</b><small>También se cambia desde la cuenta.</small></span>
-            <span className="eseg" role="group" aria-label="Tema">{THEMES.map(([t, l]) => <button key={t} type="button" aria-pressed={theme === t} onClick={() => setTheme(t)}>{l[0]!.toUpperCase() + l.slice(1)}</button>)}</span></div>
-          <div className="cfgrow"><span><b>Marco para proyectos nuevos</b><small>El que aparece elegido en el asistente.</small></span>
-            <span className="eseg" role="group" aria-label="Marco">{FRAMEWORKS.map((f) => <button key={f.id} type="button" aria-pressed={acc.framework === f.id} onClick={() => acc.set({ framework: f.id })}>{f.name}</button>)}</span></div>
-          <div className="cfgrow"><span><b>Sugerir tipos por vista</b><small>La fila bajo las pestañas de un proyecto con los diagramas que suelen ir en cada vista.</small></span>
-            <span className="eseg" role="group" aria-label="Sugerencias"><button type="button" aria-pressed={tips} onClick={() => { setTips(true); store.set('euml.hub.suggest', 'on'); }}>Sí</button><button type="button" aria-pressed={!tips} onClick={() => { setTips(false); store.set('euml.hub.suggest', 'off'); }}>No</button></span></div>
-        </section>
-        <section className="cfg">
-          <h2>Datos</h2>
-          <div className="cfgrow"><span><b>Respaldo</b><small>Para no perder nada o pasarlo a otra computadora.</small></span>
-            <span className="row"><button type="button" className="hbtn ghost" onClick={backup}><Ic k="download" />Descargar respaldo</button><button type="button" className="hbtn ghost" onClick={() => file.current?.click()}><Ic k="upload" />Importar</button></span></div>
-          <input ref={file} type="file" accept=".json,application/json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { setMsg(`Se importaron ${plural(ws.importAll(await f.text()), 'diagrama', 'diagramas')}.`); } catch { setMsg('Ese archivo no es un respaldo de eUML.'); } }} />
-          {msg && <p className="hint">{msg}</p>}
-        </section>
-      </div>
     </div>
   );
 }
@@ -873,7 +955,7 @@ function MoveDialog({ ids, onClose }: { ids: string[]; onClose: () => void }) {
   if (!d) return null;
   const many = ds.length > 1;
   const doc = loadDoc(d.id);
-  const list = ws.projects.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.updatedAt - a.updatedAt);
+  const list = ws.projects.filter((p) => !q.trim() || match(q, [{ text: p.name, weight: 1 }])).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.updatedAt - a.updatedAt);
   const target = ws.projects.find((p) => p.id === pid);
   const suggested = target && !many ? viewFor(target, doc) : null;
   const chosen = pid === '' ? '' : vkey ?? suggested ?? (many ? null : null);
@@ -881,19 +963,19 @@ function MoveDialog({ ids, onClose }: { ids: string[]; onClose: () => void }) {
   const now = ws.projects.find((p) => p.id === d.projectId);
   // Varios sin vista elegida: cada uno va a la vista de su tipo.
   const done = () => { ds.forEach((x) => ws.move(x.id, pid || undefined, pid ? chosen ?? undefined : undefined)); onClose(); };
-  const dest = pid === '' ? 'Destino: diagramas sueltos' : target ? `Destino: ${target.name} / ${target.views.find((v) => v.key === chosen)?.name ?? 'la vista de su tipo'}` : '';
+  const dest = pid === '' ? 'Destino: sin proyecto' : target ? `Destino: ${target.name} / ${target.views.find((v) => v.key === chosen)?.name ?? 'la vista de su tipo'}` : '';
   return (
     <div className="hmodal" role="dialog" aria-modal="true" aria-label="Mover" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
       <div className="mvd">
         <div className="mvhead">
-          <span><small className="kick">Mover</small><b>{many ? plural(ds.length, 'diagrama', 'diagramas') : d.title}</b><small>{many ? ds.map((x) => x.title).join(', ') : `Ahora en ${now ? `${now.name} / ${now.views.find((v) => v.key === d.viewKey)?.name ?? ''}` : 'diagramas sueltos'}`}</small></span>
+          <span><small className="kick">Mover</small><b>{many ? plural(ds.length, 'diagrama', 'diagramas') : d.title}</b><small>{many ? ds.map((x) => x.title).join(', ') : `${now ? `Ahora en ${now.name} / ${now.views.find((v) => v.key === d.viewKey)?.name ?? ''}` : 'Ahora sin proyecto'}`}</small></span>
           <span className="sp" /><button type="button" className="more" aria-label="Cerrar" onClick={onClose}><Ic k="close" /></button>
         </div>
         <div className="mvbody">
           <div className="mvcol">
             <div className="mvsearch"><Ic k="search" /><input autoFocus placeholder="Buscar proyecto" aria-label="Buscar proyecto" value={q} onChange={(e) => setQ(e.target.value)} /></div>
             <div className="mvlist">
-              {!q && <button type="button" className={pid === '' ? 'hrow on' : 'hrow'} onClick={() => { setPid(''); setVkey(null); }}><span className="pico"><Ic k="file" /></span><span><b>Diagramas sueltos</b><small>sin proyecto</small></span></button>}
+              {!q && <button type="button" className={pid === '' ? 'hrow on' : 'hrow'} onClick={() => { setPid(''); setVkey(null); }}><span className="pico"><Ic k="file" /></span><span><b>Sin proyecto</b><small>lo ordenas después</small></span></button>}
               {list.map((p) => (
                 <button key={p.id} type="button" className={pid === p.id ? 'hrow on' : 'hrow'} onClick={() => { setPid(p.id); setVkey(null); }}>
                   <span className="pico"><Ic k={p.pinned ? 'pin' : 'library'} /></span>

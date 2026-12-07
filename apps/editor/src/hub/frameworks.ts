@@ -1,5 +1,5 @@
-// Marcos de vistas para organizar un proyecto (doc/decisiones.md, sección 25). Las vistas son las carpetas de primer
-// nivel; cada una sugiere sus tipos de diagrama, sin impedir otros.
+// Marcos de vistas para organizar un proyecto. Las vistas son las carpetas de primer nivel;
+// cada una sugiere sus tipos de diagrama, sin impedir otros.
 import type { DiagramType } from '@euml/core';
 
 export interface ViewDef {

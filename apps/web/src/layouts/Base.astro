@@ -10,7 +10,7 @@ import { ogImageFor } from '../lib/og';
 interface Props {
   title: string;
   description?: string;
-  /** Encabezado a todo el ancho (páginas de documentación en tres columnas). */
+  /** Encabezado a todo el ancho y sin pie (páginas de documentación en tres columnas, con su propia navegación). */
   full?: boolean;
   /** Datos estructurados (schema.org) de la página. */
   jsonLd?: JsonLd[];
@@ -72,7 +72,8 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
       </div>
     </header>
     <slot />
-    <Footer />
+    {/* Las páginas de documentación a todo el ancho ya tienen su navegación a la izquierda: no llevan pie. */}
+    {!full && <Footer />}
     <script>
       // Barra de vidrio: después del primer scroll se vuelve acrílica.
       const bar = document.querySelector<HTMLElement>('header.top');
@@ -82,13 +83,17 @@ const current = (prefix: string) => (path === prefix || path.startsWith(prefix +
     </script>
     <script>
       // Tema: sigue al sistema hasta que la persona elige uno; la elección se recuerda en este navegador.
-      document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+      // El cambio es un hexágono que se abre desde el botón (../lib/themeWipe.ts).
+      import { themeWipe } from '../lib/themeWipe';
+      document.querySelector('[data-theme-toggle]')?.addEventListener('click', (e) => {
+        const btn = (e.currentTarget as HTMLElement).getBoundingClientRect();
         const root = document.documentElement;
         const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-        root.dataset.theme = dark ? 'light' : 'dark';
+        const next = dark ? 'light' : 'dark';
         try {
-          localStorage.setItem('euml.theme', root.dataset.theme);
+          localStorage.setItem('euml.theme', next);
         } catch {}
+        themeWipe(() => { root.dataset.theme = next; }, { x: btn.left + btn.width / 2, y: btn.top + btn.height / 2 });
       });
     </script>
   </body>

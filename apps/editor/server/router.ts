@@ -1,0 +1,42 @@
+// Todas las rutas de /api en una sola función de Vercel: en el plan gratuito cuenta cada función, y así la API pública
+// y el MCP se agregan como rutas nuevas sin crear funciones. Los manejadores usan Request y Response de la API web,
+// así que corren igual en Vercel, en el dev server de Vite (vite.config.ts) o en otro proveedor.
+import { HttpError } from './env';
+import { corsHeaders, json } from './http';
+import { checkout, portal, seats } from './routes/billing';
+import { createKey } from './routes/keys';
+import { stripeWebhook } from './routes/stripe-webhook';
+
+type Handler = (req: Request) => Promise<Response> | Response;
+const routes: Record<string, Partial<Record<string, Handler>>> = {
+  '/api/health': { GET: () => json({ ok: true, service: 'euml-api' }) },
+  '/api/billing/checkout': { POST: checkout },
+  '/api/billing/portal': { POST: portal },
+  '/api/billing/seats': { POST: seats },
+  '/api/stripe/webhook': { POST: stripeWebhook },
+  '/api/keys': { POST: createKey },
+  // Reservadas: el servidor MCP (Streamable HTTP) y la API pública v1 entran aquí con llaves de api_keys.
+  '/api/mcp': { POST: () => json({ error: 'not_implemented', message: 'El servidor MCP llega pronto.' }, 501) },
+};
+
+export async function handle(req: Request): Promise<Response> {
+  const cors = corsHeaders(req);
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  const path = new URL(req.url).pathname.replace(/\/+$/, '') || '/';
+  const route = routes[path];
+  const fn = route?.[req.method];
+  try {
+    if (!route) throw new HttpError(404, 'not_found');
+    if (!fn) throw new HttpError(405, 'method_not_allowed');
+    const res = await fn(req);
+    for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
+    return res;
+  } catch (e) {
+    if (e instanceof HttpError) {
+      if (e.status >= 500) console.error(`[api] ${req.method} ${path}: ${e.code}`, e.message);
+      return json({ error: e.code, message: e.message }, e.status, cors);
+    }
+    console.error(`[api] ${req.method} ${path}`, e);
+    return json({ error: 'internal_error' }, 500, cors);
+  }
+}

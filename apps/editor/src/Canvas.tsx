@@ -2,7 +2,7 @@
 // Mover nodos y zonas (la zona arrastra lo que contiene), redimensionar zonas, crear conectores
 // arrastrando de un nodo a otro, dibujar zonas, soltar símbolos de la biblioteca, desplazar y hacer zoom.
 // Con la herramienta de selección, arrastrar sobre el lienzo vacío dibuja un recuadro que elige varias piezas;
-// la vista se mueve con Ctrl y arrastre, la mano (H), el espacio sostenido, el botón central o Mayúsculas y rueda. La rueda hace zoom.
+// la vista se mueve con Ctrl y arrastre, la mano (H), el espacio sostenido, el botón central, el clic derecho sostenido o Mayúsculas y rueda. La rueda hace zoom.
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { AmbientPackets, Diagram, useClock } from '@euml/react';
 import { routes } from '@euml/svg';
@@ -99,10 +99,14 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
     return { x: camera.x + (e.clientX - r.left) / camera.zoom, y: camera.y + (e.clientY - r.top) / camera.zoom };
   };
 
-  const startPan = (e: PointerEvent) => {
+  const startPan = (e: PointerEvent, quiet = false) => {
     act.current = { type: 'pan', sx: e.clientX, sy: e.clientY, camera };
-    setPanning(true);
+    if (!quiet) setPanning(true);
   };
+
+  // Clic derecho sostenido: mueve la vista como la mano. Si no se arrastra, es un clic derecho y abre el menú.
+  // En Windows el menú del sistema llega al soltar; en Mac y Linux al presionar, y entonces se guarda hasta soltar.
+  const right = useRef<{ x: number; y: number; down: boolean; moved: boolean; menu?: { x: number; y: number } } | null>(null);
 
   const startMove = (e: PointerEvent, nodeIds: string[], zoneIds: string[]) => {
     const moving = new Set(nodeIds);
@@ -253,6 +257,14 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('.isl')) return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    if (e.button === 2) {
+      // Se deja de lado lo que estuviera a medio hacer (un conector o una zona sin soltar).
+      setPending(null); setDraft(null); setMarquee(null);
+      right.current = { x: e.clientX, y: e.clientY, down: true, moved: false };
+      startPan(e, true);
+      return;
+    }
+    right.current = null;
     if (e.button === 1 || space || e.ctrlKey || e.metaKey || tool === 'hand') { startPan(e); return; }
     if (tool === 'zone') { const w = world(e); setDraft({ x0: w.x, y0: w.y, x: w.x, y: w.y }); return; }
     if (tool !== 'select') { startPan(e); return; }
@@ -296,6 +308,13 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
       return;
     }
     if (a.type === 'pan') {
+      const r = right.current;
+      if (r?.down && !r.moved) {
+        // Menos de 4 px todavía es un clic derecho: la vista no se mueve.
+        if (Math.hypot(e.clientX - r.x, e.clientY - r.y) < 4) return;
+        r.moved = true;
+        setPanning(true);
+      }
       ed().set({ camera: { ...a.camera, x: a.camera.x - (e.clientX - a.sx) / a.camera.zoom, y: a.camera.y - (e.clientY - a.sy) / a.camera.zoom } });
       return;
     }
@@ -329,6 +348,14 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     setPanning(false);
+    const r = right.current;
+    if (r?.down) {
+      r.down = false;
+      act.current = null;
+      // Mac y Linux: el menú se pidió al presionar y se abre ahora, si no hubo arrastre.
+      if (r.menu && !r.moved) { openMenu(r.menu.x, r.menu.y); right.current = null; }
+      return;
+    }
     if (pending) {
       // El destino es el nodo bajo el puntero. Si se suelta en el hueco entre el ícono y el nombre (o cerca del borde),
       // vale el nodo más cercano a menos de 56 unidades, para que no haya que repetir el trazo.
@@ -377,14 +404,23 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
   // Clic derecho: elige la pieza bajo el puntero (si no es parte de lo ya elegido) y abre el menú.
   const onContextMenu = (e: MouseEvent<HTMLDivElement>) => {
     e.preventDefault();
-    const t = e.target as Element;
+    const r = right.current;
+    if (r?.down) { r.menu = { x: e.clientX, y: e.clientY }; return; }
+    right.current = null;
+    if (r?.moved) return;
+    openMenu(e.clientX, e.clientY);
+  };
+  const openMenu = (x: number, y: number) => {
+    // Se busca por coordenadas: mientras se arrastra, el lienzo captura el puntero y el destino del evento es él.
+    const t = document.elementFromPoint(x, y);
+    if (!t || !box.current?.contains(t)) return;
     const hit = ([['node', 'data-node'], ['zone', 'data-zone'], ['edge', 'data-edge'], ['edge', 'data-label']] as const)
       .map(([kind, attr]) => [kind, t.closest(`[${attr}]`)?.getAttribute(attr)] as const).find(([, id]) => id);
     if (hit) {
       const [kind, id] = hit as ['node' | 'zone' | 'edge', string];
       if (!group?.[`${kind}s`].includes(id)) ed().select({ kind, id });
     } else if (!group) ed().select(null);
-    onMenu?.(e.clientX, e.clientY);
+    onMenu?.(x, y);
   };
 
   const onDoubleClick = (e: MouseEvent<HTMLDivElement>) => {

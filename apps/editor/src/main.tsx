@@ -5,8 +5,11 @@ import '@euml/tokens/tokens.css';
 import './editor.css';
 import { App } from './App';
 import { Hub } from './hub/Hub';
-import { migrateLegacy } from './hub/workspace';
-import { opensEditor } from './load';
+import { hasPendingSync, migrateLegacy } from './hub/workspace';
+import { useSession } from './cloud/session';
+import { guestTouched, isGuest, leaving, opensEditor } from './load';
+import { cloudEnabled } from './cloud/client';
+import { SignInGate } from './cloud/CloudUI';
 import { installTooltips } from './tooltip';
 import { installSlides } from './slide';
 
@@ -19,9 +22,21 @@ addEventListener('contextmenu', (e) => { if (!(e.target as HTMLElement).closest?
 // Lo que el editor guardaba antes (un solo diagrama) pasa a ser un diagrama suelto del hub.
 migrateLegacy();
 
-// Con un diagrama en la URL (?d=, un patrón, la demo o un link compartido) se abre el editor; si no, el hub.
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    {opensEditor() ? <App /> : <Hub />}
-  </StrictMode>,
-);
+// Si quedan cambios por subir a la nube, o se dibujó sin cuenta, el navegador pregunta antes de cerrar la pestaña.
+addEventListener('beforeunload', (e) => { if (hasPendingSync() || (isGuest() && guestTouched() && !leaving())) e.preventDefault(); });
+
+/**
+ * Sin cuenta, el gestor de proyectos pide entrar (y cerrar sesión regresa aquí); el editor sí se abre para probarlo.
+ * Con cuenta: con un diagrama en la URL (?d=, un patrón, la demo o un link compartido) se abre el editor; si no, el
+ * gestor (también con ?invite=, para aceptar una invitación).
+ */
+function Root() {
+  const user = useSession((s) => s.user);
+  const q = new URLSearchParams(location.search);
+  if (cloudEnabled && !user) return q.has('s') || q.has('p') ? <SignInGate /> : q.has('invite') ? <Hub /> : <App />;
+  return opensEditor() && !q.has('invite') ? <App /> : <Hub />;
+}
+
+// Primero se sabe si hay sesión (y se abre su espacio de la nube); sin red o sin nube, a los 4 s sigue con lo local.
+const start = () => createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>);
+void Promise.race([useSession.getState().init(), new Promise((ok) => setTimeout(ok, 4000))]).finally(start);

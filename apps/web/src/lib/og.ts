@@ -15,7 +15,7 @@ export interface OgCard { path: string; kicker: string; title: string; subtitle:
 
 export const OG_CARDS: OgCard[] = [
   { path: '/', kicker: 'Extended Unified Modeling Language', title: 'Dibuja tus sistemas con IA como realmente se construyen.', subtitle: 'Un perfil de UML 2.5 para agentes, modelos, tools y RAG.', visual: { kind: 'diagram', doc: 'acme' } },
-  { path: '/specification', kicker: 'Especificación', title: 'El estándar eUML', subtitle: 'Símbolos, conectores, zonas, leyenda y notación textual.', visual: { kind: 'diagram', doc: 'acme' } },
+  { path: '/specification', kicker: 'Especificación', title: 'El estándar eUML', subtitle: 'Símbolos, conectores, zonas, el archivo .euml y la notación textual.', visual: { kind: 'diagram', doc: 'acme' } },
   { path: '/specification/symbols', kicker: 'Especificación', title: `Los ${SYMBOLS.length} símbolos de eUML`, subtitle: 'Cada uno es un estereotipo que extiende una metaclase de UML 2.5.', visual: { kind: 'icon', icon: 'agent' } },
   { path: '/specification/connectors', kicker: 'Especificación', title: 'Conectores', subtitle: 'Cada tipo de trazo dice cómo se hablan dos piezas.', visual: { kind: 'edge', type: 'stream' } },
   { path: '/patterns', kicker: 'Patrones', title: 'Patrones de IA, contados como una escena', subtitle: 'Arquitecturas que se repiten, con su diagrama y su notación.', visual: { kind: 'diagram', doc: 'p-01' } },

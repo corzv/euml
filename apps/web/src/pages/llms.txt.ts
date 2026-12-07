@@ -13,7 +13,7 @@ export const GET: APIRoute = () => {
     '> eUML (Extended Unified Modeling Language) es un perfil de UML 2.5 para dibujar sistemas por capas y arquitecturas de IA: agentes, modelos, tools, MCP y RAG junto a los símbolos de UML de siempre. Cada símbolo es un estereotipo que extiende una metaclase de UML.', '',
     'Un diagrama eUML es un archivo .euml (JSON con el modelo y sus vistas). Existe una notación textual para leerlo y escribirlo, y un editor online en https://app.euml.dev.', '',
     '## Especificación', '',
-    `- [Especificación completa](${SITE}/specification): fundamentos, anatomía de un nodo, zonas, conectores, leyenda, notación textual y movimiento.`,
+    `- [Especificación completa](${SITE}/specification): fundamentos, anatomía de un nodo, presentaciones, nodos clásicos y de IA, elementos de UML 2.5, zonas, conectores y relaciones de UML, leyenda, tipos de diagrama, el archivo .euml, notación textual, movimiento y la tabla de metaclases del perfil.`,
     '', '### Símbolos', '',
     ...SYMBOLS.map((s) => md(`${s.name} («${s.stereotype}»)`, symbolHref(s), s.description)),
     '', '### Conectores', '',

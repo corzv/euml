@@ -1,4 +1,4 @@
-/* Tokens de eUML (doc/decisiones.md, sección 2). Monocromo puro, sin color de acento. */
+/* Tokens de eUML. Monocromo puro, sin color de acento. */
 :root {
   --paper: #f4f4f2; --sheet: #ffffff; --ink: #262624; --ink-2: #5e5e5a; --ink-3: #8c8c87;
   --f1: #efefec; --f2: #dcdcd8; --f3: #bdbdb7; --zone: #ebebe8; --line: #d4d4cf;
