@@ -145,3 +145,13 @@ a:hover > .fplate, a:focus-visible > .fplate, .fplate-host:hover .fplate { --pm:
 .empty button { all: unset; cursor: pointer; font: 600 13px var(--sans); color: var(--ink); border: 1px solid var(--line); background: var(--sheet); border-radius: 7px; padding: 6px 12px; }
 .empty button:hover { border-color: var(--ink); }
 .empty button:focus-visible { box-shadow: 0 0 0 2px var(--ink); }
+
+/* Cambio de tema: hexágono que se abre desde el botón (themeWipe.ts anima el recorte y el borde). */
+html.theme-wipe *, html.theme-wipe *::before, html.theme-wipe *::after { transition: none !important; }
+html.theme-wipe::view-transition-old(root) { animation: none; }
+html.theme-wipe::view-transition-new(root) { animation: none; mix-blend-mode: normal; clip-path: inset(50%); }
+html.theme-wipe::view-transition-group(theme-poly),
+html.theme-wipe::view-transition-new(theme-poly) { animation: none; }
+.theme-poly { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2147483647; pointer-events: none; view-transition-name: theme-poly; overflow: visible; }
+.theme-poly polygon { stroke: var(--tw-ink); }
+.theme-poly rect { fill: var(--tw-bg); stroke: var(--tw-ink); }

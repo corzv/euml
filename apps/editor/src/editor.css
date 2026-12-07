@@ -329,3 +329,13 @@ body { background: var(--paper); color: var(--ink); font: 400 13px/1.4 var(--san
 .madd { display: inline-flex; align-items: center; gap: 6px; justify-self: start; margin-top: 2px; border: 0; background: none; padding: 4px 6px; border-radius: 6px; font: 500 12px var(--sans); color: var(--ink-2); cursor: pointer; }
 .madd:hover { background: var(--f1); color: var(--ink); }
 .madd .uic { width: 14px; height: 14px; }
+
+/* Cambio de tema: hexágono que se abre desde el botón (themeWipe.ts anima el recorte y el borde). */
+html.theme-wipe *, html.theme-wipe *::before, html.theme-wipe *::after { transition: none !important; }
+html.theme-wipe::view-transition-old(root) { animation: none; }
+html.theme-wipe::view-transition-new(root) { animation: none; mix-blend-mode: normal; clip-path: inset(50%); }
+html.theme-wipe::view-transition-group(theme-poly),
+html.theme-wipe::view-transition-new(theme-poly) { animation: none; }
+.theme-poly { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2147483647; pointer-events: none; view-transition-name: theme-poly; overflow: visible; }
+.theme-poly polygon { stroke: var(--tw-ink); }
+.theme-poly rect { fill: var(--tw-bg); stroke: var(--tw-ink); }
