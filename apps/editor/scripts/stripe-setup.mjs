@@ -1,8 +1,9 @@
 // Deja Stripe listo para eUML: productos, precios, portal de facturación y (opcional) el webhook de producción.
 // Se puede correr las veces que haga falta: busca por lookup key y metadata antes de crear, así no duplica nada.
 //
-//   node --env-file=.env scripts/stripe-setup.mjs                       # modo prueba (sk_test_…) o vivo, según la llave
-//   node --env-file=.env scripts/stripe-setup.mjs --webhook https://app.euml.dev/api/stripe/webhook
+//   node --env-file=.env scripts/stripe-setup.mjs                       # modo prueba (sk_test_…)
+//   node --env-file=.env.live scripts/stripe-setup.mjs                  # en vivo (sk_live_… o rk_live_…, en .env.live)
+//   node --env-file=.env.live scripts/stripe-setup.mjs --webhook https://app.euml.dev/api/stripe/webhook
 //
 // Necesita STRIPE_SECRET_KEY. Con --webhook imprime el secreto de firma (whsec_…) para ponerlo en Vercel.
 import Stripe from 'stripe';
@@ -10,7 +11,7 @@ import Stripe from 'stripe';
 const key = process.env.STRIPE_SECRET_KEY;
 if (!key) { console.error('Falta STRIPE_SECRET_KEY (usa node --env-file=.env).'); process.exit(1); }
 const stripe = new Stripe(key);
-const live = key.startsWith('sk_live_');
+const live = /^(sk|rk)_live_/.test(key); // llave secreta o restringida de la cuenta en vivo
 const webhookUrl = process.argv.includes('--webhook') ? process.argv[process.argv.indexOf('--webhook') + 1] : null;
 
 // Los precios están en la página de precios (apps/web/src/pages/pricing.astro): Pro $8 USD al mes, Team $12 USD por persona.
