@@ -16,7 +16,7 @@ import { emptyDiagramScene, emptyProjectsScene, emptySlotScene, IsoArt, projectS
 import { newTitleOf, TYPE_NAMES, TypeArt } from './types';
 import { diagramTypeOf, flushSync, loadDoc, relatedDiagrams, sharedElements, useWorkspace, viewFor, type DiagramMeta, type Project } from './workspace';
 import { cloudEnabled } from '../cloud/client';
-import { CloudLayer, openAuth, openTeam, openUpgrade } from '../cloud/CloudUI';
+import { askConfirm, CloudLayer, openAuth, openTeam, openUpgrade } from '../cloud/CloudUI';
 import { SettingsPage } from './SettingsPage';
 import { Keys, Palette, ShortcutsDialog, type Action } from './Palette';
 import { assignTramas, ProjectMark } from './ProjectMark';
@@ -143,12 +143,12 @@ function projectItems(p: Project, ctx: HubCtx): MenuItem[] {
     { label: 'Abrir', icon: 'library', run: () => ctx.go({ page: 'project', id: p.id }) },
     { label: 'Renombrar', icon: 'type', run: () => ctx.rename(`p:${p.id}`) },
     { label: p.pinned ? 'Quitar fijado' : 'Fijar arriba', icon: 'pin', run: () => ws.updateProject(p.id, { pinned: !p.pinned }) },
-    { label: 'Borrar proyecto', icon: 'trash', sep: true, run: () => { if (confirmDelete(p)) { ws.deleteProject(p.id); ctx.go({ page: 'home' }); } } },
+    { label: 'Borrar proyecto', icon: 'trash', sep: true, run: () => { void confirmDelete(p).then((ok) => { if (ok) { ws.deleteProject(p.id); ctx.go({ page: 'home' }); } }); } },
   ];
 }
 const confirmDelete = (p: Project) => {
   const n = useWorkspace.getState().diagrams.filter((d) => d.projectId === p.id && !d.deletedAt).length;
-  return !n || window.confirm(`¿Borrar ${p.name}? Sus ${n} diagramas van a la papelera y se pueden restaurar.`);
+  return n ? askConfirm({ title: `¿Borrar ${p.name}?`, text: `Sus ${n} ${n === 1 ? 'diagrama va' : 'diagramas van'} a la papelera y se pueden restaurar.`, confirm: 'Borrar proyecto' }) : Promise.resolve(true);
 };
 
 // ---------------------------------------------------------------- pantalla
@@ -847,7 +847,7 @@ function TrashPage({ list }: { list: DiagramMeta[] }) {
   const [sel, setSel] = useState<Set<string>>(new Set());
   const toggle = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const was = (d: DiagramMeta) => { const p = ws.projects.find((x) => x.id === d.projectId); return p ? `${p.name} / ${p.views.find((v) => v.key === d.viewKey)?.name ?? ''}` : 'sin proyecto'; };
-  const empty = () => { if (window.confirm(`¿Borrar para siempre ${plural(list.length, 'diagrama', 'diagramas')}? No se puede deshacer.`)) list.forEach((d) => ws.purge(d.id)); };
+  const empty = () => { void askConfirm({ title: `¿Vaciar la papelera?`, text: `Se borran para siempre ${plural(list.length, 'diagrama', 'diagramas')}. No se puede deshacer.`, confirm: 'Vaciar papelera' }).then((ok) => { if (ok) list.forEach((d) => ws.purge(d.id)); }); };
   return (
     <div className="epage">
       <PageHead kick="Papelera" title={<h1>Papelera</h1>} chips={[['Diagramas', list.length]]}>

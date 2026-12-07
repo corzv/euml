@@ -16,16 +16,24 @@ const ROLE_TEXT: Record<string, string> = {
   viewer: 'open the team’s diagrams',
 };
 
-/** Código del segundo paso por correo: al entrar o al activarlo. */
-export function emailCodeEmail(o: { to: string; code: string; purpose: 'signin' | 'enable'; minutes: number }): Email {
-  const enable = o.purpose === 'enable', to = esc(o.to);
-  return done(`${o.code} is your eUML ${enable ? 'confirmation' : 'sign-in'} code`, layout({
-    preheader: enable ? 'Confirm two-step verification by email.' : 'Enter it in eUML to finish signing in.', stamp: 'Security', hero: ['mfa-email', 'Sign in finishes with a code sent by email'],
-    body: kicker(enable ? 'Two-step verification' : 'Sign-in code') + h1(enable ? 'Confirm your email' : 'Finish signing in') +
-      p(enable ? `Enter this code in eUML to turn on two-step verification by email for ${b(to)}.` : `Your password was correct. Enter this code in eUML to finish signing in as ${b(to)}.`) +
-      code(o.code, `It expires in ${o.minutes} minutes and works once.`),
-    note: enable ? "Didn't ask for this? Ignore this email and nothing changes." : "Didn't try to sign in? Someone knows your password: change it now and write to support@euml.dev.",
-    to, reason: enable ? 'you are turning on two-step verification' : 'two-step verification is on for your eUML account',
+/** Código por correo: al entrar, al activar el segundo paso por correo o para confirmar que se quita uno. */
+export function emailCodeEmail(o: { to: string; code: string; purpose: 'signin' | 'enable' | 'confirm'; minutes: number }): Email {
+  const to = esc(o.to);
+  const T = {
+    signin: { subject: 'sign-in', pre: 'Enter it in eUML to finish signing in.', kick: 'Sign-in code', title: 'Finish signing in', hero: 'mfa-email' as const,
+      text: `Your password was correct. Enter this code in eUML to finish signing in as ${b(to)}.`,
+      note: "Didn't try to sign in? Someone knows your password: change it now and write to support@euml.dev.", reason: 'two-step verification is on for your eUML account' },
+    enable: { subject: 'confirmation', pre: 'Confirm two-step verification by email.', kick: 'Two-step verification', title: 'Confirm your email', hero: 'mfa-email' as const,
+      text: `Enter this code in eUML to turn on two-step verification by email for ${b(to)}.`,
+      note: "Didn't ask for this? Ignore this email and nothing changes.", reason: 'you are turning on two-step verification' },
+    confirm: { subject: 'security', pre: 'Confirm a change to how you sign in.', kick: 'Security check', title: 'Confirm the change', hero: 'reauth' as const,
+      text: `Someone asked to remove a two-step verification method from ${b(to)}. Enter this code in eUML to confirm it was you.`,
+      note: "Didn't ask for this? Don't share the code. Change your password and write to support@euml.dev.", reason: 'a security change was requested for your eUML account' },
+  }[o.purpose];
+  return done(`${o.code} is your eUML ${T.subject} code`, layout({
+    preheader: T.pre, stamp: 'Security', hero: [T.hero, T.hero === 'reauth' ? 'A change is verified with a one-time code' : 'Sign in finishes with a code sent by email'],
+    body: kicker(T.kick) + h1(T.title) + p(T.text) + code(o.code, `It expires in ${o.minutes} minutes and works once.`),
+    note: T.note, to, reason: T.reason,
   }));
 }
 

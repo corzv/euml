@@ -6,7 +6,7 @@ import { corsHeaders, json } from './http.js';
 import { checkout, portal, seats } from './routes/billing.js';
 import { emailInvitation } from './routes/invitations.js';
 import { createKey } from './routes/keys.js';
-import { disableEmailMfa, mfaStatus, sendEmailCode, verifyEmailCode } from './routes/mfa.js';
+import { disableEmailMfa, mfaStatus, removeTotp, sendEmailCode, verifyEmailCode } from './routes/mfa.js';
 import { stripeWebhook } from './routes/stripe-webhook.js';
 
 type Handler = (req: Request) => Promise<Response> | Response;
@@ -22,6 +22,7 @@ const routes: Record<string, Partial<Record<string, Handler>>> = {
   '/api/mfa/email/send': { POST: sendEmailCode },
   '/api/mfa/email/verify': { POST: verifyEmailCode },
   '/api/mfa/email/disable': { POST: disableEmailMfa },
+  '/api/mfa/totp/remove': { POST: removeTotp },
   // Reservadas: el servidor MCP (Streamable HTTP) y la API pública v1 entran aquí con llaves de api_keys.
   '/api/mcp': { POST: () => json({ error: 'not_implemented', message: 'El servidor MCP llega pronto.' }, 501) },
 };
