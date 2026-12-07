@@ -1,16 +1,40 @@
 {
   "name": "@euml/core",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Catálogo del perfil eUML, esquema .euml, lector y notación textual. Sin DOM.",
+  "license": "MIT",
+  "homepage": "https://euml.dev",
+  "keywords": [
+    "euml",
+    "uml",
+    "diagram",
+    "ai",
+    "architecture"
+  ],
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
   },
   "scripts": {
+    "build": "tsdown",
     "check": "tsc -p .",
     "test": "vitest run"
   },
   "dependencies": {
     "zod": "^4.6.7"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
   }
 }

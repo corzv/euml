@@ -1,17 +1,41 @@
 {
   "name": "@euml/svg",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Motor de dibujo de eUML: documento a árbol SVG, como texto o DOM. Sin framework.",
+  "license": "MIT",
+  "homepage": "https://euml.dev",
+  "keywords": [
+    "euml",
+    "uml",
+    "diagram",
+    "ai",
+    "architecture"
+  ],
   "type": "module",
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
   },
   "scripts": {
+    "build": "tsdown",
     "check": "tsc -p .",
     "test": "vitest run"
   },
   "dependencies": {
     "@euml/core": "workspace:*"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
   }
 }

@@ -104,8 +104,13 @@ Indexación: el sitio genera `sitemap.xml`, `robots.txt` y `llms.txt`. El editor
 
 ## Publicar en npm
 
-Los paquetes se publican bajo el alcance `@euml`. Antes de publicar uno, quitar `"private": true` de su `package.json`, darle versión y `"license": "MIT"`. Publicar pide OTP, así que lo corre el dueño de la cuenta:
+Los paquetes se publican bajo el alcance `@euml` (organización en npmjs.com). En el repo se consumen como TypeScript desde `src/`; al publicar, `publishConfig.exports` apunta a `dist/`, que genera `tsdown` (`tsdown.config.ts` en cada paquete) con `pnpm build`. `@euml/tokens` publica sus CSS tal cual. pnpm cambia `workspace:*` por la versión exacta.
+
+Para sacar una versión: subir `version` en los paquetes que cambian (y en los que dependen de ellos), y luego, con sesión en npm (`npm login`), desde la raíz:
 
 ```bash
-pnpm --filter @euml/<paquete> publish --access public
+pnpm build
+pnpm -r publish --access public   # publica solo los que no están en npm con esa versión; pide OTP
 ```
+
+Para revisar qué lleva cada paquete antes: `pnpm --filter @euml/<paquete> pack`.
