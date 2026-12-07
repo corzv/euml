@@ -8,7 +8,7 @@ import { Ic, type IconName } from './icons';
 import { Library, ZoneGlyph } from './Library';
 import { ContextMenu } from './ContextMenu';
 import { Properties } from './Properties';
-import { currentId, editorHref, example, guestTouched, hubHref, isDemo, isGuest, leave, loadInitial, save, SITE_URL } from './load';
+import { currentId, editorHref, example, guestTouched, hubHref, isDemo, isGuest, keepForSignIn, leave, loadInitial, save, SITE_URL } from './load';
 import { BlockedError, flushSync, useWorkspace } from './hub/workspace';
 import { cloudEnabled } from './cloud/client';
 import { CloudLayer, GuestSaveDialog, openUpgrade } from './cloud/CloudUI';
@@ -379,7 +379,7 @@ export function App() {
       )}
       {s.toast && <div className="toast" role="status">{s.toast}</div>}
       <CloudLayer />
-      {guestSave && <GuestSaveDialog onClose={() => setGuestSave(null)} onDiscard={guestSave.discard} />}
+      {guestSave && <GuestSaveDialog onClose={() => setGuestSave(null)} onDiscard={guestSave.discard} onSave={() => keepForSignIn(ed().doc)} />}
     </div>
   );
 }

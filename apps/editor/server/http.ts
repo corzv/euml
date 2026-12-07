@@ -24,15 +24,36 @@ const claim = (jwt: string, key: string) => {
   try { return (JSON.parse(atob(jwt.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))) as Record<string, unknown>)[key]; } catch { return undefined; }
 };
 
-/** La persona que llama, a partir del token de Supabase en Authorization: Bearer. */
-export async function requireUser(req: Request): Promise<User> {
+export interface Caller {
+  user: User;
+  /** La sesión de Supabase (session_id del token): el segundo paso por correo se marca por sesión. */
+  sessionId: string;
+  /** Qué segundo paso tiene activo la cuenta y si esta sesión ya lo pasó. */
+  mfa: { totp: boolean; email: boolean; done: boolean };
+}
+
+/** Quien llama y el estado de su segundo paso. Con allowPendingMfa deja pasar sesiones que todavía no lo dan
+ *  (solo para las rutas que lo resuelven: enviar y comprobar el código). */
+export async function caller(req: Request, { allowPendingMfa = false } = {}): Promise<Caller> {
   const token = req.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) throw new HttpError(401, 'not_signed_in');
   const { data, error } = await supabaseAdmin().auth.getUser(token);
   if (error || !data.user) throw new HttpError(401, 'not_signed_in');
-  // Con verificación en dos pasos, la sesión tiene que haber pasado el segundo paso (aal2), igual que en la base.
-  if (data.user.factors?.some((f) => f.status === 'verified') && claim(token, 'aal') !== 'aal2') throw new HttpError(401, 'mfa_required');
-  return data.user;
+  const user = data.user, sessionId = String(claim(token, 'session_id') ?? '');
+  const totp = !!user.factors?.some((f) => f.status === 'verified'), email = user.app_metadata?.mfa_email === true;
+  // Igual que private.mfa_ok() en la base: vale la app (aal2) o el correo (sesión verificada).
+  let done = !(totp || email) || claim(token, 'aal') === 'aal2';
+  if (!done && sessionId) {
+    const { data: s } = await supabaseAdmin().from('mfa_email_sessions').select('session_id').eq('session_id', sessionId).eq('user_id', user.id).maybeSingle();
+    done = !!s;
+  }
+  if (!done && !allowPendingMfa) throw new HttpError(401, 'mfa_required');
+  return { user, sessionId, mfa: { totp, email, done } };
+}
+
+/** La persona que llama, a partir del token de Supabase en Authorization: Bearer (con el segundo paso dado). */
+export async function requireUser(req: Request): Promise<User> {
+  return (await caller(req)).user;
 }
 
 /** El cuerpo como JSON, con un tope para no leer de más. */

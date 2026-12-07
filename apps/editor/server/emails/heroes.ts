@@ -160,6 +160,7 @@ export const HEROES: Record<string, { lg: string; sm: string }> = {
   magic: stateFlow('fig. 01 — state machine, sign in', ['Signed out', 'Signed in'], ['magic link'], 'the link works once'),
   welcome: stateFlow('fig. 01 — state machine, invitation', ['Invited', 'Member'], ['accept'], 'set a password when you join'),
   'email-change': objectChange('fig. 01 — object diagram, your account', 'you : User', [['email', 'current address', 'muted']], [['email', 'new address', 'strong']], '«change email»'),
+  'mfa-email': stateFlow('fig. 01 — state machine, two-step sign in', ['Password ok', 'Signed in'], ['code by email'], 'the code expires in 10 minutes'),
   reauth: stateFlow('fig. 01 — state machine, verification', ['Change requested', 'Verified'], ['one-time code'], 'the code expires soon'),
   // Avisos de seguridad.
   'password-changed': objectChange('fig. 01 — object diagram, your account', 'you : User', [['password', '••••••••', 'muted'], ['changed', 'before', 'muted']], [['password', '••••••••', 'strong'], ['changed', 'just now', 'strong']], '«update»'),

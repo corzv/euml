@@ -105,6 +105,8 @@ export function flushSync() {
 const scheduleNow = (id: string) => push(async () => { const doc = loadDoc(id); if (doc) await remote.saveDoc(id, doc, statsOf(doc)); });
 
 const uid = () => crypto.randomUUID();
+/** ¿Falta subirlo? Nuevo (nunca subió) o editado después de la última vez que subió. */
+const pendingUpload = (m: DiagramMeta) => !m.deletedAt && (!m.uploadedAt || m.updatedAt > m.uploadedAt);
 const statsOf = (doc: EumlDocument) => ({ nodes: Object.keys(doc.model.elements).length, edges: Object.keys(doc.model.connectors).length, zones: Object.keys(doc.model.zones).length });
 
 function readIndex(): Index {
@@ -115,7 +117,13 @@ function readIndex(): Index {
   return { projects: [], diagrams: [], activity: [] };
 }
 function writeIndex(i: Index) {
-  try { localStorage.setItem(INDEX(), JSON.stringify(i)); } catch { /* lleno o privado */ }
+  try {
+    // El índice de este navegador guarda también qué copia de la nube le tocó a cada diagrama subido (cloudProjects):
+    // al guardar sin cuenta se conserva, o el siguiente guardado ya no reconocería la copia y subiría un duplicado.
+    let extra = {};
+    if (scope.kind === 'local') { const prev = JSON.parse(localStorage.getItem(INDEX()) ?? 'null') as { cloudProjects?: unknown } | null; if (prev?.cloudProjects) extra = { cloudProjects: prev.cloudProjects }; }
+    localStorage.setItem(INDEX(), JSON.stringify({ ...i, ...extra }));
+  } catch { /* lleno o privado */ }
 }
 
 export function loadDoc(id: string): EumlDocument | null {
@@ -154,7 +162,8 @@ interface WorkspaceState extends Index {
   /** ¿Se puede crear un diagrama más en este espacio? Si no, avisa (límite o solo lectura). */
   canCreate: () => boolean;
   /** Sube a la nube lo guardado en este navegador sin cuenta. Devuelve cuántos diagramas subió y cuántos no cupieron. */
-  uploadLocal: () => Promise<{ uploaded: number; skipped: number }>;
+  /** Sube a la nube lo guardado sin cuenta en este navegador: lo nuevo y lo que cambió después de subirlo. */
+  uploadLocal: () => Promise<{ uploaded: number; updated: number; skipped: number }>;
   /** ¿Hay algo guardado en este navegador sin cuenta? */
   localCount: () => number;
   createProject: (p: { name: string; framework: Framework['id']; aiView: boolean }) => Project;
@@ -226,24 +235,42 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
     },
 
     localCount: () => {
-      try { const raw = localStorage.getItem('euml.workspace'); return raw ? (JSON.parse(raw) as Index).diagrams.filter((m) => !m.deletedAt && !m.uploadedAt).length : 0; } catch { return 0; }
+      try { const raw = localStorage.getItem('euml.workspace'); return raw ? (JSON.parse(raw) as Index).diagrams.filter(pendingUpload).length : 0; } catch { return 0; }
     },
 
     uploadLocal: async () => {
       const c = cloud();
-      if (!c) return { uploaded: 0, skipped: 0 };
+      if (!c) return { uploaded: 0, updated: 0, skipped: 0 };
+      // Primero lo que ya hay en la nube: sin esto, con la caché vacía (otro navegador) no se reconocen las copias que
+      // ya subieron ni se cuenta bien el límite del plan Gratis.
+      await get().pull();
       let local: Index;
-      try { local = JSON.parse(localStorage.getItem('euml.workspace') ?? 'null') ?? { projects: [], diagrams: [], activity: [] }; } catch { return { uploaded: 0, skipped: 0 }; }
+      try { local = JSON.parse(localStorage.getItem('euml.workspace') ?? 'null') ?? { projects: [], diagrams: [], activity: [] }; } catch { return { uploaded: 0, updated: 0, skipped: 0 }; }
       const ids = new Map<string, string>();
       const fresh = (old: string) => { if (!ids.has(old)) ids.set(old, uid()); return ids.get(old)!; };
-      // Los que ya subieron antes no se vuelven a subir (por ejemplo, después de pasar a Pro).
-      const items = local.diagrams.filter((m) => !m.deletedAt && !m.uploadedAt);
+      const cloudIds = (local as Index & { cloudProjects?: Record<string, string> }).cloudProjects ?? {};
+      // Lo que ya subió y no cambió no se repite. Lo que cambió después de subirlo (se volvió a editar sin cuenta) se
+      // actualiza en su copia de la nube si sigue ahí; si ya no está, sube como nuevo.
+      const items = local.diagrams.filter(pendingUpload);
+      const inCloud = (m: DiagramMeta) => (m.uploadedAt && cloudIds[m.id] && get().diagrams.some((d) => d.id === cloudIds[m.id]) ? cloudIds[m.id]! : null);
+      const updates = items.filter((m) => inCloud(m)), creates = items.filter((m) => !inCloud(m));
       const room = c.plan === 'free' ? Math.max(0, FREE_LIMIT - live()) : Infinity;
-      const take = items.slice(0, room === Infinity ? items.length : room);
+      const take = creates.slice(0, room === Infinity ? creates.length : room);
+      const save = () => { try { localStorage.setItem('euml.workspace', JSON.stringify({ ...local, cloudProjects: Object.fromEntries(ids) })); } catch { /* nada */ } };
+      for (const [old, id] of Object.entries(cloudIds)) if (get().diagrams.some((d) => d.id === id)) ids.set(old, id);
+      let updated = 0;
+      for (const m of updates) {
+        let doc: EumlDocument | null = null;
+        try { const raw = localStorage.getItem(`euml.doc.${m.id}`); doc = raw ? parseDocument(JSON.parse(raw)) : null; } catch { /* dañado */ }
+        if (!doc) continue;
+        await remote.saveDoc(inCloud(m)!, doc, statsOf(doc));
+        updated++;
+        m.uploadedAt = Date.now();
+        save();
+      }
       // Solo los proyectos que tienen algún diagrama que sube (o vacíos, que no cuentan para el límite).
       // Proyectos: los que tienen algún diagrama que sube; un proyecto ya subido se reconoce por su id en la nube.
       const used = new Set(take.map((m) => m.projectId).filter(Boolean));
-      const cloudIds = (local as Index & { cloudProjects?: Record<string, string> }).cloudProjects ?? {};
       for (const [old, id] of Object.entries(cloudIds)) if (get().projects.some((p) => p.id === id)) ids.set(old, id);
       const projects = local.projects.filter((p) => !ids.has(p.id) && (used.has(p.id) || !local.diagrams.some((m) => m.projectId === p.id))).map((p) => ({ ...p, id: fresh(p.id) }));
       for (const p of projects) await remote.insertProject(c.workspaceId, c.userId, p);
@@ -252,16 +279,18 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
         let doc: EumlDocument | null = null;
         try { const raw = localStorage.getItem(`euml.doc.${m.id}`); doc = raw ? parseDocument(JSON.parse(raw)) : null; } catch { /* dañado */ }
         if (!doc) continue;
-        const meta: DiagramMeta = { ...m, id: fresh(m.id), projectId: m.projectId && ids.has(m.projectId) ? ids.get(m.projectId) : undefined, deletedAt: undefined };
+        // Un id nuevo siempre: si tenía uno de la nube, esa copia ya no existe.
+        ids.delete(m.id);
+        const meta: DiagramMeta = { ...m, id: fresh(m.id), uploadedAt: undefined, projectId: m.projectId && ids.has(m.projectId) ? ids.get(m.projectId) : undefined, deletedAt: undefined };
         if (!meta.projectId) meta.viewKey = undefined;
         await remote.insertDiagram(c.workspaceId, c.userId, meta, doc);
         uploaded++;
         // Se marca enseguida: si algo falla a la mitad, lo ya subido no se repite al reintentar.
         m.uploadedAt = Date.now();
-        try { localStorage.setItem('euml.workspace', JSON.stringify({ ...local, cloudProjects: Object.fromEntries(ids) })); } catch { /* nada */ }
+        save();
       }
       await get().pull();
-      return { uploaded, skipped: items.length - uploaded };
+      return { uploaded, updated, skipped: creates.length - uploaded };
     },
 
     createProject: ({ name, framework, aiView }) => {
