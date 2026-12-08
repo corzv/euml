@@ -12,6 +12,8 @@ import { useSession } from './cloud/session';
 import { guestTouched, isGuest, leaving, opensEditor } from './load';
 import { cloudEnabled } from './cloud/client';
 import { SignInGate } from './cloud/CloudUI';
+import { isConsentPage, OAuthConsent } from './cloud/OAuthConsent';
+import { t } from './i18n';
 import { installTooltips } from './tooltip';
 import { installSlides } from './slide';
 import { sharedPending } from './share';
@@ -37,6 +39,8 @@ addEventListener('beforeunload', (e) => { if (hasPendingSync() || sharedPending(
 function Root() {
   const user = useSession((s) => s.user);
   const q = new URLSearchParams(location.search);
+  // Aprobar el acceso de Claude u otro cliente MCP (OAuth): primero entrar, después la página de aprobar.
+  if (cloudEnabled && isConsentPage()) return user ? <OAuthConsent /> : <SignInGate note={t('Entra con tu cuenta de eUML para conectarla con Claude.')} />;
   if (cloudEnabled && !user) return q.has('s') || q.has('p') ? <SignInGate /> : q.has('invite') ? <Hub /> : <App />;
   return opensEditor() && !q.has('invite') ? <App /> : <Hub />;
 }

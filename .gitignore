@@ -3,6 +3,8 @@ Thumbs.db
 ~$*
 node_modules/
 dist/
+# La API empaquetada del editor (apps/editor/tsdown.server.config.ts): se genera en el build.
+apps/editor/api/_server/
 .astro/
 .turbo/
 .vercel/

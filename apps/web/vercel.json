@@ -3,6 +3,9 @@
   "framework": "astro",
   "buildCommand": "turbo run build",
   "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/oauth/consent", "destination": "https://app.euml.dev/oauth/consent", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/patterns/(.*).json",

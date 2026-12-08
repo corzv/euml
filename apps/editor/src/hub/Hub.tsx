@@ -18,6 +18,8 @@ import { diagramTypeOf, flushSync, loadDoc, relatedDiagrams, sharedElements, use
 import { cloudEnabled } from '../cloud/client';
 import { askConfirm, CloudLayer, openAuth, openTeam, openUpgrade } from '../cloud/CloudUI';
 import { SettingsPage } from './SettingsPage';
+import { ClaudeDialog } from '../cloud/Claude';
+import { ClaudeMark } from '../cloud/brands';
 import { Keys, Palette, ShortcutsDialog, type Action } from './Palette';
 import { assignTramas, ProjectMark } from './ProjectMark';
 import { match } from './search';
@@ -168,6 +170,7 @@ export function Hub() {
   useEffect(() => applyTheme(theme), [theme]);
   const [newMenu, setNewMenu] = useState(false);
   const [wizard, setWizard] = useState(false);
+  const [claude, setClaude] = useState(false);
   const [pop, setPop] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
   const [renaming, rename] = useState<string | null>(null);
   const [moving, setMoving] = useState<string[] | null>(null);
@@ -193,6 +196,13 @@ export function Hub() {
   const view = project && route.page === 'project' ? project.views.find((v) => v.key === route.view) : undefined;
   /** Diagrama nuevo en una vista de un proyecto. */
   const newIn = (p: Project, v: ViewDef) => { const m = ws.createDiagram({ title: tx('Diagrama sin título'), projectId: p.id, viewKey: v.key, doc: emptyDocument(tx('Diagrama sin título')) }); open(m.id); };
+  /** Dibujar con Claude: un diagrama en blanco (en la vista abierta o suelto) al que apunta el prompt, y luego el editor. */
+  const startClaude = () => {
+    if (!ws.canCreate()) return null;
+    const title = tx('Diagrama con Claude');
+    const m = ws.createDiagram({ title, projectId: project && view ? project.id : undefined, viewKey: project && view ? view.key : undefined, doc: emptyDocument(title) });
+    return { id: m.id, title, open: () => open(m.id) };
+  };
   /** N: en la vista abierta; en un proyecto sin vista elegida, el menú Nuevo para escoger la vista; fuera, sin proyecto. */
   const newDiagram = () => { if (project && view) newIn(project, view); else if (project) setNewMenu(true); else newLoose(); };
 
@@ -288,6 +298,7 @@ export function Hub() {
             <div className="htools">
               <button type="button" className="htool" title={tx('Tema: {0}  T', THEMES.find(([t]) => t === theme)![1])} aria-label={tx('Cambiar el tema')} onClick={(e) => { themeFrom(e); setTheme(nextTheme(theme)); }}><Ic k={theme === 'hour' ? 'clock' : 'theme'} /></button>
               <button type="button" className="htool" title={tx('Atajos de teclado  ?')} aria-label={tx('Atajos de teclado')} onClick={() => setKeysOpen(true)}><Ic k="help" /></button>
+              {cloudEnabled && <button className="hbtn ghost" type="button" title={tx('Dibujar con Claude')} onClick={() => setClaude(true)}><ClaudeMark />Claude</button>}
               <div className="hwrap">
                 <button className="hbtn" type="button" aria-expanded={newMenu} onClick={() => setNewMenu(!newMenu)}><Ic k="plus" />{tx('Nuevo')}</button>
                 {newMenu && (
@@ -334,6 +345,7 @@ export function Hub() {
         )}
         {moving && <MoveDialog ids={moving} onClose={() => setMoving(null)} />}
         <CloudLayer />
+        {claude && <ClaudeDialog start={startClaude} onClose={() => setClaude(false)} />}
         {wizard && <NewProject onClose={() => setWizard(false)} onCreated={(p) => { setWizard(false); go({ page: 'project', id: p.id }); }} />}
         {palette && <Palette diagrams={live} projects={projects} actions={actions} where={whereOf} openDiagram={open} openProject={(id) => go({ page: 'project', id })}
           thumb={(d) => <Thumb id={d.id} stamp={d.updatedAt} />} onClose={() => setPalette(false)} />}
