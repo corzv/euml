@@ -87,6 +87,8 @@ interface EditorState {
   past: EumlDocument[];
   future: EumlDocument[];
   toast: string;
+  /** Solo lectura (un link de ver): nada cambia el documento, pero se puede mover la cámara y elegir piezas. */
+  readOnly: boolean;
 
   load: (doc: EumlDocument, origin: Origin) => void;
   change: (fn: (doc: Draft<EumlDocument>, view: Draft<View>) => void, record?: boolean) => void;
@@ -97,7 +99,7 @@ interface EditorState {
   /** Elige varias piezas; con una sola queda como selección simple. */
   selectGroup: (g: Group) => void;
   setTool: (tool: Tool) => void;
-  set: (patch: Partial<Pick<EditorState, 'lockTool' | 'connectorType' | 'zoneKind' | 'camera' | 'panels' | 'stamp'>>) => void;
+  set: (patch: Partial<Pick<EditorState, 'lockTool' | 'connectorType' | 'zoneKind' | 'camera' | 'panels' | 'stamp' | 'readOnly'>>) => void;
   setMotion: (patch: Partial<Motion>) => void;
   notify: (msg: string) => void;
   addNode: (stereotype: string, x: number, y: number) => void;
@@ -141,12 +143,14 @@ export const useEditor = create<EditorState>()((set, get) => ({
   past: [],
   future: [],
   toast: '',
+  readOnly: false,
 
   load: (doc, origin) =>
     set({ doc, origin, viewId: Object.keys(doc.views)[0] ?? 'main', selection: null, group: null, past: [], future: [] }),
 
   change: (fn, record = true) => {
-    const { doc, past, future, viewId } = get();
+    const { doc, past, future, viewId, readOnly } = get();
+    if (readOnly) return;
     set({
       doc: produce(doc, (d) => fn(d, d.views[viewId]!)),
       past: record ? [...past, doc].slice(-HISTORY_LIMIT) : past,
@@ -157,7 +161,8 @@ export const useEditor = create<EditorState>()((set, get) => ({
   },
 
   checkpoint: () => {
-    const { doc, past } = get();
+    const { doc, past, readOnly } = get();
+    if (readOnly) return;
     set({ past: [...past, doc].slice(-HISTORY_LIMIT), future: [] });
   },
 

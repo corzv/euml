@@ -424,7 +424,7 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
   };
 
   const onDoubleClick = (e: MouseEvent<HTMLDivElement>) => {
-    if (tool !== 'select' || stamp) return;
+    if (tool !== 'select' || stamp || ed().readOnly) return;
     // Al tocar una pieza el lienzo captura el puntero, así que el destino real se busca por coordenadas.
     const t = document.elementFromPoint(e.clientX, e.clientY) ?? (e.target as Element);
     // Doble clic en un doblez lo quita (el lienzo captura el puntero, por eso se busca aquí y no en el asa).

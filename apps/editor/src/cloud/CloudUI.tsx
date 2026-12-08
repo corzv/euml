@@ -106,7 +106,7 @@ const dropParam = (...names: string[]) => {
 // ---------------------------------------------------------------- piezas
 
 /** gate: pantalla completa sin cerrar (entrar al gestor). solid: el mismo fondo opaco pero se puede cerrar (llegar desde la landing). */
-function Dialog({ onClose, children, wide, label, gate, solid }: { onClose: () => void; children: ReactNode; wide?: boolean; label: string; gate?: boolean; solid?: boolean }) {
+export function Dialog({ onClose, children, wide, label, gate, solid }: { onClose: () => void; children: ReactNode; wide?: boolean; label: string; gate?: boolean; solid?: boolean }) {
   useEffect(() => {
     if (gate) return;
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -142,12 +142,14 @@ export function SignInGate() {
 }
 
 /** Sin cuenta, al salir del editor con cambios (o al pulsar Guardar): entrar para guardar, salir sin guardar o seguir. */
-export function GuestSaveDialog({ onClose, onDiscard, onSave }: { onClose: () => void; onDiscard?: () => void; onSave?: () => void }) {
+export function GuestSaveDialog({ onClose, onDiscard, onSave, share }: { onClose: () => void; onDiscard?: () => void; onSave?: () => void; share?: boolean }) {
   return (
-    <Dialog onClose={onClose} label={t('Guardar tu diagrama')}>
+    <Dialog onClose={onClose} label={share ? t('Compartir tu diagrama') : t('Guardar tu diagrama')}>
       <span className="kick">{t('Sin cuenta')}</span>
-      <h2>{t('Guarda tu diagrama')}</h2>
-      <p>{t('Lo que dibujaste todavía no está en ninguna cuenta. Entra o crea una gratis y queda guardado en tus diagramas, para abrirlo desde cualquier computadora.')}</p>
+      <h2>{share ? t('Guárdalo para compartirlo') : t('Guarda tu diagrama')}</h2>
+      <p>{share
+        ? t('Para compartir un link corto, con vista previa y la opción de ver o editar, el diagrama tiene que estar en tu cuenta. Entra o crea una gratis y queda guardado.')
+        : t('Lo que dibujaste todavía no está en ninguna cuenta. Entra o crea una gratis y queda guardado en tus diagramas, para abrirlo desde cualquier computadora.')}</p>
       <div className="cgrid" style={{ display: 'grid', gap: 8 }}>
         <button type="button" className="cbtn cfull" onClick={() => { onSave?.(); onClose(); signInToSave(); }}>{t('Entrar y guardar')}</button>
         {onDiscard && <button type="button" className="cbtn ghost cfull" onClick={onDiscard}>{t('Salir sin guardar')}</button>}
@@ -503,7 +505,7 @@ export function CloudLayer() {
       void useWorkspace.getState().uploadLocal()
         .then((r) => {
           try { sessionStorage.setItem('euml.saved-note', savedNote(r)); } catch { /* nada */ }
-          location.href = `${location.pathname}?s=home`;
+          location.href = `${import.meta.env.BASE_URL}?s=home`;
         })
         .catch((x) => { setSaving(false); setNote({ text: messageOf(x) }); });
     } else if (i.kind === 'pro') {

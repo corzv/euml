@@ -11,7 +11,9 @@ import { Properties } from './Properties';
 import { currentId, editorHref, example, guestTouched, hubHref, isDemo, isGuest, keepForSignIn, leave, loadInitial, save, SITE_URL } from './load';
 import { BlockedError, flushSync, useWorkspace } from './hub/workspace';
 import { cloudEnabled } from './cloud/client';
-import { CloudLayer, GuestSaveDialog, openUpgrade } from './cloud/CloudUI';
+import { CloudLayer, GuestSaveDialog, openAuth, openUpgrade } from './cloud/CloudUI';
+import { ShareDialog } from './cloud/Share';
+import { flushShared, shareUrl, type OpenedShare } from './share';
 import { isPaid, useSession } from './cloud/session';
 import { useEditor, type Tool } from './store';
 import { applyTheme, nextTheme, readTheme, themeFrom, THEMES, type ThemeChoice } from './theme';
@@ -49,12 +51,16 @@ export function App() {
   const [pop, setPop] = useState<{ kind: Pop; x: number; y: number; up?: boolean }>({ kind: null, x: 0, y: 0 });
   const [confirm, setConfirm] = useState<{ text: string; ok: () => void } | null>(null);
   // Sin cuenta: el aviso de guardar (al pulsar Guardar o al salir con cambios).
-  const [guestSave, setGuestSave] = useState<{ discard?: () => void } | null>(null);
+  const [guestSave, setGuestSave] = useState<{ discard?: () => void; share?: boolean } | null>(null);
+  // El diálogo de Compartir, y el link con que se abrió el editor (/s/<id>), si se abrió con uno.
+  const [sharing, setSharing] = useState(false);
+  const [link, setLink] = useState<OpenedShare | null>(null);
+  const ro = s.readOnly;
   const user = useSession((x) => x.user);
   const guest = cloudEnabled && !user;
   /** Salir del editor: sin cuenta y con cambios, primero el aviso de guardar; si se descarta, se borra el borrador. */
   const exitTo = (href: string) => {
-    if (!isGuest()) { void flushSync().then(() => { location.href = href; }); return; }
+    if (!isGuest()) { void Promise.all([flushSync(), flushShared()]).then(() => { location.href = href; }); return; }
     if (!guestTouched()) { leave(href); return; }
     setGuestSave({ discard: () => { if (currentId) useWorkspace.getState().purge(currentId); leave(href); } });
   };
@@ -84,8 +90,13 @@ export function App() {
   };
 
   useEffect(() => {
-    loadInitial().then(({ doc, origin, note }) => {
+    loadInitial().then(({ doc, origin, note, share }) => {
       ed().load(doc, origin);
+      if (share) {
+        setLink(share);
+        // Solo lectura: sin biblioteca ni propiedades, que son para cambiar el diagrama.
+        if (!share.canEdit) ed().set({ readOnly: true, panels: { library: false, properties: false, legend: true } });
+      }
       if (narrow()) ed().set({ panels: { library: false, properties: false, legend: true } });
       if (note) ed().notify(note);
       setReady(true);
@@ -101,6 +112,8 @@ export function App() {
 
   // En la demo de la landing no se guarda: el diagrama propio de este navegador queda intacto.
   useEffect(() => { if (ready && s.origin !== 'example' && !isDemo) save(s.doc); }, [s.doc, s.origin, ready]);
+  // Abierto con un link de editar sin sesión: al entrar (sin salir de la página, con correo) se vuelve a abrir, ya editable.
+  useEffect(() => { if (user && link?.access === 'edit' && !link.canEdit) location.reload(); }, [user, link]);
   useEffect(() => { document.title = `${s.doc.title || t('Sin título')} | Editor eUML`; }, [s.doc.title]);
   useEffect(() => applyTheme(theme), [theme]);
   const themeLabel = (t: ThemeChoice) => THEMES.find(([v]) => v === t)![1];
@@ -165,12 +178,29 @@ export function App() {
       () => ed().notify(t('No se pudo copiar.')),
     );
 
+  const copyLink = (url: string, done: string) =>
+    navigator.clipboard.writeText(url).then(() => ed().notify(done), () => ed().notify(t('No se pudo copiar el link.')));
+
+  // Con la nube, un link corto (/s/<id>) para ver o para editar el original; sin cuenta, primero hay que guardarlo.
+  // Sin nube (el editor solo en este navegador), el link de siempre: una copia del diagrama dentro de la URL.
   const share = async () => {
-    const link = `${location.origin}${location.pathname}#d=${await encodeDocument(ed().doc)}`;
-    navigator.clipboard.writeText(link).then(
-      () => ed().notify(t('Link copiado. Quien lo abra verá una copia de este diagrama.')),
-      () => ed().notify(t('No se pudo copiar el link.')),
-    );
+    if (link) { void copyLink(shareUrl(link.id), t('Link copiado.')); return; }
+    if (!cloudEnabled) { void copyLink(`${location.origin}${location.pathname}#d=${await encodeDocument(ed().doc)}`, t('Link copiado. Quien lo abra verá una copia de este diagrama.')); return; }
+    if (guest) { setGuestSave({ share: true }); return; }
+    if (!currentId) keepForSignIn(ed().doc);
+    if (currentId) setSharing(true);
+  };
+
+  /** Desde un link: el diagrama pasa a los diagramas propios (sin proyecto) y se abre ahí. */
+  const makeCopy = async () => {
+    try {
+      const doc = ed().doc;
+      const n = useWorkspace.getState().createDiagram({ title: doc.title, doc });
+      await flushSync();
+      location.href = editorHref(n.id);
+    } catch (e) {
+      if (!(e instanceof BlockedError)) ed().notify(t('No se pudo hacer la copia.'));
+    }
   };
 
   const importFile = async (file: File) => {
@@ -210,6 +240,8 @@ export function App() {
     const down = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input, textarea, select') || confirm) return;
       const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+      // Solo lectura: nada de deshacer, duplicar, borrar ni herramientas de dibujo.
+      if (ed().readOnly && (mod ? ['z', 'y', 'd'].includes(k) || e.code.startsWith('Bracket') : ['delete', 'backspace', 'c', 'f', 'l'].includes(k))) return;
       if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? ed().redo() : ed().undo(); return; }
       if (mod && k === 'y') { e.preventDefault(); ed().redo(); return; }
       if (mod && k === 'd') { e.preventDefault(); ed().duplicate(); return; }
@@ -251,14 +283,23 @@ export function App() {
   return (
     <div className="ed" onPointerDown={(e) => { if (!(e.target as HTMLElement).closest('.pop, [data-pop]')) closePop(); }}>
       <Canvas box={box} onMenu={(x, y) => { closePop(); setMenu({ x, y }); }} />
-      {menu && <ContextMenu x={menu.x} y={menu.y} onClose={closeMenu} onFit={fit} />}
+      {menu && !ro && <ContextMenu x={menu.x} y={menu.y} onClose={closeMenu} onFit={fit} />}
 
       <div className="isl tl">
         <button className="ib" type="button" data-pop aria-label={t('Menú')} aria-expanded={pop.kind === 'menu'} onClick={(e) => openPop('menu', e.currentTarget)}><Ic k="menu" /></button>
-        <button className="ib" type="button" aria-pressed={s.panels.library} aria-label={t('Biblioteca (L)')} title={t('Biblioteca (L)')} onClick={() => togglePanel('library')}><Ic k="library" /><kbd>L</kbd></button>
+        {!ro && <button className="ib" type="button" aria-pressed={s.panels.library} aria-label={t('Biblioteca (L)')} title={t('Biblioteca (L)')} onClick={() => togglePanel('library')}><Ic k="library" /><kbd>L</kbd></button>}
       </div>
 
-      <div className="isl tb" role="toolbar" aria-label={t('Herramientas')}>
+      {ro && link && (
+        <div className="isl shared-bar" role="status">
+          <span className="shared-tag"><Ic k="eye" />{t('Solo lectura')}</span>
+          {link.access === 'edit'
+            ? <button className="pbtn" type="button" onClick={() => openAuth(t('Entra con tu cuenta para editar este diagrama. Tus cambios se guardan en el original.'))}><Ic k="edit" />{t('Entrar para editar')}</button>
+            : <button className="pbtn ghost" type="button" title={t('Guarda una copia en tus diagramas para editarla')} onClick={makeCopy}><Ic k="copy" />{t('Hacer una copia')}</button>}
+        </div>
+      )}
+
+      {!ro && <div className="isl tb" role="toolbar" aria-label={t('Herramientas')}>
         <button className="ib" type="button" aria-pressed={s.lockTool} aria-label={t('Mantener herramienta activa')} title={t('Mantener herramienta activa')} onClick={() => ed().set({ lockTool: !s.lockTool })}>
           <Ic k={s.lockTool ? 'lock' : 'unlock'} />
         </button>
@@ -273,20 +314,20 @@ export function App() {
         <span className="sep" />
         <button className="ib" type="button" aria-pressed={s.motion.on} aria-label={t('Movimiento (M)')} title={t('Movimiento (M)')} onClick={toggleMotion}><Ic k="motion" /><kbd>M</kbd></button>
         <button className="ib caret" type="button" data-pop aria-label={t('Opciones de movimiento')} onClick={(e) => openPop('motion', e.currentTarget)}><Ic k="chevron-down" /></button>
-      </div>
-      <p className="ed-hint">{s.stamp?.kind === 'edge' ? t('Arrastra de un nodo a otro para unirlos con {0}. Esc o clic en la biblioteca para terminar.', s.stamp.name.toLowerCase()) : s.stamp ? t('Clic en el lienzo para poner {0}. Esc o clic en la biblioteca para terminar.', s.stamp.name.toLowerCase()) : HINTS[s.tool](connName, ZONES[s.zoneKind].toLowerCase())}</p>
+      </div>}
+      {!ro && <p className="ed-hint">{s.stamp?.kind === 'edge' ? t('Arrastra de un nodo a otro para unirlos con {0}. Esc o clic en la biblioteca para terminar.', s.stamp.name.toLowerCase()) : s.stamp ? t('Clic en el lienzo para poner {0}. Esc o clic en la biblioteca para terminar.', s.stamp.name.toLowerCase()) : HINTS[s.tool](connName, ZONES[s.zoneKind].toLowerCase())}</p>}
 
       <div className="tr">
         <button className="pbtn ghost" type="button" data-pop onClick={(e) => openPop('export', e.currentTarget)}><Ic k="download" />{t('Exportar')}</button>
-        <button className={guest ? 'pbtn ghost' : 'pbtn'} type="button" onClick={share}>{t('Compartir')}</button>
-        {guest && <button className="pbtn" type="button" title={t('Entra o crea una cuenta para guardar este diagrama')} onClick={() => setGuestSave({})}><Ic k="upload" />{t('Guardar')}</button>}
+        <button className={guest || ro ? 'pbtn ghost' : 'pbtn'} type="button" title={link ? t('Copiar el link con que abriste este diagrama') : undefined} onClick={share}>{link ? <><Ic k="link" />{t('Copiar link')}</> : t('Compartir')}</button>
+        {guest && !link && <button className="pbtn" type="button" title={t('Entra o crea una cuenta para guardar este diagrama')} onClick={() => setGuestSave({})}><Ic k="upload" />{t('Guardar')}</button>}
         <div className="isl"><button className="ib" type="button" aria-label={themeTitle} title={themeTitle} onClick={(e) => { themeFrom(e); setTheme(nextTheme(theme)); }}><Ic k={theme === 'hour' ? 'clock' : 'theme'} /></button></div>
         <div className="isl"><button className="ib" type="button" aria-label={t('Pantalla completa')} onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}><Ic k="fullscreen" /></button></div>
-        <div className="isl"><button className="ib" type="button" aria-pressed={s.panels.properties} aria-label={t('Panel de propiedades')} onClick={() => togglePanel('properties')}><Ic k="properties" /></button></div>
+        {!ro && <div className="isl"><button className="ib" type="button" aria-pressed={s.panels.properties} aria-label={t('Panel de propiedades')} onClick={() => togglePanel('properties')}><Ic k="properties" /></button></div>}
       </div>
 
-      {s.panels.library && <Library center={center} />}
-      {s.panels.properties && <Properties />}
+      {s.panels.library && !ro && <Library center={center} />}
+      {s.panels.properties && !ro && <Properties />}
 
       <div className="bl">
         <div className="isl">
@@ -294,10 +335,10 @@ export function App() {
           <button className="zoomv" type="button" aria-label={t('Restablecer zoom')} onClick={() => zoomBy(1 / s.camera.zoom)}>{Math.round(s.camera.zoom * 100)}%</button>
           <button className="ib" type="button" aria-label={t('Acercar')} onClick={() => zoomBy(1.2)}><Ic k="plus" /></button>
         </div>
-        <div className="isl">
+        {!ro && <div className="isl">
           <button className="ib" type="button" aria-label={t('Deshacer')} disabled={!s.past.length} onClick={s.undo}><Ic k="undo" /></button>
           <button className="ib" type="button" aria-label={t('Rehacer')} disabled={!s.future.length} onClick={s.redo}><Ic k="redo" /></button>
-        </div>
+        </div>}
         <div className="isl"><button className="ib" type="button" aria-label={t('Ajustar a la pantalla')} title={t('Ajustar (Shift 1)')} onClick={fit}><Ic k="fit" /></button></div>
       </div>
       <div className="br">
@@ -312,15 +353,17 @@ export function App() {
         <div className="isl pop" style={pop.up ? { right: innerWidth - pop.x, bottom: pop.y } : { left: Math.min(pop.x, innerWidth - 260), top: pop.y }}>
           {pop.kind === 'menu' && (
             <>
-              <label className="mname"><small>{t('Nombre del diagrama')}</small><input className="docname" value={s.doc.title} onFocus={() => ed().checkpoint()} onChange={(e) => ed().change((d) => { d.title = e.target.value; }, false)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') closePop(); }} /></label>
+              <label className="mname"><small>{t('Nombre del diagrama')}</small><input className="docname" readOnly={ro} value={s.doc.title} onFocus={() => ed().checkpoint()} onChange={(e) => ed().change((d) => { d.title = e.target.value; }, false)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') closePop(); }} /></label>
               <hr />
               {prow('new', <Ic k="file" />, t('Diagrama nuevo'), () => { closePop(); newDiagram(); })}
               {prow('open', <Ic k="upload" />, t('Abrir archivo eUML'), () => { closePop(); fileInput.current?.click(); })}
               {prow('save', <Ic k="download" />, t('Guardar archivo'), () => { closePop(); exportJson(); }, undefined, 'Ctrl S')}
               <hr />
               {prow('fit', <Ic k="fit" />, t('Ajustar a la pantalla'), () => { closePop(); fit(); }, undefined, 'Shift 1')}
-              {prow('example', <Ic k="undo" />, t('Restaurar ejemplo'), () => { closePop(); ask(t('¿Volver al diagrama de ejemplo? El actual se reemplaza.'), () => { ed().load(example(), 'example'); requestAnimationFrame(fit); }); })}
-              {prow('clear', <Ic k="trash" />, t('Vaciar lienzo'), () => { closePop(); clear(); })}
+              {/* Abierto con un link no se reemplaza ni se vacía: es el diagrama de otra persona. */}
+              {!link && prow('example', <Ic k="undo" />, t('Restaurar ejemplo'), () => { closePop(); ask(t('¿Volver al diagrama de ejemplo? El actual se reemplaza.'), () => { ed().load(example(), 'example'); requestAnimationFrame(fit); }); })}
+              {!link && prow('clear', <Ic k="trash" />, t('Vaciar lienzo'), () => { closePop(); clear(); })}
+              {link && prow('copy', <Ic k="copy" />, t('Hacer una copia'), () => { closePop(); void makeCopy(); })}
               <hr />
               {prow('hub', <Ic k="catalog" />, guest ? t('Entrar a mis proyectos') : t('Mis proyectos y diagramas'), () => { closePop(); exitTo(hubHref()); })}
               {prow('home', <Ic k="home" />, t('Ir al sitio de eUML'), () => { closePop(); exitTo(SITE_URL); })}
@@ -358,7 +401,7 @@ export function App() {
               {prow('json', <Ic k="file" />, <span>{t('Archivo eUML')}<small>{t('Para volver a abrirlo en el editor.')}</small></span>, () => { closePop(); exportJson(); })}
               <hr />
               {prow('notation', <Ic k="code" />, <span>{t('Copiar notación eUML')}<small>{t('Texto para tu asistente de IA.')}</small></span>, () => { closePop(); copyNotation(); })}
-              {prow('link', <Ic k="link" />, <span>{t('Copiar link')}<small>{t('Una copia del diagrama en la URL.')}</small></span>, () => { closePop(); share(); })}
+              {prow('link', <Ic k="link" />, <span>{link ? t('Copiar link') : t('Compartir link')}<small>{link ? t('El link con que abriste este diagrama.') : cloudEnabled ? t('Para ver o editar, con vista previa en redes.') : t('Una copia del diagrama en la URL.')}</small></span>, () => { closePop(); void share(); })}
             </>
           )}
           {pop.kind === 'help' && SHORTCUTS.map(([a, k]) => <div key={a} className="prow static">{a}<kbd>{k}</kbd></div>)}
@@ -380,7 +423,8 @@ export function App() {
       )}
       {s.toast && <div className="toast" role="status">{s.toast}</div>}
       <CloudLayer />
-      {guestSave && <GuestSaveDialog onClose={() => setGuestSave(null)} onDiscard={guestSave.discard} onSave={() => keepForSignIn(ed().doc)} />}
+      {guestSave && <GuestSaveDialog share={guestSave.share} onClose={() => setGuestSave(null)} onDiscard={guestSave.discard} onSave={() => keepForSignIn(ed().doc)} />}
+      {sharing && currentId && <ShareDialog diagramId={currentId} doc={ed().doc} onClose={() => setSharing(false)} />}
     </div>
   );
 }

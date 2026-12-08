@@ -14,6 +14,7 @@ import { cloudEnabled } from './cloud/client';
 import { SignInGate } from './cloud/CloudUI';
 import { installTooltips } from './tooltip';
 import { installSlides } from './slide';
+import { sharedPending } from './share';
 
 installTooltips();
 installSlides();
@@ -24,8 +25,8 @@ addEventListener('contextmenu', (e) => { if (!(e.target as HTMLElement).closest?
 // Lo que el editor guardaba antes (un solo diagrama) pasa a ser un diagrama suelto del hub.
 migrateLegacy();
 
-// Si quedan cambios por subir a la nube, o se dibujó sin cuenta, el navegador pregunta antes de cerrar la pestaña.
-addEventListener('beforeunload', (e) => { if (hasPendingSync() || (isGuest() && guestTouched() && !leaving())) e.preventDefault(); });
+// Si quedan cambios por subir a la nube (también los de un link de editar), o se dibujó sin cuenta, el navegador pregunta antes de cerrar la pestaña.
+addEventListener('beforeunload', (e) => { if (hasPendingSync() || sharedPending() || (isGuest() && guestTouched() && !leaving())) e.preventDefault(); });
 
 /**
  * Sin cuenta, el gestor de proyectos pide entrar (y cerrar sesión regresa aquí); el editor sí se abre para probarlo.
