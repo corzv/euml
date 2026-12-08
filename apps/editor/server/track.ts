@@ -250,6 +250,8 @@ export const noteCaller = (req: Request, who: { userId?: string; keyId?: string 
 
 /** Guarda la petición y vigila el ritmo; las alertas críticas nuevas salen por correo. */
 export function logRequest(req: Request, route: string, status: number, ms: number, error?: string) {
+  // Solo en Vercel: el dev server local usa la misma base y llenaría el panel con las pruebas (TRACK_DEV=1 para probarlo).
+  if (!process.env.VERCEL && process.env.TRACK_DEV !== '1') return;
   after(async () => {
     const o = await originOf(req);
     const who = callers.get(req) ?? {};
