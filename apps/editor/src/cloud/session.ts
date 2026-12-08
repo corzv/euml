@@ -124,9 +124,20 @@ export const useSession = create<SessionState>()((set, get) => ({
       const m = mfaOf(data.session);
       let need = m.pending;
       // Con código por correo, solo la API sabe si esta sesión ya lo dio.
-      if (need && m.email) need = !(await api<{ done: boolean }>('/mfa/status', {}).then((r) => r.done).catch(() => false));
-      set({ needsMfa: need, mfaMethods: { totp: m.totp, email: m.email } });
-      if (!need) await get().reload().catch(() => { /* sin red: se queda la caché local */ });
+      let stale = false;
+      if (need && m.email) need = !(await api<{ done: boolean }>('/mfa/status', {}).then((r) => r.done).catch((e: { code?: string }) => {
+        stale = e.code === 'not_signed_in';
+        return false;
+      }));
+      if (stale) {
+        // La sesión guardada ya no existe en Supabase (se cerró en otro lado): se olvida aquí y se pide entrar de nuevo,
+        // en lugar de quedarse pidiendo un código que la API no puede mandar.
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+        set({ user: null });
+      } else {
+        set({ needsMfa: need, mfaMethods: { totp: m.totp, email: m.email } });
+        if (!need) await get().reload().catch(() => { /* sin red: se queda la caché local */ });
+      }
     }
     set({ ready: true });
     supabase.auth.onAuthStateChange((event, session) => {
