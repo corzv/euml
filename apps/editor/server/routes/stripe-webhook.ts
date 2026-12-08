@@ -72,8 +72,9 @@ async function sync(sub: Stripe.Subscription, fallbackWorkspace: string | null):
   const periodEnd = item?.current_period_end;
 
   const { error } = await db.from('workspaces').update({
-    plan: live ? paid : 'free',
-    seats: live && paid === 'team' ? Math.max(1, item?.quantity ?? 1) : undefined,
+    // Lo que dice el cobro; el plan efectivo (plan, seats) lo calcula la base con los planes otorgados desde el panel.
+    billing_plan: live ? paid : 'free',
+    billing_seats: live && paid === 'team' ? Math.max(1, item?.quantity ?? 1) : undefined,
     stripe_customer_id: customer,
     stripe_subscription_id: sub.status === 'canceled' ? null : sub.id,
     subscription_status: sub.status,

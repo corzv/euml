@@ -15,6 +15,7 @@ import { SignInGate } from './cloud/CloudUI';
 import { installTooltips } from './tooltip';
 import { installSlides } from './slide';
 import { sharedPending } from './share';
+import { startTracking } from './track';
 
 installTooltips();
 installSlides();
@@ -42,4 +43,5 @@ function Root() {
 
 // Primero se sabe si hay sesión (y se abre su espacio de la nube); sin red o sin nube, a los 4 s sigue con lo local.
 const start = () => createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>);
-void Promise.race([useSession.getState().init(), new Promise((ok) => setTimeout(ok, 4000))]).finally(start);
+// La analítica (track.ts) arranca después, para no contar como "entrar" la sesión que ya estaba abierta.
+void Promise.race([useSession.getState().init(), new Promise((ok) => setTimeout(ok, 4000))]).finally(() => { start(); startTracking(); });

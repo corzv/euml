@@ -99,6 +99,6 @@ export async function seats(req: Request) {
   if (!item) throw new HttpError(500, 'subscription_without_items');
   await stripeClient().subscriptions.update(sub.id, { items: [{ id: item.id, quantity: want }], proration_behavior: 'create_prorations' });
   // El webhook confirma y guarda; aquí se adelanta para que la interfaz no espere.
-  await supabaseAdmin().from('workspaces').update({ seats: want }).eq('id', ws.id);
+  await supabaseAdmin().from('workspaces').update({ billing_seats: want }).eq('id', ws.id);
   return json({ seats: want });
 }

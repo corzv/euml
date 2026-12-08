@@ -500,6 +500,8 @@ export const EN: Record<string, string> = {
   "Se cancela el {0}; hasta entonces sigue activo.": "It's canceled on {0}; until then it stays active.",
   "No se pudo cobrar el último pago. Actualiza tu tarjeta en Facturación.": "The last payment couldn't be charged. Update your card in Billing.",
   "Se renueva el {0}.": "Renews on {0}.",
+  "Plan otorgado por eUML hasta el {0}.": "Plan granted by eUML until {0}.",
+  "Plan otorgado por eUML, sin fecha de fin.": "Plan granted by eUML, with no end date.",
   "Activo.": "Active.",
   "Plan de {0}": "{0} plan",
   "tu espacio Personal": "your Personal workspace",

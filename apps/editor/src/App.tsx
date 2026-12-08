@@ -8,6 +8,7 @@ import { Ic, type IconName } from './icons';
 import { Library, ZoneGlyph } from './Library';
 import { ContextMenu } from './ContextMenu';
 import { Properties } from './Properties';
+import { track } from './track';
 import { currentId, editorHref, example, guestTouched, hubHref, isDemo, isGuest, keepForSignIn, leave, loadInitial, save, SITE_URL } from './load';
 import { BlockedError, flushSync, useWorkspace } from './hub/workspace';
 import { cloudEnabled } from './cloud/client';
@@ -35,6 +36,7 @@ const HINTS: Record<Tool, (c: string, z: string) => string> = {
 };
 
 function download(name: string, blob: Blob) {
+  track('export', { format: name.endsWith('.euml.json') ? 'euml' : name.split('.').pop() ?? '?' });
   const url = URL.createObjectURL(blob);
   Object.assign(document.createElement('a'), { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -92,6 +94,7 @@ export function App() {
   useEffect(() => {
     loadInitial().then(({ doc, origin, note, share }) => {
       ed().load(doc, origin);
+      track('editor_open', { origin: share ? `share_${share.access}` : isDemo ? 'demo' : origin, nodes: Object.keys(doc.model.elements).length });
       if (share) {
         setLink(share);
         // Solo lectura: sin biblioteca ni propiedades, que son para cambiar el diagrama.
