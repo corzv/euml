@@ -1,6 +1,6 @@
 // Envío de correos de la plataforma (avisos, invitaciones, diagramas compartidos) con Resend.
 // Las plantillas concretas se agregan como funciones que arman { subject, html, text } y llaman a sendEmail.
-import { resendClient } from './clients.js';
+import { resendClient, supabaseAdmin } from './clients.js';
 import { HttpError } from './env.js';
 
 /** Remitentes y a dónde llegan las respuestas. El dominio está verificado en Resend; los buzones se rutean en Cloudflare. */
@@ -41,6 +41,12 @@ export async function sendEmail(msg: EmailMessage): Promise<string> {
     msg.idempotencyKey ? { idempotencyKey: msg.idempotencyKey } : undefined,
   );
   if (error || !data) throw new HttpError(502, 'email_send_failed', error?.message);
+  // Para el panel: el estado (entregado, rebotó...) lo completan los webhooks de Resend (routes/resend-webhook.ts).
+  const to = Array.isArray(msg.to) ? msg.to[0] : msg.to;
+  await supabaseAdmin().from('email_log').upsert({
+    id: data.id, to_email: to, sender: msg.sender ?? 'notifications', subject: msg.subject.slice(0, 300),
+    type: msg.tags?.find((t) => t.name === 'type')?.value ?? null,
+  }, { onConflict: 'id', ignoreDuplicates: true }).then(({ error: e }) => { if (e) console.error('[email] log', e.message); });
   return data.id;
 }
 

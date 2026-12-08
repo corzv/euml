@@ -276,6 +276,7 @@ export function PlanTab({ ws }: { ws: CloudWorkspace }) {
   const admin = ws.role === 'owner' || ws.role === 'admin';
   const status = ws.subscriptionStatus;
   const detail = ws.plan === 'free' ? t('Editor completo, 3 diagramas en la nube y exportar .euml.')
+    : ws.granted ? (ws.grantUntil ? t('Plan otorgado por eUML hasta el {0}.', day(ws.grantUntil)) : t('Plan otorgado por eUML, sin fecha de fin.'))
     : ws.cancelAtPeriodEnd ? t('Se cancela el {0}; hasta entonces sigue activo.', day(ws.currentPeriodEnd))
     : status === 'past_due' ? t('No se pudo cobrar el último pago. Actualiza tu tarjeta en Facturación.')
     : ws.currentPeriodEnd ? t('Se renueva el {0}.', day(ws.currentPeriodEnd)) : t('Activo.');

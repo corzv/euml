@@ -12,6 +12,8 @@ export type Role = 'owner' | 'admin' | 'editor' | 'commenter' | 'viewer';
 export interface CloudWorkspace {
   id: string; kind: 'personal' | 'team'; name: string; plan: Plan; seats: number; role: Role;
   subscriptionStatus: string | null; currentPeriodEnd: string | null; cancelAtPeriodEnd: boolean; hasBilling: boolean;
+  /** El plan lo otorgó eUML (panel de admin), no un pago; grantUntil null es sin fecha de fin. */
+  granted: boolean; grantUntil: string | null;
 }
 export interface Profile { name: string; avatarSeed: string; framework: string }
 
@@ -163,7 +165,7 @@ export const useSession = create<SessionState>()((set, get) => ({
     if (!supabase || !user) return;
     const [prof, mem] = await Promise.all([
       supabase.from('profiles').select('name,avatar_seed,framework,locale').eq('id', user.id).maybeSingle(),
-      supabase.from('workspace_members').select('role, workspaces(id,kind,name,plan,seats,subscription_status,current_period_end,cancel_at_period_end,stripe_customer_id)').eq('user_id', user.id),
+      supabase.from('workspace_members').select('role, workspaces(id,kind,name,plan,seats,subscription_status,current_period_end,cancel_at_period_end,stripe_customer_id,plan_source,plan_grant_until)').eq('user_id', user.id),
     ]);
     if (mem.error) throw mem.error;
     const workspaces = (mem.data ?? []).flatMap((r) => {
@@ -172,6 +174,7 @@ export const useSession = create<SessionState>()((set, get) => ({
         id: w.id as string, kind: w.kind as CloudWorkspace['kind'], name: w.name as string, plan: w.plan as Plan, seats: w.seats as number, role: r.role as Role,
         subscriptionStatus: (w.subscription_status as string) ?? null, currentPeriodEnd: (w.current_period_end as string) ?? null,
         cancelAtPeriodEnd: !!w.cancel_at_period_end, hasBilling: !!w.stripe_customer_id,
+        granted: w.plan_source === 'grant', grantUntil: (w.plan_grant_until as string) ?? null,
       }] : [];
     }).sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name, locale) : a.kind === 'personal' ? -1 : 1));
     const profile = prof.data ? { name: prof.data.name, avatarSeed: prof.data.avatar_seed, framework: prof.data.framework } : null;

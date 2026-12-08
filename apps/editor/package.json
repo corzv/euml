@@ -19,6 +19,7 @@
     "@euml/svg": "workspace:*",
     "@euml/tokens": "workspace:*",
     "@supabase/supabase-js": "^2.120.0",
+    "@vercel/functions": "^3.12.2",
     "immer": "^11.2.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

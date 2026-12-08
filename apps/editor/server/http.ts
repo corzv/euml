@@ -2,6 +2,7 @@
 import type { User } from '@supabase/supabase-js';
 import { supabaseAdmin } from './clients.js';
 import { env, HttpError } from './env.js';
+import { noteCaller } from './track.js';
 
 export const json = (data: unknown, status = 200, headers: HeadersInit = {}) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers } });
@@ -47,6 +48,7 @@ export async function caller(req: Request, { allowPendingMfa = false } = {}): Pr
     const { data: s } = await supabaseAdmin().from('mfa_email_sessions').select('session_id').eq('session_id', sessionId).eq('user_id', user.id).maybeSingle();
     done = !!s;
   }
+  noteCaller(req, { userId: user.id });
   if (!done && !allowPendingMfa) throw new HttpError(401, 'mfa_required');
   return { user, sessionId, mfa: { totp, email, done } };
 }
