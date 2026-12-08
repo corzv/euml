@@ -1,8 +1,8 @@
 // Sube a Supabase Auth las plantillas de correo de eUML (server/emails/auth.ts): asuntos, HTML y los avisos de
 // seguridad encendidos. Se puede correr las veces que haga falta: solo reemplaza esas claves de la configuración.
 //
-//   node --env-file=.env scripts/auth-emails.mjs --preview ./auth-preview   # HTML con datos de ejemplo, sin tocar nada
-//   node --env-file=.env scripts/auth-emails.mjs                            # sube a producción
+//   node --env-file=../../.env --env-file=../../.env.local scripts/auth-emails.mjs --preview ./auth-preview   # HTML con datos de ejemplo, sin tocar nada
+//   node --env-file=../../.env --env-file=../../.env.local scripts/auth-emails.mjs                            # sube a producción
 //
 // Para subir necesita SUPABASE_ACCESS_TOKEN (supabase.com → Account → Access Tokens) y SUPABASE_URL. Las imágenes
 // viven en https://euml.dev/email (scripts/email-assets.mjs): despliega el sitio antes para que los correos las vean.
