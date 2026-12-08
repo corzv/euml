@@ -3,7 +3,7 @@ import { defineConfig, loadEnv, type Plugin, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import type { IncomingMessage } from 'node:http';
 
-/** En desarrollo, /api lo atiende el mismo enrutador que en Vercel, con las variables de .env. */
+/** En desarrollo, /api lo atiende el mismo enrutador que en Vercel, con las variables de los .env de la raíz. */
 function devApi(): Plugin {
   const body = (req: IncomingMessage) => new Promise<Buffer>((ok, fail) => {
     const parts: Buffer[] = [];
@@ -31,11 +31,15 @@ function devApi(): Plugin {
   };
 }
 
+// Las variables viven en la raíz del monorepo: .env (las de producción) y .env.local (lo que cambia en local).
+const ENV_DIR = '../..';
+
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, '.');
+  const env = loadEnv(mode, ENV_DIR);
   // Las variables del servidor (sin VITE_) quedan en process.env solo para la API de desarrollo; no llegan al navegador.
-  Object.assign(process.env, loadEnv(mode, '.', ''));
+  Object.assign(process.env, loadEnv(mode, ENV_DIR, ''));
   return {
+    envDir: ENV_DIR,
     plugins: [react(), devApi()],
     // En desarrollo los patrones se piden por el mismo origen y Vite los reenvía al dev server de la web;
     // en producción se piden directo a euml.dev, que responde con CORS (apps/web/vercel.json).

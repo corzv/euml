@@ -1,4 +1,4 @@
-// Variables del servidor. Solo existen en la función de Vercel (y en el dev server de Vite, que las carga de .env):
+// Variables del servidor. Solo existen en la función de Vercel (y en el dev server de Vite, que las carga de .env y .env.local de la raíz):
 // nunca llegan al navegador porque no llevan el prefijo VITE_.
 
 const read = (name: string) => {
