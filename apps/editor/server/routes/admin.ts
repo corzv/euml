@@ -251,7 +251,7 @@ export async function settings(req: Request) {
       db_ms: dbMs, env: process.env.VERCEL_ENV ?? 'development', region: process.env.VERCEL_REGION ?? null,
       commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
       integrations: {
-        stripe: has('STRIPE_SECRET_KEY'), stripe_live: (process.env.STRIPE_SECRET_KEY ?? '').startsWith('sk_live_'), stripe_webhook: has('STRIPE_WEBHOOK_SECRET'),
+        stripe: has('STRIPE_SECRET_KEY'), stripe_live: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? ''), stripe_webhook: has('STRIPE_WEBHOOK_SECRET'),
         resend: has('RESEND_API_KEY'), resend_webhook: has('RESEND_WEBHOOK_SECRET'), ipinfo: has('IPINFO_TOKEN'),
         track_salt: has('TRACK_SALT'), track_relay: has('TRACK_RELAY_SECRET'),
       },

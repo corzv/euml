@@ -8,4 +8,6 @@ export default defineConfig({
   site: 'https://euml.dev',
   output: 'static',
   integrations: [react(), mdx()],
+  // Variables en la raíz del monorepo (.env y .env.local), las mismas del editor.
+  vite: { envDir: '../..' },
 });
