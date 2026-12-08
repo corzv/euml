@@ -12,6 +12,7 @@ import { stripeWebhook } from './routes/stripe-webhook.js';
 import { resendWebhook } from './routes/resend-webhook.js';
 import * as admin from './routes/admin.js';
 import { ingest, logRequest } from './track.js';
+import { mcp, protectedResource } from './routes/mcp.js';
 
 type Handler = (req: Request) => Promise<Response> | Response;
 const routes: Record<string, Partial<Record<string, Handler>>> = {
@@ -56,17 +57,22 @@ const routes: Record<string, Partial<Record<string, Handler>>> = {
   '/api/admin/alerts': { POST: admin.alerts },
   '/api/admin/settings': { POST: admin.settings },
   '/api/admin/audit': { POST: admin.auditLog },
-  // Reservadas: el servidor MCP (Streamable HTTP) y la API pública v1 entran aquí con llaves de api_keys.
-  '/api/mcp': { POST: () => json({ error: 'not_implemented', message: 'El servidor MCP llega pronto.' }, 501) },
+  // Servidor MCP (app.euml.dev/mcp, el conector de Claude) y sus metadatos de OAuth (RFC 9728), en
+  // app.euml.dev/.well-known/oauth-protected-resource; vercel.json reescribe las dos rutas públicas hasta aquí.
+  '/api/mcp': { POST: mcp, GET: mcp, DELETE: mcp },
+  '/api/well-known/oauth-protected-resource': { GET: protectedResource },
 };
+/** Rutas que llaman clientes de cualquier origen (Claude y otros clientes MCP): CORS abierto, sin cookies. */
+const OPEN_PATHS = new Set(['/api/mcp', '/api/well-known/oauth-protected-resource']);
 
 export async function handle(req: Request): Promise<Response> {
-  const cors = corsHeaders(req);
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   // En Vercel la ruta llega en ?__path (vercel.json); en el dev server de Vite, tal cual en la URL.
   const url = new URL(req.url);
   const rewritten = url.searchParams.get('__path');
   const path = (rewritten !== null ? `/api/${rewritten}` : url.pathname).replace(/\/+$/, '') || '/';
+  const open = OPEN_PATHS.has(path);
+  const cors = open ? {} : corsHeaders(req);
+  if (req.method === 'OPTIONS') return open ? mcp(req) : new Response(null, { status: 204, headers: cors });
   const route = routes[path];
   const fn = route?.[req.method];
   const t0 = performance.now();

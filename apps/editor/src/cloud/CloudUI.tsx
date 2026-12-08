@@ -131,11 +131,11 @@ const GoogleMark = () => (
 );
 
 /** El gestor de proyectos sin sesión: la pantalla de entrar, con la marca y el enlace para probar el editor. */
-export function SignInGate() {
+export function SignInGate({ note }: { note?: string }) {
   useEffect(() => { document.title = t('Entrar | eUML'); }, []);
   return (
     <>
-      <AuthDialog gate onClose={() => {}} note={t('Entra para ver tus proyectos y diagramas. Con cuenta se guardan en la nube y los abres desde cualquier computadora.')} />
+      <AuthDialog gate onClose={() => {}} note={note ?? t('Entra para ver tus proyectos y diagramas. Con cuenta se guardan en la nube y los abres desde cualquier computadora.')} />
       <CloudLayer />
     </>
   );

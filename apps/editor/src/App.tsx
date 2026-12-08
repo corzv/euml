@@ -10,10 +10,12 @@ import { ContextMenu } from './ContextMenu';
 import { Properties } from './Properties';
 import { track } from './track';
 import { currentId, editorHref, example, guestTouched, hubHref, isDemo, isGuest, keepForSignIn, leave, loadInitial, save, SITE_URL } from './load';
-import { BlockedError, flushSync, useWorkspace } from './hub/workspace';
+import { BlockedError, flushSync, pullDoc, useWorkspace } from './hub/workspace';
 import { cloudEnabled } from './cloud/client';
 import { CloudLayer, GuestSaveDialog, openAuth, openUpgrade } from './cloud/CloudUI';
 import { ShareDialog } from './cloud/Share';
+import { ClaudeDialog } from './cloud/Claude';
+import { ClaudeMark } from './cloud/brands';
 import { flushShared, shareUrl, type OpenedShare } from './share';
 import { isPaid, useSession } from './cloud/session';
 import { useEditor, type Tool } from './store';
@@ -56,6 +58,10 @@ export function App() {
   const [guestSave, setGuestSave] = useState<{ discard?: () => void; share?: boolean } | null>(null);
   // El diálogo de Compartir, y el link con que se abrió el editor (/s/<id>), si se abrió con uno.
   const [sharing, setSharing] = useState(false);
+  // Dibujar con Claude: el conector MCP y el prompt que apunta a este diagrama.
+  const [claude, setClaude] = useState(false);
+  // El último documento que llegó de la nube (Claude por MCP u otra persona): ese no se vuelve a subir.
+  const fromCloud = useRef<unknown>(null);
   const [link, setLink] = useState<OpenedShare | null>(null);
   const ro = s.readOnly;
   const user = useSession((x) => x.user);
@@ -114,7 +120,32 @@ export function App() {
   }, [ready]);
 
   // En la demo de la landing no se guarda: el diagrama propio de este navegador queda intacto.
-  useEffect(() => { if (ready && s.origin !== 'example' && !isDemo) save(s.doc); }, [s.doc, s.origin, ready]);
+  useEffect(() => { if (ready && s.origin !== 'example' && !isDemo && s.doc !== fromCloud.current) save(s.doc); }, [s.doc, s.origin, ready]);
+  // Con un diagrama de la nube abierto, se pregunta seguido si alguien más lo guardó (Claude por el conector MCP, otra
+  // pestaña o alguien del equipo) y el cambio entra al lienzo sin recargar; Ctrl Z lo deshace como cualquier cambio.
+  useEffect(() => {
+    if (!ready || !cloudEnabled || !user || link || isDemo) return;
+    let busy = false;
+    const check = async () => {
+      const id = currentId;
+      if (busy || !id || document.visibilityState !== 'visible') return;
+      busy = true;
+      try {
+        const doc = await pullDoc(id);
+        if (!doc || id !== currentId) return;
+        const before = ed().doc, empty = !Object.keys(before.model.elements).length;
+        fromCloud.current = doc;
+        useEditor.setState((st) => ({ doc, viewId: doc.views[st.viewId] ? st.viewId : Object.keys(doc.views)[0] ?? 'main', past: [...st.past, before].slice(-100), future: [], selection: null, group: null }));
+        ed().notify(t('El diagrama cambió en la nube; ya tienes la última versión.'));
+        if (empty) requestAnimationFrame(fit);
+      } catch { /* sin red: se vuelve a intentar en la siguiente vuelta */ } finally { busy = false; }
+    };
+    const timer = setInterval(check, 3000);
+    const now = () => { void check(); };
+    addEventListener('focus', now);
+    document.addEventListener('visibilitychange', now);
+    return () => { clearInterval(timer); removeEventListener('focus', now); document.removeEventListener('visibilitychange', now); };
+  }, [ready, user, link]);
   // Abierto con un link de editar sin sesión: al entrar (sin salir de la página, con correo) se vuelve a abrir, ya editable.
   useEffect(() => { if (user && link?.access === 'edit' && !link.canEdit) location.reload(); }, [user, link]);
   useEffect(() => { document.title = `${s.doc.title || t('Sin título')} | Editor eUML`; }, [s.doc.title]);
@@ -192,6 +223,13 @@ export function App() {
     if (guest) { setGuestSave({ share: true }); return; }
     if (!currentId) keepForSignIn(ed().doc);
     if (currentId) setSharing(true);
+  };
+
+  /** Dibujar con Claude: hace falta cuenta (el conector trabaja con los diagramas de la nube) y que el diagrama sea propio. */
+  const askClaude = () => {
+    if (guest) { openAuth(t('Entra con tu cuenta para dibujar con Claude: el conector trabaja con tus diagramas de la nube.')); return; }
+    if (!currentId) keepForSignIn(ed().doc);
+    if (currentId) { void flushSync(); setClaude(true); }
   };
 
   /** Desde un link: el diagrama pasa a los diagramas propios (sin proyecto) y se abre ahí. */
@@ -321,6 +359,7 @@ export function App() {
       {!ro && <p className="ed-hint">{s.stamp?.kind === 'edge' ? t('Arrastra de un nodo a otro para unirlos con {0}. Esc o clic en la biblioteca para terminar.', s.stamp.name.toLowerCase()) : s.stamp ? t('Clic en el lienzo para poner {0}. Esc o clic en la biblioteca para terminar.', s.stamp.name.toLowerCase()) : HINTS[s.tool](connName, ZONES[s.zoneKind].toLowerCase())}</p>}
 
       <div className="tr">
+        {cloudEnabled && !ro && !link && !isDemo && <button className="pbtn ghost" type="button" title={t('Dibujar con Claude')} onClick={askClaude}><ClaudeMark />Claude</button>}
         <button className="pbtn ghost" type="button" data-pop onClick={(e) => openPop('export', e.currentTarget)}><Ic k="download" />{t('Exportar')}</button>
         <button className={guest || ro ? 'pbtn ghost' : 'pbtn'} type="button" title={link ? t('Copiar el link con que abriste este diagrama') : undefined} onClick={share}>{link ? <><Ic k="link" />{t('Copiar link')}</> : t('Compartir')}</button>
         {guest && !link && <button className="pbtn" type="button" title={t('Entra o crea una cuenta para guardar este diagrama')} onClick={() => setGuestSave({})}><Ic k="upload" />{t('Guardar')}</button>}
@@ -427,6 +466,7 @@ export function App() {
       {s.toast && <div className="toast" role="status">{s.toast}</div>}
       <CloudLayer />
       {guestSave && <GuestSaveDialog share={guestSave.share} onClose={() => setGuestSave(null)} onDiscard={guestSave.discard} onSave={() => keepForSignIn(ed().doc)} />}
+      {claude && currentId && <ClaudeDialog target={{ id: currentId, title: s.doc.title }} onClose={() => setClaude(false)} />}
       {sharing && currentId && <ShareDialog diagramId={currentId} doc={ed().doc} onClose={() => setSharing(false)} />}
     </div>
   );

@@ -13,6 +13,9 @@ function devApi(): Plugin {
     name: 'euml-dev-api',
     configureServer(server: ViteDevServer) {
       server.middlewares.use(async (req, res, next) => {
+        // Las rutas públicas del MCP llegan reescritas como en vercel.json.
+        if (req.url === '/mcp' || req.url?.startsWith('/mcp?')) req.url = '/api/mcp';
+        else if (req.url?.startsWith('/.well-known/oauth-protected-resource')) req.url = '/api/well-known/oauth-protected-resource';
         if (!req.url?.startsWith('/api/')) return next();
         try {
           const { handle } = (await server.ssrLoadModule('/server/router.ts')) as { handle: (r: Request) => Promise<Response> };

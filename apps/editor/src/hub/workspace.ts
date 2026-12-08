@@ -103,6 +103,23 @@ export function flushSync() {
   for (const [id, t] of docTimers) { clearTimeout(t); docTimers.delete(id); scheduleNow(id); }
   return queue;
 }
+/**
+ * Trae el documento del diagrama abierto si otra parte lo guardó después (Claude por MCP, otra pestaña o una persona del
+ * equipo). Mientras hay cambios propios por subir no se pregunta: lo propio sale primero. Devuelve el documento nuevo o null.
+ */
+export async function pullDoc(id: string): Promise<EumlDocument | null> {
+  if (scope.kind !== 'cloud' || pending > 0 || docTimers.has(id)) return null;
+  const at = scope.workspaceId;
+  const meta = await remote.fetchVersion(id);
+  const known = useWorkspace.getState().diagrams.find((m) => m.id === id);
+  if (!meta || !known || meta.version === known.version || pending > 0 || docTimers.has(id) || scope.kind !== 'cloud' || scope.workspaceId !== at) return null;
+  const doc = (await remote.fetchDocs([id])).get(id)?.doc;
+  if (!doc || pending > 0 || docTimers.has(id)) return null;
+  writeDoc(id, doc);
+  useWorkspace.setState((s) => ({ diagrams: s.diagrams.map((m) => (m.id === id ? { ...m, version: meta.version, title: meta.title, stats: meta.stats, updatedAt: meta.updatedAt } : m)) }));
+  persist(useWorkspace.getState());
+  return doc;
+}
 const scheduleNow = (id: string) => push(async () => { const doc = loadDoc(id); if (doc) await remote.saveDoc(id, doc, statsOf(doc)); });
 
 const uid = () => crypto.randomUUID();

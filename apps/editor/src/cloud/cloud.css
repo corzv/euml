@@ -97,3 +97,26 @@
 .cshare-url .clink { font-size: 12px; color: var(--ink-2); }
 .cdlg .cshare-row .cbtn { margin-top: 2px; white-space: nowrap; }
 .cdlg .cshare-row .cbtn .uic { width: 15px; height: 15px; }
+
+/* Dibujar con Claude: los dos pasos numerados, la dirección del conector y el prompt, que se ve cortado (se copia completo). */
+.cclaude { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; counter-reset: cstep; }
+.cclaude li { position: relative; display: grid; gap: 4px; padding-left: 38px; counter-increment: cstep; min-width: 0; }
+.cclaude li::before { content: counter(cstep); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 26px; height: 26px; border: 1.5px solid var(--ink); border-radius: 50%; font: 600 12px var(--mono); color: var(--ink); }
+.cclaude li + li::after { content: ""; position: absolute; left: 13px; top: -14px; height: 14px; border-left: 1.5px dashed var(--line); }
+.cclaude b { font-weight: 600; font-size: 14px; line-height: 26px; }
+.cclaude small { color: var(--ink-3); font-size: 12.5px; line-height: 1.45; }
+.cclaude .clink { justify-self: start; font-size: 12.5px; color: var(--ink-2); }
+.cclaude-url { display: flex; gap: 8px; align-items: center; margin-top: 6px; min-width: 0; }
+.cclaude-url code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 10px; border: 1px dashed var(--ink-3); border-radius: 5px; font: 400 12.5px var(--mono); color: var(--ink); user-select: all; }
+.cdlg .cclaude-url .cbtn .uic, .cdlg .crow .cbtn .uic { width: 15px; height: 15px; }
+.cclaude-prompt { position: relative; margin: 6px 0 0; max-height: 92px; overflow: hidden; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); font: 400 12px/1.5 var(--mono); color: var(--ink-2); white-space: pre-wrap; word-break: break-word;
+  -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
+
+/* Aprobar el acceso de una app (OAuth): lo que podrá hacer, con su ícono. */
+.cgrant { display: grid; gap: 8px; margin: 0; padding: 12px 14px; list-style: none; border: 1px dashed var(--line); border-radius: 6px; }
+.cgrant li { display: flex; gap: 10px; align-items: center; font-size: 13.5px; color: var(--ink); }
+.cgrant .uic { width: 16px; height: 16px; flex: none; color: var(--ink-2); }
+.cgrant-who { color: var(--ink-3); font-size: 12.5px; }
+.cgrant-who .clink { font-size: 12.5px; }
+/* El comando de la terminal es largo: se parte en renglones en vez de cortarse. */
+.cclaude-url code.cmd { white-space: normal; overflow-wrap: anywhere; }

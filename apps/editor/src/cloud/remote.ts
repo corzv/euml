@@ -58,6 +58,13 @@ export async function fetchDocs(ids: string[]) {
   return out;
 }
 
+/** Versión y ficha de un diagrama, sin el documento (para saber si alguien más lo guardó). */
+export async function fetchVersion(id: string) {
+  const { data, error } = await db().from('diagrams').select(META_COLS).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data ? toMeta(data as DiagramRow) : null;
+}
+
 export async function insertProject(workspaceId: string, userId: string, p: Project) {
   const { error } = await db().from('projects').insert({
     id: p.id, workspace_id: workspaceId, name: p.name, framework: p.framework, views: p.views, pinned: !!p.pinned, created_by: userId,
