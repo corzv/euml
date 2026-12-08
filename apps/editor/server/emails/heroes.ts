@@ -1,6 +1,7 @@
 // Láminas de cabecera de los correos, dibujadas en la notación (objetos, estados, paquetes, clases, secuencia).
 // Son la fuente de los PNG en apps/web/public/email: scripts/email-assets.mjs las renderiza a 2x. Cada una tiene la
-// versión ancha (560) y la de teléfono (360, apilada). Los textos son genéricos: la misma imagen le llega a todos.
+// versión ancha (560) y la de teléfono (360, apilada). Los textos son genéricos y en español: la misma imagen le llega a
+// todos, también a quien recibe los correos en inglés.
 
 const INK = '#262624', INK2 = '#5e5e5a', INK3 = '#8c8c87', PLATE = '#f7f7f5';
 const SANS = 'IBM Plex Sans, Arial, sans-serif', COND = 'IBM Plex Sans Condensed, Arial Narrow, sans-serif', MONO = 'IBM Plex Mono, Consolas, monospace';
@@ -103,10 +104,10 @@ function planHero(fig: string, base: [string, string[]], plan: [string, string[]
   const hb = 56 + base[1].length * 18 + 10, hp = 56 + plan[1].length * 18 + 10;
   const yb = Math.round((230 - hb) / 2) + 4, yp = Math.round((230 - hp) / 2) + 4, mid = yb + hb / 2;
   const lg = plate(cls(40, yb, 180, base, false, false) + line(`M322 ${mid}H236`) + `<path d="M220 ${mid}l16-8v16z" fill="#fff" stroke="${INK}" stroke-width="1.5"/>` +
-    t(278, mid - 10, 'extends', { size: 10, fam: MONO, fill: INK2, anchor: 'middle' }) + cls(322, yp, 198, plan, true, false), fig, 560, 230);
+    t(278, mid - 10, 'extiende', { size: 10, fam: MONO, fill: INK2, anchor: 'middle' }) + cls(322, yp, 198, plan, true, false), fig, 560, 230);
   const by = 40, py = by + hb + 58;
   const sm = plate(cls(60, by, 240, base, false, true) + line(`M180 ${py}V${by + hb + 16}`) + `<path d="M180 ${by + hb}l-8 16h16z" fill="#fff" stroke="${INK}" stroke-width="1.5"/>` +
-    t(192, by + hb + 40, 'extends', { size: 12, fam: MONO, fill: INK2 }) + cls(40, py, 280, plan, true, true), fig.split(',')[0]!, 360, py + hp + 30);
+    t(192, by + hb + 40, 'extiende', { size: 12, fam: MONO, fill: INK2 }) + cls(40, py, 280, plan, true, true), fig.split(',')[0]!, 360, py + hp + 30);
   return { lg, sm };
 }
 
@@ -117,17 +118,17 @@ function invite() {
     [1, 1, 0, 1, 0].map((on, i) => `<circle cx="${cx0 + i * step}" cy="${cy}" r="${r}" fill="${on ? INK : '#fff'}" stroke="${INK}" stroke-width="1.5"/>`).join('') +
     t(cx0 + 5 * step - step / 2 + 6, cy + 4, '+', { size, fam: MONO, fill: INK3 });
   const lg = plate(
-    line('M44 46h96l8 16', { w: 1.5 }).replace('fill="none"', 'fill="#fff"') + box(44, 62, 300, 128, { rx: 3 }) + t(54, 58, '«workspace»', { size: 9, fam: MONO, fill: INK3 }) +
-    t(60, 92, 'Your team', { size: 17, fam: COND, w: 700 }) + t(60, 108, 'members, projects, diagrams', { size: 9.5, fam: MONO, fill: INK3 }) + members(82, 150, 44, 16, 13) +
-    `<circle cx="470" cy="126" r="24" fill="#fff" stroke="${INK}" stroke-width="1.5" stroke-dasharray="4 3"/>` + t(470, 130, 'you', { size: 11, fam: MONO, w: 600, anchor: 'middle' }) +
-    line('M446 126H352', { dash: '5 4' }) + head(346, 126, 'l', true) + t(398, 116, '«invite»', { size: 10, fam: MONO, fill: INK2, anchor: 'middle' }),
-    'fig. 01 — package diagram, team', 560, 230);
+    line('M44 46h96l8 16', { w: 1.5 }).replace('fill="none"', 'fill="#fff"') + box(44, 62, 300, 128, { rx: 3 }) + t(54, 58, '«espacio»', { size: 9, fam: MONO, fill: INK3 }) +
+    t(60, 92, 'Tu equipo', { size: 17, fam: COND, w: 700 }) + t(60, 108, 'miembros, proyectos, diagramas', { size: 9.5, fam: MONO, fill: INK3 }) + members(82, 150, 44, 16, 13) +
+    `<circle cx="470" cy="126" r="24" fill="#fff" stroke="${INK}" stroke-width="1.5" stroke-dasharray="4 3"/>` + t(470, 130, 'tú', { size: 11, fam: MONO, w: 600, anchor: 'middle' }) +
+    line('M446 126H352', { dash: '5 4' }) + head(346, 126, 'l', true) + t(398, 116, '«invitar»', { size: 10, fam: MONO, fill: INK2, anchor: 'middle' }),
+    'fig. 01 — diagrama de paquetes, equipo', 560, 230);
   const sm = plate(
-    line('M40 40h96l8 16').replace('fill="none"', 'fill="#fff"') + box(40, 56, 280, 124, { rx: 3 }) + t(50, 52, '«workspace»', { size: 10.5, fam: MONO, fill: INK3 }) +
-    t(56, 88, 'Your team', { size: 19, fam: COND, w: 700 }) + t(56, 106, 'members, projects', { size: 11.5, fam: MONO, fill: INK3 }) + members(76, 146, 42, 17, 15) +
-    line('M180 232V188', { dash: '5 4' }) + head(180, 182, 'u', true) + t(192, 214, '«invite»', { size: 12, fam: MONO, fill: INK2 }) +
-    `<circle cx="180" cy="262" r="26" fill="#fff" stroke="${INK}" stroke-width="1.5" stroke-dasharray="4 3"/>` + t(180, 267, 'you', { size: 13, fam: MONO, w: 600, anchor: 'middle' }),
-    'fig. 01 — package diagram', 360, 312);
+    line('M40 40h96l8 16').replace('fill="none"', 'fill="#fff"') + box(40, 56, 280, 124, { rx: 3 }) + t(50, 52, '«espacio»', { size: 10.5, fam: MONO, fill: INK3 }) +
+    t(56, 88, 'Tu equipo', { size: 19, fam: COND, w: 700 }) + t(56, 106, 'miembros, proyectos', { size: 11.5, fam: MONO, fill: INK3 }) + members(76, 146, 42, 17, 15) +
+    line('M180 232V188', { dash: '5 4' }) + head(180, 182, 'u', true) + t(192, 214, '«invitar»', { size: 12, fam: MONO, fill: INK2 }) +
+    `<circle cx="180" cy="262" r="26" fill="#fff" stroke="${INK}" stroke-width="1.5" stroke-dasharray="4 3"/>` + t(180, 267, 'tú', { size: 13, fam: MONO, w: 600, anchor: 'middle' }),
+    'fig. 01 — diagrama de paquetes', 360, 312);
   return { lg, sm };
 }
 
@@ -135,19 +136,19 @@ function paymentFailed() {
   const life = (cols: [string, number][], y0: number, bw: number, bh: number, size: number, end: number) =>
     cols.map(([n, x]) => box(x - bw / 2, y0, bw, bh, { rx: 4 }) + t(x, y0 + bh / 2 + size / 3, n, { size, fam: COND, w: 700, anchor: 'middle' }) + line(`M${x} ${y0 + bh}V${end}`, { w: 1, dash: '4 3', color: INK3 })).join('');
   const lg = plate(
-    life([['eUML', 110], ['Stripe', 280], ['Your bank', 450]], 34, 104, 28, 12, 214) +
-    line('M110 92H272') + head(280, 92, 'r') + t(195, 85, 'charge', { size: 10, fam: MONO, fill: INK2, anchor: 'middle' }) +
-    line('M280 122H442') + head(450, 122, 'r') + t(365, 115, 'authorize', { size: 10, fam: MONO, fill: INK2, anchor: 'middle' }) +
-    line('M450 152H288', { dash: '5 4' }) + head(280, 152, 'l', true) + t(365, 145, 'declined', { size: 10, fam: MONO, w: 600, anchor: 'middle' }) + cross(280, 152) +
-    line('M280 186H118', { dash: '5 4' }) + head(110, 186, 'l', true) + t(195, 179, 'retry soon', { size: 10, fam: MONO, fill: INK2, anchor: 'middle' }),
-    'fig. 01 — sequence diagram, renewal', 560, 230);
+    life([['eUML', 110], ['Stripe', 280], ['Tu banco', 450]], 34, 104, 28, 12, 214) +
+    line('M110 92H272') + head(280, 92, 'r') + t(195, 85, 'cobro', { size: 10, fam: MONO, fill: INK2, anchor: 'middle' }) +
+    line('M280 122H442') + head(450, 122, 'r') + t(365, 115, 'autorizar', { size: 10, fam: MONO, fill: INK2, anchor: 'middle' }) +
+    line('M450 152H288', { dash: '5 4' }) + head(280, 152, 'l', true) + t(365, 145, 'rechazado', { size: 10, fam: MONO, w: 600, anchor: 'middle' }) + cross(280, 152) +
+    line('M280 186H118', { dash: '5 4' }) + head(110, 186, 'l', true) + t(195, 179, 'otro intento', { size: 10, fam: MONO, fill: INK2, anchor: 'middle' }),
+    'fig. 01 — diagrama de secuencia, renovación', 560, 230);
   const sm = plate(
-    life([['eUML', 66], ['Stripe', 180], ['Bank', 294]], 36, 84, 30, 13.5, 250) +
-    line('M66 100H172') + head(180, 100, 'r') + t(123, 92, 'charge', { size: 11.5, fam: MONO, fill: INK2, anchor: 'middle' }) +
-    line('M180 140H286') + head(294, 140, 'r') + t(237, 132, 'authorize', { size: 11.5, fam: MONO, fill: INK2, anchor: 'middle' }) +
-    line('M294 180H188', { dash: '5 4' }) + head(180, 180, 'l', true) + t(237, 172, 'declined', { size: 11.5, fam: MONO, w: 600, anchor: 'middle' }) + cross(180, 180) +
-    line('M180 222H74', { dash: '5 4' }) + head(66, 222, 'l', true) + t(123, 214, 'retry', { size: 11.5, fam: MONO, fill: INK2, anchor: 'middle' }),
-    'fig. 01 — sequence diagram', 360, 270);
+    life([['eUML', 66], ['Stripe', 180], ['Banco', 294]], 36, 84, 30, 13.5, 250) +
+    line('M66 100H172') + head(180, 100, 'r') + t(123, 92, 'cobro', { size: 11.5, fam: MONO, fill: INK2, anchor: 'middle' }) +
+    line('M180 140H286') + head(294, 140, 'r') + t(237, 132, 'autorizar', { size: 11.5, fam: MONO, fill: INK2, anchor: 'middle' }) +
+    line('M294 180H188', { dash: '5 4' }) + head(180, 180, 'l', true) + t(237, 172, 'rechazado', { size: 11.5, fam: MONO, w: 600, anchor: 'middle' }) + cross(180, 180) +
+    line('M180 222H74', { dash: '5 4' }) + head(66, 222, 'l', true) + t(123, 214, 'reintento', { size: 11.5, fam: MONO, fill: INK2, anchor: 'middle' }),
+    'fig. 01 — diagrama de secuencia', 360, 270);
   return { lg, sm };
 }
 
@@ -155,23 +156,37 @@ function paymentFailed() {
 
 export const HEROES: Record<string, { lg: string; sm: string }> = {
   // Cuenta.
-  confirm: objectChange('fig. 01 — object diagram, your account', 'you : User', [['email', 'your address'], ['status', 'pending', 'muted']], [['email', 'your address'], ['status', 'active', 'strong']], '«confirm»'),
-  recovery: stateFlow('fig. 01 — state machine, password', ['Locked out', 'New password'], ['reset link'], 'ignore this email and nothing changes'),
-  magic: stateFlow('fig. 01 — state machine, sign in', ['Signed out', 'Signed in'], ['magic link'], 'the link works once'),
-  welcome: stateFlow('fig. 01 — state machine, invitation', ['Invited', 'Member'], ['accept'], 'set a password when you join'),
-  'email-change': objectChange('fig. 01 — object diagram, your account', 'you : User', [['email', 'current address', 'muted']], [['email', 'new address', 'strong']], '«change email»'),
-  'mfa-email': stateFlow('fig. 01 — state machine, two-step sign in', ['Password ok', 'Signed in'], ['code by email'], 'the code expires in 10 minutes'),
-  reauth: stateFlow('fig. 01 — state machine, verification', ['Change requested', 'Verified'], ['one-time code'], 'the code expires soon'),
+  confirm: objectChange('fig. 01 — diagrama de objetos, tu cuenta', 'tú : Usuario', [['correo', 'tu dirección'], ['estado', 'pendiente', 'muted']], [['correo', 'tu dirección'], ['estado', 'activa', 'strong']], '«confirmar»'),
+  recovery: stateFlow('fig. 01 — máquina de estados, contraseña', ['Sin acceso', 'Contraseña nueva'], ['link de cambio'], 'si ignoras este correo, nada cambia'),
+  magic: stateFlow('fig. 01 — máquina de estados, entrar', ['Fuera', 'Dentro'], ['link mágico'], 'el link sirve una sola vez'),
+  welcome: stateFlow('fig. 01 — máquina de estados, invitación', ['Invitado', 'Miembro'], ['aceptar'], 'al unirte creas tu contraseña'),
+  'email-change': objectChange('fig. 01 — diagrama de objetos, tu cuenta', 'tú : Usuario', [['correo', 'dirección actual', 'muted']], [['correo', 'dirección nueva', 'strong']], '«cambiar»'),
+  'mfa-email': stateFlow('fig. 01 — máquina de estados, entrar en dos pasos', ['Contraseña ok', 'Dentro'], ['código por correo'], 'el código vence en 10 minutos'),
+  reauth: stateFlow('fig. 01 — máquina de estados, verificación', ['Cambio pedido', 'Verificado'], ['código de un uso'], 'el código vence pronto'),
   // Avisos de seguridad.
-  'password-changed': objectChange('fig. 01 — object diagram, your account', 'you : User', [['password', '••••••••', 'muted'], ['changed', 'before', 'muted']], [['password', '••••••••', 'strong'], ['changed', 'just now', 'strong']], '«update»'),
-  'email-changed': objectChange('fig. 01 — object diagram, your account', 'you : User', [['email', 'old address', 'muted']], [['email', 'new address', 'strong']], '«changed»'),
-  'identity-linked': objectChange('fig. 01 — object diagram, sign-in methods', 'you : User', [['identities', '1', 'muted']], [['identities', '2', 'strong']], '«link»'),
-  'identity-unlinked': objectChange('fig. 01 — object diagram, sign-in methods', 'you : User', [['identities', '2', 'muted']], [['identities', '1', 'strong']], '«unlink»'),
-  'mfa-on': objectChange('fig. 01 — object diagram, sign-in security', 'you : User', [['factors', '1', 'muted'], ['level', 'aal1', 'muted']], [['factors', '2', 'strong'], ['level', 'aal2', 'strong']], '«enroll»'),
-  'mfa-off': objectChange('fig. 01 — object diagram, sign-in security', 'you : User', [['factors', '2', 'muted'], ['level', 'aal2', 'muted']], [['factors', '1', 'strong'], ['level', 'aal1', 'strong']], '«remove»'),
+  'password-changed': objectChange('fig. 01 — diagrama de objetos, tu cuenta', 'tú : Usuario', [['contraseña', '••••••••', 'muted'], ['cambió', 'antes', 'muted']], [['contraseña', '••••••••', 'strong'], ['cambió', 'ahora', 'strong']], '«actualizar»'),
+  'email-changed': objectChange('fig. 01 — diagrama de objetos, tu cuenta', 'tú : Usuario', [['correo', 'dirección vieja', 'muted']], [['correo', 'dirección nueva', 'strong']], '«cambió»'),
+  'identity-linked': objectChange('fig. 01 — diagrama de objetos, formas de entrar', 'tú : Usuario', [['métodos', '1', 'muted']], [['métodos', '2', 'strong']], '«conectar»'),
+  'identity-unlinked': objectChange('fig. 01 — diagrama de objetos, formas de entrar', 'tú : Usuario', [['métodos', '2', 'muted']], [['métodos', '1', 'strong']], '«quitar»'),
+  'mfa-on': objectChange('fig. 01 — diagrama de objetos, seguridad al entrar', 'tú : Usuario', [['pasos', '1', 'muted'], ['nivel', 'aal1', 'muted']], [['pasos', '2', 'strong'], ['nivel', 'aal2', 'strong']], '«activar»'),
+  'mfa-off': objectChange('fig. 01 — diagrama de objetos, seguridad al entrar', 'tú : Usuario', [['pasos', '2', 'muted'], ['nivel', 'aal2', 'muted']], [['pasos', '1', 'strong'], ['nivel', 'aal1', 'strong']], '«quitar»'),
   // Plataforma.
   invite: invite(),
-  'plan-pro': planHero('fig. 01 — class diagram, your plan', ['Free', ['cloud: 3', 'export: .euml', 'editor: full']], ['Pro Personal', ['cloud: unlimited', 'export: png | svg | pdf', 'docs: generated', 'price: $8 / month']]),
-  'plan-team': planHero('fig. 01 — class diagram, your plan', ['Pro Personal', ['cloud: unlimited', 'export: png | svg | pdf', 'docs: generated']], ['Team', ['workspaces: shared', 'members: invite + roles', 'everything in Pro', 'price: $12 / seat']]),
+  'plan-pro': planHero('fig. 01 — diagrama de clases, tu plan', ['Gratis', ['nube: 3', 'exporta: .euml', 'editor: completo']], ['Pro Personal', ['nube: sin límite', 'exporta: png | svg | pdf', 'docs: generadas', 'precio: $8 / mes']]),
+  'plan-team': planHero('fig. 01 — diagrama de clases, tu plan', ['Pro Personal', ['nube: sin límite', 'exporta: imágenes', 'docs: generadas']], ['Team', ['espacios: compartidos', 'equipo: invitar + roles', 'todo lo de Pro', 'precio: $12 / asiento']]),
   'payment-failed': paymentFailed(),
 };
+
+// ---------------------------------------------------------------- tema oscuro
+
+// Cada color claro de las láminas con su par oscuro (los mismos tonos que kit.ts usa para el correo en oscuro).
+const DARK: Record<string, string> = {
+  '#262624': '#ecebe6', '#5e5e5a': '#a8a7a1', '#8c8c87': '#8a8983', '#f7f7f5': '#191918', '#d9d9d4': '#2e2e2c',
+  '#fff': '#1d1d1c', '#ffffff': '#1d1d1c', '#bdbdb7': '#5e5e5a',
+};
+/** La misma lámina en tema oscuro: se cambian los colores en una sola pasada (sin encadenar reemplazos). */
+export const darkSvg = (svg: string) => svg.replace(/#(?:[0-9a-f]{6}|[0-9a-f]{3})\b/gi, (c) => DARK[c.toLowerCase()] ?? c);
+
+export const HEROES_DARK: Record<string, { lg: string; sm: string }> = Object.fromEntries(
+  Object.entries(HEROES).map(([name, { lg, sm }]) => [name, { lg: darkSvg(lg), sm: darkSvg(sm) }]),
+);
