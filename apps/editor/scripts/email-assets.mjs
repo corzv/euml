@@ -14,9 +14,11 @@ const OUT = fileURLToPath(new URL('../../web/public/email/', import.meta.url));
 mkdirSync(OUT, { recursive: true });
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
-const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
+// En Windows con GPU dedicada se usa aceleración por hardware (igual que apps/web/scripts/og.mjs).
+const gpu = process.platform === 'win32' ? { args: ['--use-gl=angle', '--use-angle=d3d11', '--enable-gpu-rasterization', '--ignore-gpu-blocklist'] } : {};
+const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, ...gpu } : { channel: 'chrome', ...gpu });
 try {
-  const { HEROES } = await vite.ssrLoadModule('/server/emails/heroes.ts');
+  const { HEROES, HEROES_DARK } = await vite.ssrLoadModule('/server/emails/heroes.ts');
   const page = await browser.newPage({ deviceScaleFactor: 2 });
   // IBM Plex desde Google Fonts, para que el PNG lleve la tipografía del sistema.
   const shot = async (svg, file, transparent = false) => {
@@ -30,10 +32,14 @@ try {
   for (const [name, { lg, sm }] of Object.entries(HEROES)) {
     await shot(lg, `${name}.png`);
     await shot(sm, `${name}-sm.png`);
+    // Versión oscura (kit.ts la muestra cuando el cliente de correo está en modo oscuro).
+    await shot(HEROES_DARK[name].lg, `${name}-dark.png`);
+    await shot(HEROES_DARK[name].sm, `${name}-sm-dark.png`);
     console.log('ok', name);
   }
   const logo = (bg, fg) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><rect width="48" height="48" rx="12" fill="${bg}"/><g fill="none" stroke="${fg}" stroke-width="2.4" stroke-linejoin="round"><rect x="10" y="10" width="12" height="12" rx="3.4"/><rect x="26" y="10" width="12" height="12" rx="3.4"/><rect x="10" y="26" width="12" height="12" rx="3.4"/></g><circle cx="32" cy="32" r="6.4" fill="${fg}"/></svg>`;
   await shot(logo('#262624', '#ffffff'), 'logo.png', true);
+  await shot(logo('#ecebe6', '#151514'), 'logo-dark.png', true);
   await shot(logo('#8c8c87', '#f4f4f2'), 'logo-gray.png', true);
   console.log('listo:', OUT);
 } finally {

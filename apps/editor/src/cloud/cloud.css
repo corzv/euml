@@ -82,3 +82,18 @@
 .ccode { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px dashed var(--ink-3); border-radius: 5px; font: 400 12px var(--mono); word-break: break-all; }
 .ccode span { flex: 1; }
 .cpeople > .cperson:first-child { border-top: 0; padding-top: 0; }
+
+/* Compartir: una fila por tipo de link (ver, editar) */
+.cshare { display: grid; }
+.cshare-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--f1); }
+.cshare-row:first-child { border-top: 0; padding-top: 0; }
+.cshare-ic { display: grid; place-items: center; width: 34px; height: 34px; border: 1.5px solid var(--line); border-radius: 6px; color: var(--ink); }
+.cshare-ic .uic { width: 18px; height: 18px; }
+.cshare-txt { display: grid; gap: 2px; min-width: 0; }
+.cshare-txt b { font-weight: 600; font-size: 14px; }
+.cshare-txt small { color: var(--ink-3); font-size: 12.5px; line-height: 1.4; }
+.cshare-url { display: flex; gap: 10px; align-items: center; margin-top: 6px; min-width: 0; }
+.cshare-url code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 8px; border: 1px dashed var(--ink-3); border-radius: 5px; font: 400 12px var(--mono); color: var(--ink-2); }
+.cshare-url .clink { font-size: 12px; color: var(--ink-2); }
+.cdlg .cshare-row .cbtn { margin-top: 2px; white-space: nowrap; }
+.cdlg .cshare-row .cbtn .uic { width: 15px; height: 15px; }

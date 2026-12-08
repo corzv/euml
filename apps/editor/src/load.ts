@@ -1,4 +1,5 @@
 // De dónde sale el diagrama al abrir el editor, en este orden:
+// 0. `/s/<id>`: un link para compartir (share.ts). De ver: solo lectura. De editar: con sesión se edita el original.
 // 0. `?d=<id>`: un diagrama del hub (proyectos y sueltos guardados en este navegador, hub/workspace.ts).
 // 1. `#d=...`: documento comprimido en la URL (links compartidos). Se guarda como diagrama suelto.
 // Sin nada de esto en la URL se abre el hub en lugar del editor (main.tsx).
@@ -13,6 +14,8 @@ import { BlockedError, currentScope, loadDoc, useWorkspace } from './hub/workspa
 import { cloudEnabled } from './cloud/client';
 import { useSession } from './cloud/session';
 import { t, lang } from './i18n';
+import { openShareLink, openedShare, saveShared, shareIdFromPath, type OpenedShare } from './share';
+import { messageOf } from './cloud/errors';
 
 /** Sin cuenta (con la nube disponible): el editor se prueba, y para guardar hay que entrar. */
 export const isGuest = () => cloudEnabled && !useSession.getState().user;
@@ -26,16 +29,19 @@ export const leave = (href: string) => { away = true; location.href = href; };
 
 /** El diagrama del hub que está abierto; el editor guarda ahí. Sin valor (la demo), no se guarda. */
 export let currentId: string | null = new URLSearchParams(location.search).get('d');
+/** Raíz de la app: un link compartido vive en /s/<id>, pero el editor y el hub van en la raíz. */
+export const APP_BASE = import.meta.env.BASE_URL;
 /** URL del editor para un diagrama del hub, y del hub mismo. */
-export const editorHref = (id: string) => `${location.pathname}?d=${id}`;
+export const editorHref = (id: string) => `${APP_BASE}?d=${id}`;
 // Con ?s=home el hub se abre aunque todavía no haya nada guardado.
-export const hubHref = () => `${location.pathname}?s=home`;
+export const hubHref = () => `${APP_BASE}?s=home`;
 /**
  * ¿Abre el editor o el hub? El editor, si la URL trae un diagrama (?d=, un patrón, la demo o un link compartido) o si
  * todavía no hay nada guardado: quien llega por primera vez (el botón de la landing) empieza dibujando, no en un hub vacío.
  */
 export const opensEditor = () => {
   const p = new URLSearchParams(location.search);
+  if (shareIdFromPath()) return true;
   if (p.has('d') || p.has('demo') || p.has('pattern') || p.has('patron') || new URLSearchParams(location.hash.slice(1)).has('d')) return true;
   if (p.has('p') || p.has('s')) return false;
   const ws = useWorkspace.getState();
@@ -65,7 +71,21 @@ export const example = () => localizeDoc(parseDocument(exampleJson), lang);
 /** Demo de la landing (`?demo=acme`): se explora y edita, pero nada se guarda en este navegador. */
 export const isDemo = new URLSearchParams(location.search).get('demo') === 'acme';
 
-export async function loadInitial(): Promise<{ doc: EumlDocument; origin: Origin; note?: string }> {
+export async function loadInitial(): Promise<{ doc: EumlDocument; origin: Origin; note?: string; share?: OpenedShare }> {
+  const shareId = shareIdFromPath();
+  if (shareId) {
+    currentId = null;
+    try {
+      const { doc, share } = await openShareLink(shareId);
+      const note = share.access === 'view' ? t('Diagrama compartido en solo lectura.')
+        : share.canEdit ? t('Editas el diagrama original: tus cambios se guardan para todos los que lo tienen.')
+        : t('Te compartieron este diagrama para editarlo. Entra con tu cuenta para hacer cambios.');
+      return { doc, origin: 'own', note, share };
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      return { ...fallback(), note: code === 'share_not_found' ? t('Ese link ya no está activo o no existe.') : messageOf(e) };
+    }
+  }
   if (currentId) {
     // En la nube, un diagrama que todavía no está en la caché de este navegador se trae antes de abrir.
     if (!loadDoc(currentId) && currentScope().kind === 'cloud') await useWorkspace.getState().pull().catch(() => {});
@@ -127,6 +147,8 @@ export function keepForSignIn(doc: EumlDocument) {
 let blocked = false;
 export function save(doc: EumlDocument) {
   if (isDemo || blocked) return;
+  // Abierto desde un link: se guarda en el original (si es de editar y hay sesión) y nunca como diagrama propio.
+  if (openedShare()) { saveShared(doc); return; }
   if (isGuest()) touched = true;
   if (!currentId) {
     adopt(doc);

@@ -7,6 +7,7 @@ import { checkout, portal, seats } from './routes/billing.js';
 import { emailInvitation } from './routes/invitations.js';
 import { createKey } from './routes/keys.js';
 import { disableEmailMfa, mfaStatus, removeTotp, sendEmailCode, verifyEmailCode } from './routes/mfa.js';
+import { createShare, openShare, revokeShare, saveShared, shareLinks, sharePage } from './routes/share.js';
 import { stripeWebhook } from './routes/stripe-webhook.js';
 
 type Handler = (req: Request) => Promise<Response> | Response;
@@ -23,6 +24,13 @@ const routes: Record<string, Partial<Record<string, Handler>>> = {
   '/api/mfa/email/verify': { POST: verifyEmailCode },
   '/api/mfa/email/disable': { POST: disableEmailMfa },
   '/api/mfa/totp/remove': { POST: removeTotp },
+  // Links para compartir: /s/<id> llega a share/page (vercel.json), que sirve el editor con los metadatos para las redes.
+  '/api/share/links': { POST: shareLinks },
+  '/api/share/create': { POST: createShare },
+  '/api/share/revoke': { POST: revokeShare },
+  '/api/share/open': { POST: openShare },
+  '/api/share/save': { POST: saveShared },
+  '/api/share/page': { GET: sharePage },
   // Reservadas: el servidor MCP (Streamable HTTP) y la API pública v1 entran aquí con llaves de api_keys.
   '/api/mcp': { POST: () => json({ error: 'not_implemented', message: 'El servidor MCP llega pronto.' }, 501) },
 };

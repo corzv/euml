@@ -1,15 +1,32 @@
 // Piezas de los correos de eUML (el diseño aprobado en la vista previa): tablas y estilos en línea para que se vean igual
 // en Gmail, Outlook y Apple Mail. Las láminas son PNG en euml.dev/email (scripts/email-assets.mjs las genera desde
-// heroes.ts); cada una tiene su versión de teléfono, que la media query cambia por la ancha.
+// heroes.ts); cada una tiene su versión de teléfono, que la media query cambia por la ancha, y su versión oscura.
+// Modo oscuro: los estilos van en línea con los colores claros y DARK_CSS los cambia por sus pares oscuros con
+// selectores de atributo (Apple Mail, Outlook de Mac e iOS). Gmail no lee esa media query: invierte el correo a su modo.
 // Lo usan las plantillas de la plataforma (platform.ts, enviadas con Resend) y las de Supabase Auth (auth.ts).
 
 export const C = { paper: '#f4f4f2', sheet: '#ffffff', ink: '#262624', ink2: '#5e5e5a', ink3: '#8c8c87', f1: '#efefec', f2: '#dcdcd8', line: '#d4d4cf', plate: '#f7f7f5' };
+/** Pares oscuros (los tokens de tema oscuro del sitio; ink3 un poco más claro para la letra chica). */
+const D = { paper: '#151514', sheet: '#1d1d1c', ink: '#ecebe6', ink2: '#a8a7a1', ink3: '#8a8983', f1: '#2a2a28', f2: '#2e2e2c', line: '#393936', plate: '#191918', note: '#191918' };
+const NOTE_BG = '#fafaf9';
+
+// Cada color claro escrito en línea, con su reemplazo oscuro. El texto blanco siempre va sobre tinta (botón, puntos,
+// iniciales): en oscuro la tinta se aclara y ese texto se oscurece.
+const DARK_CSS = [
+  [`background:${C.paper}`, `background:${D.paper}`], ['background:#fff', `background:${D.sheet}`], [`background:${C.ink}`, `background:${D.ink}`],
+  [`background:${C.plate}`, `background:${D.plate}`], [`background:${NOTE_BG}`, `background:${D.note}`],
+  [`color:${C.ink}`, `color:${D.ink}`], [`color:${C.ink2}`, `color:${D.ink2}`], [`color:${C.ink3}`, `color:${D.ink3}`], ['color:#fff', `color:${D.paper}`],
+  [`solid ${C.ink}`, `border-color:${D.ink}`], [`solid ${C.line}`, `border-color:${D.line}`], [`solid ${C.f1}`, `border-color:${D.f1}`],
+  [`solid ${C.ink3}`, `border-color:${D.ink3}`], [`dashed ${C.ink3}`, `border-color:${D.ink3}`], [`0 ${C.f2}`, `box-shadow:3px 3px 0 ${D.f2}`],
+].map(([light, dark]) => `[style*="${light}"]{${dark}!important}`).join('');
 const SANS = "'IBM Plex Sans',Arial,Helvetica,sans-serif";
 const COND = "'IBM Plex Sans Condensed','Arial Narrow',Arial,sans-serif";
 const MONO = "'IBM Plex Mono',Consolas,'Courier New',monospace";
 
 /** Donde viven las imágenes de los correos (apps/web/public/email). */
 export const ASSETS = 'https://euml.dev/email';
+/** Sube al cambiar las láminas (heroes.ts): los clientes de correo guardan las imágenes por URL. */
+const HERO_V = 'es1';
 
 /** Escapa texto del usuario antes de meterlo en el HTML. */
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -78,12 +95,23 @@ export const person = (name: string, sub: string) => {
     <td style="padding-left:10px"><div style="font:600 14px ${SANS};color:${C.ink}">${esc(name)}</div><div style="font:400 12.5px ${SANS};color:${C.ink3}">${sub}</div></td></tr></table>`;
 };
 
-const LOGO = (size: number, gray = false) => `<img src="${ASSETS}/logo${gray ? '-gray' : ''}.png" width="${size}" height="${size}" alt="eUML" style="display:block;border:0">`;
+/** El logo de tinta; en oscuro, su versión clara (logo-dark.png). El gris sirve en los dos temas. */
+const LOGO = (size: number, gray = false) => {
+  const img = (file: string, cls: string, hidden = false) =>
+    `<img class="${cls}" src="${ASSETS}/${file}.png?v=${HERO_V}" width="${size}" height="${size}" alt="eUML" style="display:${hidden ? 'none' : 'block'};border:0">`;
+  return gray ? img('logo-gray', 'logo') : img('logo', 'lt') + img('logo-dark', 'dk', true);
+};
 
-/** Lámina de la cabecera: la ancha y la de teléfono (la media query cambia una por la otra). */
-const hero = (name: string, alt: string) =>
-  `<img class="hero-lg" src="${ASSETS}/${name}.png" width="560" alt="${esc(alt)}" style="display:block;width:100%;max-width:560px;height:auto;border:0">` +
-  `<div class="hero-sm" style="display:none;max-height:0;overflow:hidden;mso-hide:all"><img src="${ASSETS}/${name}-sm.png" width="360" alt="${esc(alt)}" style="display:block;width:100%;height:auto;border:0"></div>`;
+/** Lámina de la cabecera en cuatro versiones (ancha y de teléfono, clara y oscura); las media queries muestran una. */
+const hero = (name: string, alt: string) => {
+  const hidden = 'display:none;max-height:0;overflow:hidden;mso-hide:all';
+  const img = (file: string, w: number, max = '') => `<img src="${ASSETS}/${file}.png?v=${HERO_V}" width="${w}" alt="${esc(alt)}" style="display:block;width:100%;${max}height:auto;border:0">`;
+  return `<div class="hero-lg lt">${img(name, 560, 'max-width:560px;')}</div>` +
+    `<div class="hero-sm lt" style="${hidden}">${img(`${name}-sm`, 360)}</div>` +
+    `<div class="hero-lg dk" style="${hidden}">${img(`${name}-dark`, 560, 'max-width:560px;')}</div>` +
+    `<div class="hero-sm dk" style="${hidden}">${img(`${name}-sm-dark`, 360)}</div>`;
+};
+const SHOW = 'display:block!important;max-height:none!important;overflow:visible!important';
 
 export interface Layout {
   /** Texto que se ve junto al asunto en la bandeja. */
@@ -111,10 +139,13 @@ export function layout(o: Layout) {
   const es = o.lang === 'es';
   const site = es ? 'https://euml.dev/es' : 'https://euml.dev';
   return `<!doctype html><html lang="${es ? 'es' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
+<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>body{margin:0;padding:0;-webkit-text-size-adjust:100%}a{color:${C.ink}}
-@media (max-width:600px){.out{padding:16px 10px 28px!important}.pad{padding:24px 20px 6px!important}.note{padding:12px 20px!important}.full{width:100%!important}h1{font-size:26px!important}.hide-sm{display:none!important}.hero-lg{display:none!important}.hero-sm{display:block!important;max-height:none!important;overflow:visible!important}}</style></head>
+@media (max-width:600px){.out{padding:16px 10px 28px!important}.pad{padding:24px 20px 6px!important}.note{padding:12px 20px!important}.full{width:100%!important}h1{font-size:26px!important}.hide-sm{display:none!important}.hero-lg{display:none!important}.hero-sm.lt{${SHOW}}}
+:root{color-scheme:light dark;supported-color-schemes:light dark}
+@media (prefers-color-scheme:dark){${DARK_CSS}a{color:${D.ink}}.hero-lg.lt,.hero-sm.lt,img.lt{display:none!important}.hero-lg.dk,img.dk{${SHOW}}}
+@media (prefers-color-scheme:dark) and (max-width:600px){.hero-lg.dk{display:none!important}.hero-sm.dk{${SHOW}}}</style></head>
 <body style="margin:0;background:${C.paper}">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${o.preheader}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.paper}"><tr><td align="center" class="out" style="padding:36px 16px 40px">
@@ -128,7 +159,7 @@ export function layout(o: Layout) {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
       <tr><td style="border-bottom:1px solid ${C.line};border-radius:10px 10px 0 0;overflow:hidden;line-height:0;background:${C.plate}">${hero(...o.hero)}</td></tr>
       <tr><td class="pad" style="padding:30px 34px 8px">${o.body}</td></tr>
-      ${o.note ? `<tr><td class="note" style="padding:13px 34px;border-top:1px solid ${C.f1};background:#fafaf9;border-radius:0 0 10px 10px;font:400 12px/1.6 ${SANS};color:${C.ink3}">${o.note}</td></tr>` : ''}
+      ${o.note ? `<tr><td class="note" style="padding:13px 34px;border-top:1px solid ${C.f1};background:${NOTE_BG};border-radius:0 0 10px 10px;font:400 12px/1.6 ${SANS};color:${C.ink3}">${o.note}</td></tr>` : ''}
     </table></td></tr>
   <tr><td style="padding:26px 4px 0">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
