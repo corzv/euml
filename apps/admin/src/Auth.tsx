@@ -2,7 +2,7 @@
 // (app autenticadora o código por correo). Después, /api/admin/me decide si es administradora.
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { api, errorText, supabase } from './api';
+import { api, ApiError, errorText, supabase } from './api';
 import { Logo } from './Logo';
 
 export interface Me { id: string; email: string; alertsOpen: number; admins: number }
@@ -16,8 +16,13 @@ function mfaOf(s: Session) {
   return { totp, email, pending: (totp || email) && aal !== 'aal2' };
 }
 
+/** Sale solo de este navegador y de este sitio: el editor (otra sesión de la misma cuenta) sigue abierto. */
+export const signOutHere = () => supabase.auth.signOut({ scope: 'local' });
+
 export function useAuth() {
   const [stage, setStage] = useState<Stage>({ k: 'loading' });
+  // La sesión guardada ya no existe en Supabase: se olvida y se vuelve a pedir entrar.
+  const forget = async () => { await signOutHere().catch(() => {}); setStage({ k: 'signin' }); };
   const check = async () => {
     const { data } = await supabase.auth.getSession();
     const s = data.session;
@@ -25,10 +30,15 @@ export function useAuth() {
     const m = mfaOf(s);
     if (m.pending) {
       // Con código por correo, solo la API sabe si esta sesión ya lo dio.
-      const done = m.email ? await api<{ done: boolean }>('/mfa/status').then((r) => r.done).catch(() => false) : false;
+      let stale = false;
+      const done = m.email ? await api<{ done: boolean }>('/mfa/status').then((r) => r.done).catch((e) => { stale = e instanceof ApiError && e.code === 'not_signed_in'; return false; }) : false;
+      if (stale) return forget();
       if (!done) return setStage({ k: 'mfa', totp: m.totp, email: m.email });
     }
-    try { setStage({ k: 'in', me: await api<Me>('/admin/me') }); } catch (e) { setStage({ k: 'denied', msg: errorText(e) }); }
+    try { setStage({ k: 'in', me: await api<Me>('/admin/me') }); } catch (e) {
+      if (e instanceof ApiError && e.code === 'not_signed_in') return forget();
+      setStage({ k: 'denied', msg: errorText(e) });
+    }
   };
   useEffect(() => {
     void check();
@@ -43,7 +53,7 @@ export function SignIn() {
   const [password, setPassword] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const oauth = (provider: 'github' | 'google') => supabase.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin } });
+  const oauth = (provider: 'github' | 'google') => supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${location.origin}/` } });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true); setErr(null);
@@ -109,7 +119,7 @@ export function MfaStep({ totp, email, done }: { totp: boolean; email: boolean; 
         )}
         {mode === 'email' && sent && <button type="button" className="link" onClick={() => void send()}>Enviar otro código</button>}
       </form>
-      <button type="button" className="link" onClick={() => void supabase.auth.signOut()}>Salir</button>
+      <button type="button" className="link" onClick={() => void signOutHere()}>Salir</button>
     </Gate>
   );
 }
@@ -117,7 +127,7 @@ export function MfaStep({ totp, email, done }: { totp: boolean; email: boolean; 
 export function Denied({ msg }: { msg: string }) {
   return (
     <Gate title="Sin acceso" text={msg}>
-      <button type="button" className="btn ghost" onClick={() => void supabase.auth.signOut()}>Entrar con otra cuenta</button>
+      <button type="button" className="btn ghost" onClick={() => void signOutHere()}>Entrar con otra cuenta</button>
     </Gate>
   );
 }

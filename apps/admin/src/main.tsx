@@ -3,10 +3,9 @@ import { createRoot } from 'react-dom/client';
 import '@euml/tokens/fonts.css';
 import '@euml/tokens/tokens.css';
 import './admin.css';
-import { Denied, MfaStep, SignIn, useAuth, type Me } from './Auth';
+import { Denied, MfaStep, SignIn, signOutHere, useAuth, type Me } from './Auth';
 import { Logo } from './Logo';
 import { Toasts } from './ui';
-import { supabase } from './api';
 import { Overview } from './pages/Overview';
 import { Traffic } from './pages/Traffic';
 import { EditorUsage } from './pages/EditorUsage';
@@ -67,7 +66,7 @@ function Shell({ me }: { me: Me }) {
         <div className="rail-foot">
           <button type="button" className="link" onClick={theme}>{dark ? 'Tema claro' : 'Tema oscuro'}</button>
           <span title={me.email}>{me.email}</span>
-          <button type="button" className="link" onClick={() => void supabase.auth.signOut()}>Salir</button>
+          <button type="button" className="link" onClick={() => void signOutHere()}>Salir</button>
         </div>
       </nav>
       <main className="main">
