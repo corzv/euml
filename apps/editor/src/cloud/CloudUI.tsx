@@ -2,7 +2,7 @@
 // entrar o crear cuenta, nueva contraseña, planes, crear equipo, aceptar una invitación y el aviso flotante.
 // <CloudLayer /> los monta una vez y escucha lo que piden el almacén (eventos euml:cloud) y la URL
 // (?invite=, ?upgrade=, ?billing=).
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { cloudEnabled, supabase } from './client';
 import { messageOf } from './errors';
 import { api, lastSignIn, PLAN_NAMES, ROLE_NAMES, useSession, type Role } from './session';
@@ -197,7 +197,7 @@ function AuthDialog({ onClose, email: initial = '', note, gate, solid }: { onClo
             <button type="button" className="cbtn ghost cfull" disabled={busy} onClick={run(() => s.signInWith('google'))}><GoogleMark />{t('Continuar con Google')}{last === 'google' && lastTag}</button>
           </div>
           <div className="csep">{t('o con tu correo')}</div>
-          <div className="ctabs" role="group" aria-label={t('Entrar o crear cuenta')}>
+          <div className="ctabs" role="group" aria-label={t('Entrar o crear cuenta')} style={{ '--i': mode === 'up' ? 1 : 0 } as CSSProperties}>
             <button type="button" aria-pressed={mode === 'in'} onClick={() => setMode('in')}>{t('Entrar')}</button>
             <button type="button" aria-pressed={mode === 'up'} onClick={() => setMode('up')}>{t('Crear cuenta')}</button>
           </div>

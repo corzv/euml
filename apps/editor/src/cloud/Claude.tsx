@@ -1,7 +1,7 @@
 // Dibujar con Claude: el conector MCP de eUML (app.euml.dev/mcp) y el prompt que le dice a Claude en qué diagrama
 // trabajar. Desde el hub, el botón principal crea un diagrama en blanco, copia el prompt que apunta a él y abre el
 // editor; desde el editor, el prompt apunta al diagrama abierto. El editor se actualiza solo cuando Claude guarda.
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Ic } from '../icons';
 import { Dialog } from './CloudUI';
 import { t } from '../i18n';
@@ -65,17 +65,20 @@ export function ClaudeDialog({ target, start, onClose }: { target?: Target; star
   return (
     <Dialog onClose={onClose} label={t('Dibujar con Claude')}>
       <span className="kick">{t('Conector MCP')}</span>
-      <h2>{t('Dibujar con Claude')}</h2>
+      {/* El título y, en su misma línea a la derecha, dónde se usa Claude. */}
+      <div className="chead">
+        <h2>{t('Dibujar con Claude')}</h2>
+        <div className="ctabs fit" role="group" aria-label={t('Dónde usas Claude')} style={{ '--i': term ? 1 : 0 } as CSSProperties}>
+          <button type="button" aria-pressed={!term} onClick={() => setWhere('connector')}>{t('Conector')}</button>
+          <button type="button" aria-pressed={term} onClick={() => setWhere('terminal')}>{t('Terminal')}</button>
+        </div>
+      </div>
       <p>{target
         ? t('Claude lee y edita este diagrama desde el chat. Lo ves cambiar aquí mismo, sin recargar.')
         : t('Conecta eUML a Claude una vez y pídele diagramas con tus palabras. Los guarda en tu cuenta y los ves en el editor.')}</p>
 
-      <div className="ctabs" role="group" aria-label={t('Dónde usas Claude')}>
-        <button type="button" aria-pressed={!term} onClick={() => setWhere('connector')}>{t('Conector')}</button>
-        <button type="button" aria-pressed={term} onClick={() => setWhere('terminal')}>{t('Terminal')}</button>
-      </div>
-
-      <ol className="cclaude">
+      {/* Al cambiar de pestaña los pasos entran deslizándose desde el lado de la pestaña elegida. */}
+      <ol key={where} className={term ? 'cclaude slide-l' : 'cclaude slide-r'}>
         {term ? (
           <li>
             <b>{t('Agrega el servidor MCP en Claude Code')}</b>

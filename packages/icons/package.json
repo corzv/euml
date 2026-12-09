@@ -20,7 +20,7 @@
   },
   "scripts": {
     "build": "tsdown",
-    "icons": "node scripts/build.js",
+    "icons": "node scripts/build.mjs",
     "check": "tsc -p .",
     "test": "vitest run"
   },
