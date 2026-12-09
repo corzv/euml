@@ -50,11 +50,12 @@ function useRoute() {
 }
 
 const ago = (t?: number) => {
-  if (!t) return 'nunca';
+  if (!t) return tx('nunca');
   const s = (Date.now() - t) / 1000;
   if (s < 60) return tx('hace un momento');
-  if (s < 3600) return `hace ${Math.round(s / 60)} min`;
-  if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
+  if (s < 3600) return tx('hace {0} min', Math.round(s / 60));
+  if (s < 86400) return tx('hace {0} h', Math.round(s / 3600));
+  if (s < 86400 * 2) return tx('hace un día');
   if (s < 86400 * 7) return tx('hace {0} días', Math.round(s / 86400));
   return new Date(t).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
 };
@@ -166,6 +167,19 @@ export function Hub() {
   const [slim, setSlim] = useState(() => store.get('euml.hub.slim') === '1');
   const toggleSlim = () => setSlim((v) => { store.set('euml.hub.slim', v ? '0' : '1'); return !v; });
   const [scrolled, setScrolled] = useState(false);
+  // Ancho de la barra de desplazamiento del contenido: el botón de atajos (abajo a la derecha) se recorre para no taparla.
+  const mainRef = useRef<HTMLElement>(null);
+  const [scrollbar, setScrollbar] = useState(0);
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    const measure = () => setScrollbar(el.offsetWidth - el.clientWidth);
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    measure();
+    return () => ro.disconnect();
+  }, []);
   const [theme, setTheme] = useState<ThemeChoice>(readTheme());
   useEffect(() => applyTheme(theme), [theme]);
   const [newMenu, setNewMenu] = useState(false);
@@ -281,7 +295,11 @@ export function Hub() {
           {!projects.length && <button type="button" className="hit ghost" title={tx('Crear un proyecto')} onClick={() => setWizard(true)}><Ic k="plus" /><span className="t">{tx('Crear un proyecto')}</span></button>}
           <div className="hgrow" />
           <button type="button" title={tx('Papelera')} className={route.page === 'trash' ? 'hit on' : 'hit'} onClick={() => go({ page: 'trash' })}><Ic k="trash" /><span className="t">{tx('Papelera')}</span><small>{trash.length || ''}</small></button>
-          <div className="hfootn"><AccountMenu go={go} theme={theme} setTheme={setTheme} /></div>
+          {/* La cuenta y, a su lado, el tema a la vista (también está en el menú de la cuenta y con T). */}
+          <div className="hfootn">
+            <AccountMenu go={go} theme={theme} setTheme={setTheme} />
+            <button type="button" className="htool htheme" title={tx('Tema: {0}  T', THEMES.find(([t]) => t === theme)![1])} aria-label={tx('Cambiar el tema')} onClick={(e) => { themeFrom(e); setTheme(nextTheme(theme)); }}><Ic k="theme" /></button>
+          </div>
         </nav>
 
         <div className="hcolm">
@@ -296,9 +314,7 @@ export function Hub() {
               <Ic k="search" /><span>{project ? tx('Buscar en {0} y en todo', project.name) : tx('Buscar diagramas, piezas o acciones')}</span><Keys keys={['Ctrl', 'K']} />
             </button>
             <div className="htools">
-              <button type="button" className="htool" title={tx('Tema: {0}  T', THEMES.find(([t]) => t === theme)![1])} aria-label={tx('Cambiar el tema')} onClick={(e) => { themeFrom(e); setTheme(nextTheme(theme)); }}><Ic k={theme === 'hour' ? 'clock' : 'theme'} /></button>
-              <button type="button" className="htool" title={tx('Atajos de teclado  ?')} aria-label={tx('Atajos de teclado')} onClick={() => setKeysOpen(true)}><Ic k="help" /></button>
-              {cloudEnabled && <button className="hbtn ghost" type="button" title={tx('Dibujar con Claude')} onClick={() => setClaude(true)}><ClaudeMark />Claude</button>}
+              {cloudEnabled && <button className="htool" type="button" title={tx('Dibujar con Claude')} aria-label={tx('Dibujar con Claude')} onClick={() => setClaude(true)}><ClaudeMark /></button>}
               <div className="hwrap">
                 <button className="hbtn" type="button" aria-expanded={newMenu} onClick={() => setNewMenu(!newMenu)}><Ic k="plus" />{tx('Nuevo')}</button>
                 {newMenu && (
@@ -320,7 +336,7 @@ export function Hub() {
             </div>
           </header>
 
-          <main className="hmain" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}>
+          <main ref={mainRef} className="hmain" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 4)}>
             {route.page === 'home' && <Home projects={projects} live={live} loose={loose} newLoose={newLoose} newProject={() => setWizard(true)} />}
             {route.page === 'project' && (project
               ? <ProjectPage key={project.id} project={project} live={live} view={view} />
@@ -349,6 +365,8 @@ export function Hub() {
         {wizard && <NewProject onClose={() => setWizard(false)} onCreated={(p) => { setWizard(false); go({ page: 'project', id: p.id }); }} />}
         {palette && <Palette diagrams={live} projects={projects} actions={actions} where={whereOf} openDiagram={open} openProject={(id) => go({ page: 'project', id })}
           thumb={(d) => <Thumb id={d.id} stamp={d.updatedAt} />} onClose={() => setPalette(false)} />}
+        {/* Atajos de teclado: abajo a la derecha, como en el editor. El tema está en el menú de la cuenta (T). */}
+        <button type="button" className="htool hkeysbtn" style={{ right: 16 + scrollbar }} title={tx('Atajos de teclado  ?')} aria-label={tx('Atajos de teclado')} onClick={() => setKeysOpen(true)}><Ic k="help" /></button>
         {keysOpen && <ShortcutsDialog onClose={() => setKeysOpen(false)} groups={[
           [tx('General'), [[['Ctrl', 'K'], tx('Buscar y acciones')], [['/'], tx('Buscar')], [['?'], tx('Esta lista')], [['T'], tx('Cambiar el tema')], [['['], tx('Contraer o abrir la barra')]]],
           [tx('Crear'), [[['N'], tx('Diagrama')], [['P'], tx('Proyecto')]]],
@@ -393,7 +411,7 @@ function AccountMenu({ go, theme, setTheme }: { go: (r: Route) => void; theme: T
           <div className="acchead"><span className="havatar big"><img src={avatarUri(acc.seed)} alt="" /></span><span><b>{name}</b><small>{where}</small></span></div>
           <hr />
           <button type="button" onClick={() => { setOpen(false); go({ page: 'settings' }); }}><Ic k="properties" /><span><b>{tx('Configuración')}</b></span><Keys keys={[',']} /></button>
-          <button type="button" onClick={(e) => { themeFrom(e); setTheme(nextTheme(theme)); }}><Ic k={theme === 'hour' ? 'clock' : 'theme'} /><span><b>{tx('Tema')}</b><small>{label[0]!.toUpperCase() + label.slice(1)}</small></span><Keys keys={['T']} /></button>
+          <button type="button" onClick={(e) => { themeFrom(e); setTheme(nextTheme(theme)); }}><Ic k="theme" /><span><b>{tx('Tema')}</b><small>{label[0]!.toUpperCase() + label.slice(1)}</small></span><Keys keys={['T']} /></button>
           {cloudEnabled && cur?.plan === 'free' && session.user && <button type="button" onClick={() => { setOpen(false); openUpgrade(); }}><Ic k="plus" /><span><b>{tx('Mejorar el plan')}</b><small>{tx('Diagramas ilimitados, PNG, SVG y PDF')}</small></span></button>}
           <button type="button" onClick={() => { location.href = SITE_URL; }}><Ic k="home" /><span><b>{tx('Ir al sitio de eUML')}</b></span></button>
           <hr />
@@ -708,7 +726,7 @@ function Home({ projects, live, loose, newLoose, newProject }: { projects: Proje
   if (!projects.length && !live.length) return (
     <div className="epage">
       <section className="welcome">
-        <div><span className="kick">{tx('Mis proyectos y diagramas')}</span><h1>{first ? `Hola, ${first}. ` : ''}{tx('Tu primer plano empieza aquí.')}</h1>
+        <div><span className="kick">{tx('Mis proyectos y diagramas')}</span><h1>{first ? tx('Hola, {0}. ', first) : ''}{tx('Tu primer plano empieza aquí.')}</h1>
           <p>{tx('Un proyecto ordena los diagramas de un sistema en vistas estándar, como el modelo 4+1. Si solo quieres dibujar, empieza con un diagrama y lo ordenas después.')}</p>
           <div className="acts"><button type="button" className="hbtn" onClick={newProject}><Ic k="plus" />{tx('Crear un proyecto')}</button><button type="button" className="hbtn ghost" onClick={newLoose}>{tx('Dibujar un diagrama')}</button></div></div>
         <IsoArt svg={cta} label={tx('Una plataforma lista para su primer diagrama')} className="wart" />
@@ -717,7 +735,7 @@ function Home({ projects, live, loose, newLoose, newProject }: { projects: Proje
   );
   return (
     <div className="epage">
-      <PageHead kick={tx('Mis proyectos y diagramas')} title={<h1>{first ? `Hola, ${first}` : tx('Inicio')}</h1>}
+      <PageHead kick={tx('Mis proyectos y diagramas')} title={<h1>{first ? tx('Hola, {0}', first) : tx('Inicio')}</h1>}
         chips={[[tx('Proyectos'), projects.length], [tx('Diagramas'), live.length], ...(loose.length ? [[tx('Sin proyecto'), loose.length] as [string, number]] : [])]} />
       <div className={shared.length ? 'ebody home with-aside' : 'ebody home'}>
         <div className="hcol">
@@ -746,7 +764,7 @@ function Home({ projects, live, loose, newLoose, newProject }: { projects: Proje
               <span className="sp" /><button type="button" className="glink" onClick={() => ctx.go({ page: 'diagrams' })}>{tx('Ver todos')}<Ic k="chevron-right" /></button>
             </div>
             <div className="egrid">
-              {recent.map((d) => <DCard key={d.id} d={d} sub={d.openedAt ? `abierto ${ago(d.openedAt)}` : `cambio ${ago(d.updatedAt)}`} placed />)}
+              {recent.map((d) => <DCard key={d.id} d={d} sub={d.openedAt ? tx('abierto {0}', ago(d.openedAt)) : tx('cambio {0}', ago(d.updatedAt))} placed />)}
               <button type="button" className="fc newc" onClick={newLoose}><span><Ic k="plus" />{tx('Diagrama')}</span></button>
             </div>
           </section>

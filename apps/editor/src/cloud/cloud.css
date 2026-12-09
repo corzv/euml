@@ -46,9 +46,19 @@
 .cmsg { padding: 10px 12px; border-radius: 5px; font-size: 13px; }
 .cmsg.err { background: color-mix(in srgb, var(--ink) 6%, var(--sheet)); border: 1px dashed var(--ink-3); color: var(--ink); }
 .cmsg.ok { background: var(--f1); color: var(--ink); }
-.ctabs { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); }
-.ctabs button { flex: 1; height: 32px; border: 0; border-radius: 5px; background: none; color: var(--ink-2); font: 500 13px var(--sans); cursor: pointer; }
-.ctabs button[aria-pressed="true"] { background: var(--sheet); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
+/* Selector de dos pestañas: la hoja blanca (::before) se desliza a la elegida según --i (0 o 1). Con .fit mide lo que su texto. */
+.ctabs { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); }
+.ctabs::before { content: ''; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 5px; background: var(--sheet); box-shadow: 0 0 0 1px var(--line); transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .28s cubic-bezier(.3, .7, .2, 1); }
+.ctabs button { position: relative; height: 32px; padding: 0 14px; border: 0; border-radius: 5px; background: none; color: var(--ink-2); font: 500 13px var(--sans); cursor: pointer; transition: color .2s; }
+.ctabs button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+.ctabs.fit { width: max-content; }
+.chead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ctabs.fit button { height: 26px; padding: 0 12px; font-size: 12.5px; }
+.cclaude.slide-l { animation: cslide-l .3s cubic-bezier(.3, .7, .2, 1); }
+.cclaude.slide-r { animation: cslide-r .3s cubic-bezier(.3, .7, .2, 1); }
+@keyframes cslide-l { from { opacity: 0; transform: translateX(16px); } }
+@keyframes cslide-r { from { opacity: 0; transform: translateX(-16px); } }
+@media (prefers-reduced-motion: reduce) { .ctabs::before, .ctabs button { transition: none; } .cclaude.slide-l, .cclaude.slide-r { animation: none; } }
 
 /* Planes, como las clases de la página de precios */
 .cplans { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
@@ -85,24 +95,26 @@
 
 /* Compartir: una fila por tipo de link (ver, editar) */
 .cshare { display: grid; }
-.cshare-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--f1); }
+/* Cada fila: el ícono en la línea del nombre, una frase corta debajo alineada con el nombre y el botón centrado a la derecha. */
+.cshare-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--f1); }
 .cshare-row:first-child { border-top: 0; padding-top: 0; }
-.cshare-ic { display: grid; place-items: center; width: 34px; height: 34px; border: 1.5px solid var(--line); border-radius: 6px; color: var(--ink); }
-.cshare-ic .uic { width: 18px; height: 18px; }
 .cshare-txt { display: grid; gap: 2px; min-width: 0; }
-.cshare-txt b { font-weight: 600; font-size: 14px; }
+.cshare-txt b { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+.cshare-txt b .uic { width: 16px; height: 16px; flex: none; }
+.cshare-txt small, .cshare-url { margin-left: 24px; }
 .cshare-txt small { color: var(--ink-3); font-size: 12.5px; line-height: 1.4; }
 .cshare-url { display: flex; gap: 10px; align-items: center; margin-top: 6px; min-width: 0; }
 .cshare-url code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 8px; border: 1px dashed var(--ink-3); border-radius: 5px; font: 400 12px var(--mono); color: var(--ink-2); }
 .cshare-url .clink { font-size: 12px; color: var(--ink-2); }
-.cdlg .cshare-row .cbtn { margin-top: 2px; white-space: nowrap; }
+.cdlg .cshare-row .cbtn { white-space: nowrap; }
 .cdlg .cshare-row .cbtn .uic { width: 15px; height: 15px; }
 
 /* Dibujar con Claude: los dos pasos numerados, la dirección del conector y el prompt, que se ve cortado (se copia completo). */
 .cclaude { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; counter-reset: cstep; }
 .cclaude li { position: relative; display: grid; gap: 4px; padding-left: 38px; counter-increment: cstep; min-width: 0; }
 .cclaude li::before { content: counter(cstep); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 26px; height: 26px; border: 1.5px solid var(--ink); border-radius: 50%; font: 600 12px var(--mono); color: var(--ink); }
-.cclaude li + li::after { content: ""; position: absolute; left: 13px; top: -14px; height: 14px; border-left: 1.5px dashed var(--line); }
+/* Línea continua que une cada número con el del siguiente paso (de abajo del círculo hasta el siguiente), sin cortes. */
+.cclaude li:not(:last-child)::after { content: ""; position: absolute; left: 12.25px; top: 30px; bottom: -10px; border-left: 1.5px solid var(--line); }
 .cclaude b { font-weight: 600; font-size: 14px; line-height: 26px; }
 .cclaude small { color: var(--ink-3); font-size: 12.5px; line-height: 1.45; }
 .cclaude .clink { justify-self: start; font-size: 12.5px; color: var(--ink-2); }

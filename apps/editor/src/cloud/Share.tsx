@@ -63,9 +63,8 @@ export function ShareDialog({ diagramId, doc, onClose }: { diagramId: string; do
           const id = links?.[r.access];
           return (
             <div key={r.access} className="cshare-row">
-              <span className="cshare-ic"><Ic k={r.icon} /></span>
               <div className="cshare-txt">
-                <b>{r.label()}</b>
+                <b><Ic k={r.icon} />{r.label()}</b>
                 <small>{r.hint()}</small>
                 {id && (
                   <span className="cshare-url">

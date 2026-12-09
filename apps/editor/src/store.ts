@@ -83,6 +83,8 @@ interface EditorState {
   zoneKind: ZoneKind;
   camera: Camera;
   panels: { library: boolean; properties: boolean; legend: boolean };
+  /** Paneles ocultos con su botón (Ctrl \): elegir una pieza ya no abre las propiedades hasta volver a mostrarlos. */
+  panelsHidden: boolean;
   motion: Motion;
   past: EumlDocument[];
   future: EumlDocument[];
@@ -99,7 +101,7 @@ interface EditorState {
   /** Elige varias piezas; con una sola queda como selección simple. */
   selectGroup: (g: Group) => void;
   setTool: (tool: Tool) => void;
-  set: (patch: Partial<Pick<EditorState, 'lockTool' | 'connectorType' | 'zoneKind' | 'camera' | 'panels' | 'stamp' | 'readOnly'>>) => void;
+  set: (patch: Partial<Pick<EditorState, 'lockTool' | 'connectorType' | 'zoneKind' | 'camera' | 'panels' | 'panelsHidden' | 'stamp' | 'readOnly'>>) => void;
   setMotion: (patch: Partial<Motion>) => void;
   notify: (msg: string) => void;
   addNode: (stereotype: string, x: number, y: number) => void;
@@ -139,6 +141,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
   zoneKind: 'provider',
   camera: { x: 0, y: 0, zoom: 1 },
   panels: { library: true, properties: true, legend: true },
+  panelsHidden: false,
   motion: readMotion(),
   past: [],
   future: [],
@@ -179,9 +182,9 @@ export const useEditor = create<EditorState>()((set, get) => ({
   },
 
   // Elegir algo abre el panel de propiedades si estaba cerrado (en pantallas chicas cierra la biblioteca para que quepa).
-  select: (selection) => set({ selection, group: null, ...(selection ? { panels: withProps(get().panels) } : {}) }),
+  select: (selection) => set({ selection, group: null, ...(selection && !get().panelsHidden ? { panels: withProps(get().panels) } : {}) }),
   selectGroup: (g) => {
-    if (g && g.nodes.length + g.zones.length + g.edges.length) set({ panels: withProps(get().panels) });
+    if (g && g.nodes.length + g.zones.length + g.edges.length && !get().panelsHidden) set({ panels: withProps(get().panels) });
     const n = g ? g.nodes.length + g.zones.length + g.edges.length : 0;
     if (!g || !n) return set({ selection: null, group: null });
     if (n === 1) {

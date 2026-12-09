@@ -9,7 +9,7 @@ import { Library, ZoneGlyph } from './Library';
 import { ContextMenu } from './ContextMenu';
 import { Properties } from './Properties';
 import { track } from './track';
-import { currentId, editorHref, example, guestTouched, hubHref, isDemo, isGuest, keepForSignIn, leave, loadInitial, save, SITE_URL } from './load';
+import { currentId, editorHref, example, guestTouched, hubHref, isDemo, isGuest, keepForSignIn, leave, loadInitial, save } from './load';
 import { BlockedError, flushSync, pullDoc, useWorkspace } from './hub/workspace';
 import { cloudEnabled } from './cloud/client';
 import { CloudLayer, GuestSaveDialog, openAuth, openUpgrade } from './cloud/CloudUI';
@@ -27,11 +27,12 @@ type Pop = 'menu' | 'conn' | 'zone' | 'motion' | 'help' | 'export' | null;
 const SHORTCUTS: [string, string][] = [
   [t('Seleccionar'), 'V'], [t('Mano'), 'H'], [t('Conector'), 'C'], [t('Zona'), 'F'], [t('Biblioteca'), 'L'], [t('Movimiento'), 'M'],
   [t('Eliminar'), t('Supr')], [t('Duplicar'), 'Ctrl D'], [t('Deshacer'), 'Ctrl Z'], [t('Rehacer'), 'Ctrl Shift Z'],
-  [t('Guardar archivo'), 'Ctrl S'], [t('Ajustar a la pantalla'), 'Shift 1'], [t('Mover el lienzo'), t('Espacio o clic derecho')], [t('Acercar y alejar'), t('+ y -')],
+  [t('Guardar'), 'Ctrl S'], [t('Mostrar u ocultar los paneles'), 'Ctrl \\'], [t('Ajustar a la pantalla'), 'Shift 1'], [t('Mover el lienzo'), t('Espacio o clic derecho')], [t('Acercar y alejar'), t('+ y -')],
 ];
 
+// Con la herramienta de elegir (la de siempre) no hay pista: el lienzo queda limpio.
 const HINTS: Record<Tool, (c: string, z: string) => string> = {
-  select: () => t('Arrastra para elegir varias piezas. Ctrl y arrastre para desplazarte, rueda para zoom.'),
+  select: () => '',
   hand: () => t('Arrastra para mover el lienzo.'),
   connect: (c) => t('Arrastra desde un nodo hasta otro para crear: {0}.', c),
   zone: (_, z) => t('Arrastra en el lienzo para dibujar: {0}.', z),
@@ -206,6 +207,12 @@ export function App() {
   const exportJson = () =>
     download(`${fileName(ed().doc.title)}.euml.json`, new Blob([JSON.stringify(ed().doc, null, 2)], { type: 'application/json' }));
 
+  // Ctrl S: el diagrama ya se guarda solo; esto sube ya lo pendiente y lo confirma, sin descargar nada.
+  const saveNow = () => {
+    if (isDemo) { ed().notify(t('Este ejemplo no se guarda. Crea un diagrama para guardar tus cambios.')); return; }
+    if (isGuest()) { ed().notify(t('Guardado en este navegador. Entra con tu cuenta para tenerlo en la nube.')); return; }
+    void Promise.all([flushSync(), flushShared()]).then(() => ed().notify(t('Guardado.')));
+  };
   const copyNotation = () =>
     navigator.clipboard.writeText(toNotation(ed().doc)).then(
       () => ed().notify(t('Notación eUML copiada. Pégala en tu asistente de IA.')),
@@ -264,12 +271,26 @@ export function App() {
   const togglePanel = (k: 'library' | 'properties') => {
     const p = { ...ed().panels, [k]: !ed().panels[k] };
     if (p[k] && narrow()) p[k === 'library' ? 'properties' : 'library'] = false;
-    ed().set({ panels: p });
+    ed().set({ panels: p, panelsHidden: false });
+  };
+  // Ocultar o mostrar todos los paneles a la vez (Ctrl \): al volver se abren los que estaban abiertos.
+  const shownPanels = useRef<typeof s.panels | null>(null);
+  const anyPanel = s.panels.library || s.panels.properties || s.panels.legend;
+  const toggleAllPanels = () => {
+    const p = ed().panels;
+    if (p.library || p.properties || p.legend) {
+      shownPanels.current = p;
+      ed().set({ panels: { library: false, properties: false, legend: false }, panelsHidden: true });
+    } else {
+      const back = shownPanels.current ?? { library: true, properties: true, legend: true };
+      ed().set({ panels: narrow() && back.library && back.properties ? { ...back, library: false } : back, panelsHidden: false });
+      shownPanels.current = null;
+    }
   };
   // Al elegir una pieza (o varias) se abre el panel de propiedades aunque se haya cerrado con su botón.
   const picked = s.selection ? `${s.selection.kind}:${s.selection.id}` : s.group ? `g:${s.group.nodes.length + s.group.zones.length + s.group.edges.length}` : '';
   useEffect(() => {
-    if (!picked || ed().panels.properties) return;
+    if (!picked || ed().panels.properties || ed().panelsHidden) return;
     const p = { ...ed().panels, properties: true };
     if (narrow()) p.library = false;
     ed().set({ panels: p });
@@ -289,7 +310,8 @@ export function App() {
       // Capas: Ctrl ] adelante, Ctrl [ atrás; con Mayúsculas, hasta el frente o el fondo (por posición de tecla, sirve en cualquier distribución).
       if (mod && (e.code === 'BracketRight' || e.code === 'BracketLeft')) { e.preventDefault(); ed().reorder(e.code === 'BracketRight' ? (e.shiftKey ? 'front' : 'forward') : (e.shiftKey ? 'back' : 'backward')); return; }
       if (mod && k === 'a') { e.preventDefault(); const st = ed(), v = st.doc.views[st.viewId]!; st.selectGroup({ nodes: Object.keys(v.nodes), zones: Object.keys(v.zones), edges: Object.keys(st.doc.model.connectors) }); return; }
-      if (mod && k === 's') { e.preventDefault(); exportJson(); return; }
+      if (mod && k === 's') { e.preventDefault(); saveNow(); return; }
+      if (mod && e.code === 'Backslash' && !ed().readOnly) { e.preventDefault(); toggleAllPanels(); return; }
       if (mod) return;
       if (k === 'delete' || k === 'backspace') { e.preventDefault(); ed().removeSelected(); return; }
       if (k === 'escape') { ed().set({ stamp: null }); ed().select(null); ed().setTool('select'); closePop(); return; }
@@ -317,6 +339,8 @@ export function App() {
       <Ic k={icon} /><kbd>{key}</kbd>
     </button>
   );
+  // Lo que se está por hacer (una pieza o un conector de la biblioteca, o la herramienta elegida), bajo la barra.
+  const hint = s.stamp?.kind === 'edge' ? t('Arrastra de un nodo a otro para unirlos con {0}. Esc o clic en la biblioteca para terminar.', s.stamp.name.toLowerCase()) : s.stamp ? t('Clic en el lienzo para poner {0}. Esc o clic en la biblioteca para terminar.', s.stamp.name.toLowerCase()) : HINTS[s.tool](connName, ZONES[s.zoneKind].toLowerCase());
   const prow = (key: string, icon: ReactNode, label: ReactNode, onClick: () => void, pressed?: boolean, kbdText?: string) => (
     <button key={key} className="prow" type="button" aria-pressed={pressed} onClick={onClick}>{icon}{label}{kbdText && <kbd>{kbdText}</kbd>}</button>
   );
@@ -356,14 +380,14 @@ export function App() {
         <button className="ib" type="button" aria-pressed={s.motion.on} aria-label={t('Movimiento (M)')} title={t('Movimiento (M)')} onClick={toggleMotion}><Ic k="motion" /><kbd>M</kbd></button>
         <button className="ib caret" type="button" data-pop aria-label={t('Opciones de movimiento')} onClick={(e) => openPop('motion', e.currentTarget)}><Ic k="chevron-down" /></button>
       </div>}
-      {!ro && <p className="ed-hint">{s.stamp?.kind === 'edge' ? t('Arrastra de un nodo a otro para unirlos con {0}. Esc o clic en la biblioteca para terminar.', s.stamp.name.toLowerCase()) : s.stamp ? t('Clic en el lienzo para poner {0}. Esc o clic en la biblioteca para terminar.', s.stamp.name.toLowerCase()) : HINTS[s.tool](connName, ZONES[s.zoneKind].toLowerCase())}</p>}
+      {!ro && hint && <p className="ed-hint">{hint}</p>}
 
       <div className="tr">
-        {cloudEnabled && !ro && !link && !isDemo && <button className="pbtn ghost" type="button" title={t('Dibujar con Claude')} onClick={askClaude}><ClaudeMark />Claude</button>}
+        {cloudEnabled && !ro && !link && !isDemo && <div className="isl"><button className="ib" type="button" aria-label={t('Dibujar con Claude')} title={t('Dibujar con Claude')} onClick={askClaude}><ClaudeMark /></button></div>}
         <button className="pbtn ghost" type="button" data-pop onClick={(e) => openPop('export', e.currentTarget)}><Ic k="download" />{t('Exportar')}</button>
         <button className={guest || ro ? 'pbtn ghost' : 'pbtn'} type="button" title={link ? t('Copiar el link con que abriste este diagrama') : undefined} onClick={share}>{link ? <><Ic k="link" />{t('Copiar link')}</> : t('Compartir')}</button>
         {guest && !link && <button className="pbtn" type="button" title={t('Entra o crea una cuenta para guardar este diagrama')} onClick={() => setGuestSave({})}><Ic k="upload" />{t('Guardar')}</button>}
-        <div className="isl"><button className="ib" type="button" aria-label={themeTitle} title={themeTitle} onClick={(e) => { themeFrom(e); setTheme(nextTheme(theme)); }}><Ic k={theme === 'hour' ? 'clock' : 'theme'} /></button></div>
+        <div className="isl"><button className="ib" type="button" aria-label={themeTitle} title={themeTitle} onClick={(e) => { themeFrom(e); setTheme(nextTheme(theme)); }}><Ic k="theme" /></button></div>
         <div className="isl"><button className="ib" type="button" aria-label={t('Pantalla completa')} onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}><Ic k="fullscreen" /></button></div>
         {!ro && <div className="isl"><button className="ib" type="button" aria-pressed={s.panels.properties} aria-label={t('Panel de propiedades')} onClick={() => togglePanel('properties')}><Ic k="properties" /></button></div>}
       </div>
@@ -384,8 +408,9 @@ export function App() {
         <div className="isl"><button className="ib" type="button" aria-label={t('Ajustar a la pantalla')} title={t('Ajustar (Shift 1)')} onClick={fit}><Ic k="fit" /></button></div>
       </div>
       <div className="br">
-        <div className="isl"><button className="ib" type="button" aria-pressed={s.panels.legend} aria-label={t('Leyenda')} onClick={() => ed().set({ panels: { ...s.panels, legend: !s.panels.legend } })}><Ic k="legend" /></button></div>
+        <div className="isl"><button className="ib" type="button" aria-pressed={s.panels.legend} aria-label={t('Leyenda')} onClick={() => ed().set({ panels: { ...s.panels, legend: !s.panels.legend }, panelsHidden: false })}><Ic k="legend" /></button></div>
         <div className="isl"><button className="ib" type="button" data-pop aria-label={t('Atajos de teclado')} onClick={(e) => openPop('help', e.currentTarget, true)}><Ic k="help" /></button></div>
+        {!ro && <div className="isl"><button className="ib" type="button" aria-label={anyPanel ? t('Ocultar los paneles (Ctrl \\)') : t('Mostrar los paneles (Ctrl \\)')} title={anyPanel ? t('Ocultar los paneles (Ctrl \\)') : t('Mostrar los paneles (Ctrl \\)')} onClick={toggleAllPanels}><Ic k="panels" /></button></div>}
       </div>
       {s.panels.legend && Object.keys(s.doc.model.connectors).length > 0 && (
         <div className="isl keyf"><Legend doc={s.doc} view={view} /></div>
@@ -398,17 +423,16 @@ export function App() {
               <label className="mname"><small>{t('Nombre del diagrama')}</small><input className="docname" readOnly={ro} value={s.doc.title} onFocus={() => ed().checkpoint()} onChange={(e) => ed().change((d) => { d.title = e.target.value; }, false)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') closePop(); }} /></label>
               <hr />
               {prow('new', <Ic k="file" />, t('Diagrama nuevo'), () => { closePop(); newDiagram(); })}
-              {prow('open', <Ic k="upload" />, t('Abrir archivo eUML'), () => { closePop(); fileInput.current?.click(); })}
-              {prow('save', <Ic k="download" />, t('Guardar archivo'), () => { closePop(); exportJson(); }, undefined, 'Ctrl S')}
+              {prow('open', <Ic k="folder" />, t('Importar diagrama'), () => { closePop(); fileInput.current?.click(); })}
+              {prow('save', <Ic k="download" />, t('Descargar'), () => { closePop(); exportJson(); })}
               <hr />
               {prow('fit', <Ic k="fit" />, t('Ajustar a la pantalla'), () => { closePop(); fit(); }, undefined, 'Shift 1')}
               {/* Abierto con un link no se reemplaza ni se vacía: es el diagrama de otra persona. */}
-              {!link && prow('example', <Ic k="undo" />, t('Restaurar ejemplo'), () => { closePop(); ask(t('¿Volver al diagrama de ejemplo? El actual se reemplaza.'), () => { ed().load(example(), 'example'); requestAnimationFrame(fit); }); })}
+              {!link && prow('example', <Ic k="undo" />, t('Restaurar todo'), () => { closePop(); ask(t('¿Restaurar todo? El diagrama actual se reemplaza.'), () => { ed().load(example(), 'example'); requestAnimationFrame(fit); }); })}
               {!link && prow('clear', <Ic k="trash" />, t('Vaciar lienzo'), () => { closePop(); clear(); })}
               {link && prow('copy', <Ic k="copy" />, t('Hacer una copia'), () => { closePop(); void makeCopy(); })}
               <hr />
               {prow('hub', <Ic k="catalog" />, guest ? t('Entrar a mis proyectos') : t('Mis proyectos y diagramas'), () => { closePop(); exitTo(hubHref()); })}
-              {prow('home', <Ic k="home" />, t('Ir al sitio de eUML'), () => { closePop(); exitTo(SITE_URL); })}
             </>
           )}
           {pop.kind === 'conn' && ([['eUML', false], ['UML', true]] as const).map(([group, uml]) => [
@@ -430,8 +454,8 @@ export function App() {
           ))}
           {pop.kind === 'motion' && (
             <>
-              {prow('on', <Ic k="motion" />, `Movimiento ${s.motion.on ? t('activado') : t('desactivado')}`, toggleMotion, s.motion.on, 'M')}
-              <hr />
+              {/* Prender y apagar el movimiento es el botón de al lado (M); aquí solo se eligen sus capas. */}
+              <h6 className="poph">{t('Movimiento')}</h6>
               {prow('g', <Ic k="gesture" />, t('Gestos de símbolos'), () => ed().setMotion({ gestures: !s.motion.gestures, on: true }), s.motion.gestures)}
               {prow('p', <Ic k="packet" />, t('Paquetes en conectores'), () => ed().setMotion({ packets: !s.motion.packets, on: true }), s.motion.packets)}
             </>
@@ -457,7 +481,7 @@ export function App() {
           <div className="isl dialog">
             <p>{confirm.text}</p>
             <div className="btnrow end">
-              <button className="sbtn" type="button" autoFocus onClick={() => setConfirm(null)}>{t('Cancelar')}</button>
+              <button className="pbtn ghost" type="button" autoFocus onClick={() => setConfirm(null)}>{t('Cancelar')}</button>
               <button className="pbtn" type="button" onClick={() => { confirm.ok(); setConfirm(null); }}>{t('Continuar')}</button>
             </div>
           </div>
