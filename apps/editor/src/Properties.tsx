@@ -308,7 +308,7 @@ export function Properties() {
               <button type="button" aria-pressed={view.edges[id]?.route !== 'direct'} onClick={() => useEditor.getState().setRoute(id, 'auto')}>{t('Automático')}</button>
               <button type="button" aria-pressed={view.edges[id]?.route === 'direct'} onClick={() => useEditor.getState().setRoute(id, 'direct')}>{t('Directo')}</button>
             </div>
-            <p className="hint">{view.edges[id]?.route === 'direct' ? t('Línea recta hacia el elemento, sin importar dónde esté.') : t('Tramos horizontales y verticales que buscan su camino.')} {t('Arrastra la línea para doblarla; doble clic en un doblez lo quita.')}</p>
+            <p className="hint">{view.edges[id]?.route === 'direct' ? t('Línea recta hacia el elemento, sin importar dónde esté.') : t('Tramos horizontales y verticales que buscan su camino.')} {t('Arrastra la línea para doblarla; un doblez se quita con doble clic o al soltarlo sobre otro.')}</p>
           </Section>
         )}
         {view.kind === 'sequence' && (() => {
