@@ -139,7 +139,7 @@ export const EN: Record<string, string> = {
   "en minúsculas": "lowercase",
   "Línea recta hacia el elemento, sin importar dónde esté.": "A straight line to the element, wherever it is.",
   "Tramos horizontales y verticales que buscan su camino.": "Horizontal and vertical segments that find their way.",
-  "Arrastra la línea para doblarla; doble clic en un doblez lo quita.": "Drag the line to bend it; double click a bend to remove it.",
+  "Arrastra la línea para doblarla; un doblez se quita con doble clic o al soltarlo sobre otro.": "Drag the line to bend it; remove a bend by double clicking it or dropping it on another.",
   "Orden en la secuencia": "Order in the sequence",
   "Antes": "Earlier",
   "Después": "Later",

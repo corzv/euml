@@ -233,7 +233,11 @@ export const useEditor = create<EditorState>()((set, get) => ({
     let k = Object.keys(get().doc.model.connectors).length + 1;
     while (`c${k}` in get().doc.model.connectors) k++;
     const id = `c${k}`;
-    get().change((d) => { d.model.connectors[id] = { type, from, to }; });
+    // Las líneas nuevas son directas; en el menú del conector se pueden pasar a automáticas.
+    get().change((d, v) => {
+      d.model.connectors[id] = { type, from, to };
+      v.edges[id] = { route: 'direct' };
+    });
     set({ selection: { kind: 'edge', id }, group: null });
   },
 

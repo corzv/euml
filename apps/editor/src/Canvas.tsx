@@ -22,8 +22,11 @@ type Act =
     }
   | { type: 'resize'; id: string; moved: boolean }
   | { type: 'box'; add: boolean }
-  /** Doblez de un conector: index es el punto de paso que se arrastra; -1 hasta que el arrastre lo crea en el tramo tocado. */
-  | { type: 'bend'; id: string; index: number; start: { x: number; y: number }; moved: boolean };
+  /**
+   * Doblez de un conector: index es el punto de paso que se arrastra; -1 hasta que el arrastre lo crea en el tramo tocado.
+   * ends son el inicio y el final de la línea al empezar a arrastrar: soltar el doblez sobre uno de ellos también lo quita.
+   */
+  | { type: 'bend'; id: string; index: number; start: { x: number; y: number }; moved: boolean; ends?: [number, number][] };
 
 export const LIB_DRAG = 'application/x-euml';
 
@@ -194,12 +197,22 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
     box.current?.setPointerCapture(e.pointerId);
     act.current = { type: 'bend', id, index, start: world(e), moved: false };
   };
-  const removeBend = (id: string, index: number) => ed().change((_, v) => {
+  const removeBend = (id: string, index: number, checkpoint = true) => ed().change((_, v) => {
     const wps = v.edges[id]?.waypoints;
     if (!wps) return;
     wps.splice(index, 1);
     if (!wps.length) delete v.edges[id]!.waypoints;
-  });
+    if (!Object.keys(v.edges[id]!).length) delete v.edges[id];
+  }, checkpoint);
+  /**
+   * Otro punto de la misma línea (un doblez o uno de sus extremos) a menos de 10 px en pantalla de (x, y). El doblez que
+   * se arrastra se pega a él y, al soltarlo ahí, los dos se fusionan: no quedan dobleces que no doblan nada.
+   */
+  const mergeTarget = (id: string, index: number, ends: [number, number][], x: number, y: number) => {
+    const r = 10 / camera.zoom;
+    const wps = view.edges[id]?.waypoints ?? [];
+    return [...ends, ...wps.filter((_, k) => k !== index)].find(([px, py]) => Math.hypot(px - x, py - y) <= r) ?? null;
+  };
 
   const onZoneDown = (id: string, e: PointerEvent<SVGElement>) => {
     if (e.button !== 0 || space || e.ctrlKey || e.metaKey || tool !== 'select') return;
@@ -287,8 +300,9 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
       if (!a.moved) {
         ed().checkpoint();
         a.moved = true;
+        const pts = controls(a.id);
+        a.ends = pts ? [pts[0]!, pts[pts.length - 1]!] : [];
         if (a.index < 0) {
-          const pts = controls(a.id);
           if (!pts) return;
           a.index = nearestSegment(pts, a.start.x, a.start.y);
           const at = a.index;
@@ -301,9 +315,10 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
         }
       }
       const at = a.index;
+      const p = mergeTarget(a.id, at, a.ends ?? [], w.x, w.y) ?? [snap(w.x), snap(w.y)];
       ed().change((_, v) => {
         const wps = v.edges[a.id]?.waypoints;
-        if (wps?.[at]) wps[at] = [snap(w.x), snap(w.y)];
+        if (wps?.[at]) wps[at] = [p[0], p[1]];
       }, false);
       return;
     }
@@ -330,6 +345,7 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
         for (const [id, e, both] of a.edges) {
           if (!both) continue;
           v.edges[id] = {
+            ...(e.route && { route: e.route }),
             waypoints: e.waypoints?.map(([x, y]) => [x + dx, y + dy]),
             label: e.label && [e.label[0] + dx, e.label[1] + dy],
           };
@@ -397,6 +413,12 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
         } else ed().selectGroup(g);
       }
       setMarquee(null);
+    }
+    // Un doblez soltado sobre otro de la misma línea (o sobre un extremo) se fusiona con él: el que se arrastraba se quita.
+    const a = act.current;
+    if (a?.type === 'bend' && a.moved && a.index >= 0) {
+      const p = view.edges[a.id]?.waypoints?.[a.index];
+      if (p && mergeTarget(a.id, a.index, a.ends ?? [], p[0], p[1])) removeBend(a.id, a.index, false);
     }
     act.current = null;
   };
