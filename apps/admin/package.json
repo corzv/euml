@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@euml/tokens": "workspace:*",
+    "@sentry/react": "^11.25.0",
     "@supabase/supabase-js": "^2.120.0",
     "d3-geo": "^3.1.1",
     "react": "^19.3.1",
@@ -19,6 +20,7 @@
     "world-atlas": "^2.0.2"
   },
   "devDependencies": {
+    "@sentry/vite-plugin": "^11.25.0",
     "@types/d3-geo": "^3.1.0",
     "@types/geojson": "^7946.0.16",
     "@types/react": "^19.3.0",

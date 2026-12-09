@@ -1,5 +1,6 @@
 {
   "$schema": "https://turborepo.com/schema.json",
+  "globalPassThroughEnv": ["SENTRY_AUTH_TOKEN", "VERCEL_ENV", "VERCEL_GIT_COMMIT_SHA"],
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
     "check": { "dependsOn": ["^check"] },

@@ -1,4 +1,6 @@
-// El idioma va primero: fija el de la app y el del catálogo antes de que cualquier módulo calcule textos.
+// Sentry va primero, para capturar también lo que falle al cargar; después el idioma, que fija el de la app y el del
+// catálogo antes de que cualquier módulo calcule textos.
+import { Sentry } from './sentry';
 import './i18n';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -46,6 +48,11 @@ function Root() {
 }
 
 // Primero se sabe si hay sesión (y se abre su espacio de la nube); sin red o sin nube, a los 4 s sigue con lo local.
-const start = () => createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>);
+// Los errores de React (los que rompen la app y los que atrapa un límite de errores) van a Sentry.
+const start = () => createRoot(document.getElementById('root')!, {
+  onUncaughtError: Sentry.reactErrorHandler(),
+  onCaughtError: Sentry.reactErrorHandler(),
+  onRecoverableError: Sentry.reactErrorHandler(),
+}).render(<StrictMode><Root /></StrictMode>);
 // La analítica (track.ts) arranca después, para no contar como "entrar" la sesión que ya estaba abierta.
 void Promise.race([useSession.getState().init(), new Promise((ok) => setTimeout(ok, 4000))]).finally(() => { start(); startTracking(); });
