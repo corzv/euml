@@ -1,3 +1,5 @@
+// Sentry va primero, para capturar también lo que falle al cargar.
+import { Sentry } from './sentry';
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@euml/tokens/fonts.css';
@@ -93,4 +95,9 @@ function Root() {
   return <Shell me={stage.me} />;
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>);
+// Los errores de React (los que rompen la app y los que atrapa un límite de errores) van a Sentry.
+createRoot(document.getElementById('root')!, {
+  onUncaughtError: Sentry.reactErrorHandler(),
+  onCaughtError: Sentry.reactErrorHandler(),
+  onRecoverableError: Sentry.reactErrorHandler(),
+}).render(<StrictMode><Root /></StrictMode>);

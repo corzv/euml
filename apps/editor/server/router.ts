@@ -1,6 +1,8 @@
 // Todas las rutas de /api en una sola función de Vercel: en el plan gratuito cuenta cada función, y así la API pública
 // y el MCP se agregan como rutas nuevas sin crear funciones. Los manejadores usan Request y Response de la API web,
 // así que corren igual en Vercel, en el dev server de Vite (vite.config.ts) o en otro proveedor.
+// Sentry va primero: se inicia antes de que carguen las rutas.
+import { Sentry, withSentry } from './sentry.js';
 import { HttpError } from './env.js';
 import { corsHeaders, json } from './http.js';
 import { checkout, portal, seats } from './routes/billing.js';
@@ -80,21 +82,27 @@ export async function handle(req: Request): Promise<Response> {
   const log = (status: number, error?: string) => {
     if (path !== '/api/e' && path !== '/api/health') logRequest(req, route ? path : '/api/(unknown)', status, performance.now() - t0, error);
   };
-  try {
-    if (!route) throw new HttpError(404, 'not_found');
-    if (!fn) throw new HttpError(405, 'method_not_allowed');
-    const res = await fn(req);
-    for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
-    log(res.status);
-    return res;
-  } catch (e) {
-    if (e instanceof HttpError) {
-      if (e.status >= 500) console.error(`[api] ${req.method} ${path}: ${e.code}`, e.message);
-      log(e.status, e.code);
-      return json({ error: e.code, message: e.message }, e.status, cors);
+  return withSentry(req, route ? path : '/api/(unknown)', async () => {
+    try {
+      if (!route) throw new HttpError(404, 'not_found');
+      if (!fn) throw new HttpError(405, 'method_not_allowed');
+      const res = await fn(req);
+      for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
+      log(res.status);
+      return res;
+    } catch (e) {
+      if (e instanceof HttpError) {
+        if (e.status >= 500) {
+          console.error(`[api] ${req.method} ${path}: ${e.code}`, e.message);
+          Sentry.captureException(e, { tags: { code: e.code } });
+        }
+        log(e.status, e.code);
+        return json({ error: e.code, message: e.message }, e.status, cors);
+      }
+      console.error(`[api] ${req.method} ${path}`, e);
+      Sentry.captureException(e);
+      log(500, 'internal_error');
+      return json({ error: 'internal_error' }, 500, cors);
     }
-    console.error(`[api] ${req.method} ${path}`, e);
-    log(500, 'internal_error');
-    return json({ error: 'internal_error' }, 500, cors);
-  }
+  });
 }
