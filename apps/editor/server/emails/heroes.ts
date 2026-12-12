@@ -175,6 +175,9 @@ export const HEROES: Record<string, { lg: string; sm: string }> = {
   'plan-pro': planHero('fig. 01 — diagrama de clases, tu plan', ['Gratis', ['nube: 3', 'exporta: .euml', 'editor: completo']], ['Pro Personal', ['nube: sin límite', 'exporta: png | svg | pdf', 'docs: generadas', 'precio: $8 / mes']]),
   'plan-team': planHero('fig. 01 — diagrama de clases, tu plan', ['Pro Personal', ['nube: sin límite', 'exporta: imágenes', 'docs: generadas']], ['Team', ['espacios: compartidos', 'equipo: invitar + roles', 'todo lo de Pro', 'precio: $12 / asiento']]),
   'payment-failed': paymentFailed(),
+  // Cuenta (panel de admin).
+  'account-suspended': stateFlow('fig. 01 — máquina de estados, tu cuenta', ['Activa', 'Suspendida'], ['suspender'], 'tus diagramas se conservan'),
+  'account-restored': stateFlow('fig. 01 — máquina de estados, tu cuenta', ['Suspendida', 'Activa'], ['reactivar'], 'todo sigue donde lo dejaste'),
 };
 
 // ---------------------------------------------------------------- tema oscuro

@@ -25,6 +25,9 @@ const claim = (jwt: string, key: string) => {
   try { return (JSON.parse(atob(jwt.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))) as Record<string, unknown>)[key]; } catch { return undefined; }
 };
 
+/** La cuenta está suspendida (ban de Supabase vigente). */
+export const suspended = (u: { banned_until?: string | null } | null | undefined) => !!u && !!u.banned_until && Date.parse(u.banned_until) > Date.now();
+
 export interface Caller {
   user: User;
   /** La sesión de Supabase (session_id del token): el segundo paso por correo se marca por sesión. */
@@ -41,6 +44,8 @@ export async function caller(req: Request, { allowPendingMfa = false } = {}): Pr
   const { data, error } = await supabaseAdmin().auth.getUser(token);
   if (error || !data.user) throw new HttpError(401, 'not_signed_in');
   const user = data.user, sessionId = String(claim(token, 'session_id') ?? '');
+  // Suspendida desde el panel: el token que ya tenía deja de servir aunque no haya vencido.
+  if (suspended(user)) throw new HttpError(403, 'account_suspended');
   const totp = !!user.factors?.some((f) => f.status === 'verified'), email = user.app_metadata?.mfa_email === true;
   // Igual que private.mfa_ok() en la base: vale la app (aal2) o el correo (sesión verificada).
   let done = !(totp || email) || claim(token, 'aal') === 'aal2';

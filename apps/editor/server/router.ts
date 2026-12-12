@@ -49,6 +49,8 @@ const routes: Record<string, Partial<Record<string, Handler>>> = {
   '/api/admin/emails': { POST: admin.adminEmails },
   '/api/admin/users': { POST: admin.adminUsers },
   '/api/admin/user': { POST: admin.adminUser },
+  '/api/admin/list': { POST: admin.adminList },
+  '/api/admin/visitor': { POST: admin.adminVisitor },
   '/api/admin/user/ban': { POST: admin.banUser },
   '/api/admin/user/delete': { POST: admin.deleteUser },
   '/api/admin/user/signout': { POST: admin.signOutUser },

@@ -2,7 +2,9 @@
 // Solo para quien está en la tabla admins, con su segundo paso dado; si ADMIN_REQUIRE_MFA no es "false", la cuenta
 // además debe tener un segundo paso activo. Cada cambio queda en admin_audit.
 import { stripeClient, supabaseAdmin } from '../clients.js';
-import { HttpError } from '../env.js';
+import { sendEmail } from '../email.js';
+import { accountRestoredEmail, accountSuspendedEmail, localeOf, planGrantedEmail } from '../emails/platform.js';
+import { env, HttpError } from '../env.js';
 import { caller, isUuid, json, readJson } from '../http.js';
 
 interface Admin { id: string; email: string }
@@ -40,13 +42,55 @@ export const adminUsers = reader('admin_users', (b) => ({
   p_limit: Math.min(200, Math.max(1, Math.floor(Number(b.limit) || 50))),
   p_offset: Math.max(0, Math.floor(Number(b.offset) || 0)),
 }));
+const limit = (v: unknown) => Math.min(100, Math.max(1, Math.floor(Number(v) || 25)));
+const offset = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
+const site = (v: unknown) => (v === 'web' || v === 'app' ? v : null);
+
+/** Las listas paginadas del panel ({ total, rows }): una función de la base por tipo de lista. */
+const LISTS: Record<string, [string, (b: Record<string, unknown>) => Record<string, unknown>]> = {
+  visitors: ['admin_visitors', (b) => ({
+    p_days: days(b.days), site_: site(b.site), p_q: typeof b.q === 'string' ? b.q.trim().slice(0, 100) : null,
+    p_sort: ['last', 'pv', 'time', 'first'].includes(String(b.sort)) ? b.sort : 'last', p_limit: limit(b.limit), p_offset: offset(b.offset),
+  })],
+  visits: ['admin_visits', (b) => ({ p_days: days(b.days), site_: site(b.site), p_limit: limit(b.limit), p_offset: offset(b.offset) })],
+  activity: ['admin_activity', (b) => ({ p_days: days(b.days), p_limit: limit(b.limit), p_offset: offset(b.offset) })],
+  emails: ['admin_email_list', (b) => ({ p_days: days(b.days), p_problems: b.problems === true, p_limit: limit(b.limit), p_offset: offset(b.offset) })],
+  api_errors: ['admin_api_errors', (b) => ({ p_days: days(b.days), p_limit: limit(b.limit), p_offset: offset(b.offset) })],
+  alerts: ['admin_alert_list', (b) => ({ p_acked: b.acked === true, p_limit: limit(b.limit), p_offset: offset(b.offset) })],
+  audit: ['admin_audit_list', (b) => ({ p_limit: limit(b.limit), p_offset: offset(b.offset) })],
+};
+
+/** POST /api/admin/list { kind, ...filtros, limit, offset } */
+export async function adminList(req: Request) {
+  await requireAdmin(req);
+  const body = await readJson<Record<string, unknown>>(req);
+  const list = LISTS[String(body.kind)];
+  if (!list) throw new HttpError(400, 'invalid_list');
+  const { data, error } = await supabaseAdmin().rpc(list[0], list[1](body));
+  if (error) throw new HttpError(500, 'admin_query_failed', error.message);
+  return json(data);
+}
+
+/** POST /api/admin/visitor { id, limit, offset }: la ficha de un visitante con su línea de tiempo paginada. */
+export async function adminVisitor(req: Request) {
+  await requireAdmin(req);
+  const b = await readJson<{ id?: string; limit?: number; offset?: number }>(req);
+  if (!isUuid(b.id)) throw new HttpError(400, 'invalid_visitor');
+  const { data, error } = await supabaseAdmin().rpc('admin_visitor', { vid: b.id, p_limit: limit(b.limit), p_offset: offset(b.offset) });
+  if (error) throw new HttpError(500, 'admin_query_failed', error.message);
+  return json(data);
+}
+
 export const adminUser = async (req: Request) => {
   await requireAdmin(req);
   const { id } = await readJson<{ id?: string }>(req);
   if (!isUuid(id)) throw new HttpError(400, 'invalid_user');
-  const { data, error } = await supabaseAdmin().rpc('admin_user', { uid: id });
+  const [{ data, error }, { data: au }] = await Promise.all([supabaseAdmin().rpc('admin_user', { uid: id }), supabaseAdmin().auth.admin.getUserById(id)]);
   if (error) throw new HttpError(500, 'admin_query_failed', error.message);
-  return json(data);
+  // Motivo y fecha de la suspensión (se guardan en app_metadata al suspender).
+  const out = data as { user?: Record<string, unknown> | null };
+  if (out.user) out.user.suspension = au.user?.app_metadata?.suspension ?? null;
+  return json(out);
 };
 
 /** POST /api/admin/me: quién es y lo que el panel necesita para arrancar. */
@@ -65,10 +109,10 @@ export async function adminMe(req: Request) {
 /** POST /api/admin/grant { workspaceId, until: ISO | null, seats?, note? }: Pro al Personal, Team a un equipo. */
 export async function grantPlan(req: Request) {
   const a = await requireAdmin(req);
-  const b = await readJson<{ workspaceId?: string; until?: string | null; seats?: number; note?: string }>(req);
+  const b = await readJson<{ workspaceId?: string; plan?: string; until?: string | null; seats?: number; note?: string; teamName?: string; notify?: boolean }>(req);
   if (!isUuid(b.workspaceId)) throw new HttpError(400, 'invalid_workspace');
   const db = supabaseAdmin();
-  const { data: ws } = await db.from('workspaces').select('id, kind, name, seats').eq('id', b.workspaceId).maybeSingle<{ id: string; kind: string; name: string; seats: number }>();
+  let { data: ws } = await db.from('workspaces').select('id, kind, name, seats, owner_id').eq('id', b.workspaceId).maybeSingle<{ id: string; kind: string; name: string; seats: number; owner_id: string }>();
   if (!ws) throw new HttpError(404, 'workspace_not_found');
   let until: string | null = null;
   if (b.until) {
@@ -76,13 +120,31 @@ export async function grantPlan(req: Request) {
     if (!Number.isFinite(t) || t <= Date.now()) throw new HttpError(400, 'invalid_until');
     until = new Date(t).toISOString();
   }
-  const plan = ws.kind === 'team' ? 'team' : 'pro';
-  const seats = plan === 'team' ? Math.min(500, Math.max(2, Math.floor(Number(b.seats) || ws.seats || 2))) : 1;
+  // Team se otorga a un equipo; desde el espacio Personal se le crea uno nuevo (como al contratarlo).
+  const plan = b.plan === 'team' || ws.kind === 'team' ? 'team' : 'pro';
+  if (plan === 'team' && ws.kind === 'personal') {
+    const name = (typeof b.teamName === 'string' && b.teamName.trim()) || 'Mi equipo';
+    const { data: team, error: te } = await db.from('workspaces').insert({ kind: 'team', name: name.slice(0, 80), owner_id: ws.owner_id, seats: 2 }).select('id, kind, name, seats, owner_id').single();
+    if (te || !team) throw new HttpError(500, 'grant_failed', te?.message);
+    const { error: me } = await db.from('workspace_members').insert({ workspace_id: team.id, user_id: ws.owner_id, role: 'owner' });
+    if (me) throw new HttpError(500, 'grant_failed', me.message);
+    ws = team as typeof ws;
+  }
+  const seats = plan === 'team' ? Math.min(500, Math.max(2, Math.floor(Number(b.seats) || ws!.seats || 2))) : 1;
   const note = typeof b.note === 'string' ? b.note.trim().slice(0, 300) || null : null;
-  const { data, error } = await db.from('plan_grants').insert({ workspace_id: ws.id, plan, seats, expires_at: until, note, granted_by: a.id }).select('id').single();
+  const { data, error } = await db.from('plan_grants').insert({ workspace_id: ws!.id, plan, seats, expires_at: until, note, granted_by: a.id }).select('id').single();
   if (error) throw new HttpError(500, 'grant_failed', error.message);
-  await audit(a, 'grant_plan', ws.id, { plan, seats, until, note, workspace: ws.name });
-  return json({ id: data.id, plan, seats, until });
+  await audit(a, 'grant_plan', ws!.id, { plan, seats, until, note, workspace: ws!.name, notify: b.notify !== false });
+  // Aviso al dueño, como el de un plan pagado (si falla el correo, el plan ya quedó).
+  let notified = false;
+  if (b.notify !== false) {
+    const { data: o } = await db.auth.admin.getUserById(ws!.owner_id);
+    if (o.user?.email) {
+      const mail = planGrantedEmail({ to: o.user.email, plan, workspace: ws!.name, seats, until: until ? new Date(until) : null, note, appUrl: env.appUrl, lang: localeOf(o.user.user_metadata?.locale) });
+      notified = await sendEmail({ to: o.user.email, ...mail, tags: [{ name: 'type', value: 'plan_granted' }], idempotencyKey: `plan-granted-${data.id}` }).then(() => true, (e) => { console.error('[admin] grant email', e); return false; });
+    }
+  }
+  return json({ id: data.id, plan, seats, until, workspaceId: ws!.id, notified });
 }
 
 /** POST /api/admin/grant/revoke { id } */
@@ -107,15 +169,32 @@ async function targetUser(a: Admin, id: unknown) {
   return data.user;
 }
 
-/** POST /api/admin/user/ban { id, ban } : suspende (no puede entrar) o reactiva una cuenta. */
+/** POST /api/admin/user/ban { id, ban, hours?, reason?, notify? }: suspende (no puede entrar ni usar la API, y se
+ *  cierran sus sesiones) por unas horas o hasta reactivarla, o la reactiva. No se borra ni se toca nada de lo suyo. */
 export async function banUser(req: Request) {
   const a = await requireAdmin(req);
-  const b = await readJson<{ id?: string; ban?: boolean }>(req);
+  const b = await readJson<{ id?: string; ban?: boolean; hours?: number | null; reason?: string; notify?: boolean }>(req);
   const u = await targetUser(a, b.id);
-  const { error } = await supabaseAdmin().auth.admin.updateUserById(u.id, { ban_duration: b.ban ? '876000h' : 'none' });
+  const db = supabaseAdmin();
+  const hours = b.ban && b.hours ? Math.min(24 * 3650, Math.max(1, Math.floor(Number(b.hours)))) : null;
+  const until = b.ban ? (hours ? new Date(Date.now() + hours * 3600_000) : null) : null;
+  const reason = b.ban && typeof b.reason === 'string' ? b.reason.trim().slice(0, 300) || null : null;
+  const { error } = await db.auth.admin.updateUserById(u.id, {
+    ban_duration: b.ban ? `${hours ?? 876000}h` : 'none',
+    // El motivo y hasta cuándo, para el panel (app_metadata se combina: no toca mfa_email ni lo demás).
+    app_metadata: { suspension: b.ban ? { at: new Date().toISOString(), until: until?.toISOString() ?? null, reason, by: a.email } : null },
+  });
   if (error) throw new HttpError(500, 'ban_failed', error.message);
-  await audit(a, b.ban ? 'ban_user' : 'unban_user', u.id, { email: u.email });
-  return json({ ok: true });
+  if (b.ban) await db.rpc('admin_sign_out', { uid: u.id });
+  await audit(a, b.ban ? 'ban_user' : 'unban_user', u.id, { email: u.email, until: until?.toISOString() ?? null, reason });
+  let notified = false;
+  if (b.notify !== false && u.email) {
+    const lang = localeOf(u.user_metadata?.locale);
+    const mail = b.ban ? accountSuspendedEmail({ to: u.email, until, reason, lang }) : accountRestoredEmail({ to: u.email, appUrl: env.appUrl, lang });
+    notified = await sendEmail({ to: u.email, ...mail, tags: [{ name: 'type', value: b.ban ? 'account_suspended' : 'account_restored' }] })
+      .then(() => true, (e) => { console.error('[admin] ban email', e); return false; });
+  }
+  return json({ ok: true, until: until?.toISOString() ?? null, notified });
 }
 
 /** POST /api/admin/user/delete { id, confirm }: borra la cuenta y todo lo suyo (confirm debe ser su correo).

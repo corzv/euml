@@ -7,10 +7,11 @@ import type { EumlDocument } from '@euml/core';
 import { parseDocument } from '@euml/core';
 import { supabaseAdmin } from '../clients.js';
 import { env, HttpError } from '../env.js';
-import { isUuid } from '../http.js';
+import { isUuid, suspended } from '../http.js';
 import { hashKey } from './keys.js';
 import { INSTRUCTIONS, notationReference } from '../mcp/guide.js';
 import { fromDocument, readSpec, SpecError, statsOf, toDocument } from '../mcp/spec.js';
+import { noteCaller } from '../track.js';
 
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const EDITORS = ['owner', 'admin', 'editor'];
@@ -48,7 +49,7 @@ export function protectedResource(req: Request) {
 
 // ---------------------------------------------------------------- quién llama
 
-interface Who { userId: string; /** Con una llave de API, solo su espacio. */ workspaceId?: string; via: 'oauth' | 'key' }
+interface Who { userId: string; /** El correo de la cuenta de eUML: Claude lo dice al guardar, para que se note a qué cuenta va. */ email: string; /** Con una llave de API, solo su espacio. */ workspaceId?: string; via: 'oauth' | 'key' }
 
 const unauthorized = (req: Request, error = 'invalid_token') => reply(
   { jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Authentication required: connect your eUML account.' } }, 401,
@@ -62,13 +63,19 @@ async function who(req: Request): Promise<Who | null> {
   if (token.startsWith('euml_')) {
     const { data } = await db.from('api_keys').select('id,user_id,workspace_id').eq('hash', await hashKey(token)).is('revoked_at', null).maybeSingle();
     if (!data) return null;
+    // Una llave de una cuenta suspendida no sirve mientras dure la suspensión.
+    const { data: owner } = await db.auth.admin.getUserById(data.user_id);
+    if (!owner.user || suspended(owner.user)) return null;
     void db.from('api_keys').update({ last_used_at: new Date().toISOString() }).eq('id', data.id).then(() => {}, () => {});
-    return { userId: data.user_id, workspaceId: data.workspace_id, via: 'key' };
+    noteCaller(req, { userId: data.user_id, keyId: data.id });
+    return { userId: data.user_id, email: owner.user.email ?? '', workspaceId: data.workspace_id, via: 'key' };
   }
   // Token de OAuth emitido por Supabase Auth (o una sesión normal): Supabase lo valida y dice de quién es.
   const { data, error } = await db.auth.getUser(token);
-  if (error || !data.user) return null;
-  return { userId: data.user.id, via: 'oauth' };
+  if (error || !data.user || suspended(data.user)) return null;
+  // El registro de la API guarda de quién es cada llamada al MCP (antes quedaba sin cuenta).
+  noteCaller(req, { userId: data.user.id });
+  return { userId: data.user.id, email: data.user.email ?? '', via: 'oauth' };
 }
 
 // ---------------------------------------------------------------- datos
@@ -209,7 +216,7 @@ async function callTool(req: Request, w: Who, name: string, args: Record<string,
 
     case 'list_workspaces': {
       const list = await spaces(w);
-      return data(`${list.length} workspace(s).`, { workspaces: list.map((s) => ({ id: s.id, name: s.name, kind: s.kind, plan: s.plan, role: s.role })) });
+      return data(`${list.length} workspace(s) of the eUML account ${w.email}.`, { account: w.email, workspaces: list.map((s) => ({ id: s.id, name: s.name, kind: s.kind, plan: s.plan, role: s.role })) });
     }
 
     case 'list_diagrams': {
@@ -236,7 +243,7 @@ async function callTool(req: Request, w: Who, name: string, args: Record<string,
         .select('id').single();
       if (error || !row) throw dbError(error);
       void db.from('activity').insert({ workspace_id: s.id, user_id: w.userId, text: `Claude creó «${doc.title}»`.slice(0, 300), diagram_id: row.id }).then(() => {}, () => {});
-      return data(`Created "${doc.title}" in "${s.name}". Open it: ${link(req, row.id)}`, { id: row.id, link: link(req, row.id), stats: statsOf(doc) });
+      return data(`Created "${doc.title}" in the workspace "${s.name}" of the eUML account ${w.email}. Tell the user which account and workspace it went to. Open it: ${link(req, row.id)}`, { id: row.id, link: link(req, row.id), account: w.email, workspace: s.name, stats: statsOf(doc) });
     }
 
     case 'update_diagram': {

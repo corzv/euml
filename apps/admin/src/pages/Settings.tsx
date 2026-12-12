@@ -2,7 +2,9 @@
 // administra y el historial de lo que se hizo desde el panel.
 import { useEffect, useState } from 'react';
 import { api, date, fmt } from '../api';
-import { act, Card, Head, Loading, Pill, useLoad } from '../ui';
+import { Icon } from '../icons';
+import { Avatar } from '../people';
+import { act, Card, Empty, Grid, Head, Loading, Pager, Pill, useLoad, usePaged } from '../ui';
 import type { Me } from '../Auth';
 
 interface SettingsData {
@@ -51,8 +53,8 @@ export function Settings({ me }: { me: Me }) {
     <>
       <Head title="Configuración" text="Los cambios se aplican al momento, sin desplegar." />
       {!data ? <Loading error={error} /> : (
-        <div className="grid">
-          <Card title="Analítica y registro">
+        <Grid>
+          <Card span={6} title="Analítica y registro" note="Qué se guarda y quién puede crear cuenta.">
             {TOGGLES.map(([k, label, note]) => (
               <label className="switch-row" key={k}>
                 <span><b>{label}</b><small>{note}</small></span>
@@ -65,7 +67,7 @@ export function Settings({ me }: { me: Me }) {
             </label>
           </Card>
 
-          <Card title="Límites y alertas">
+          <Card span={6} title="Límites y alertas" note="Al pasarlos se abre una alerta.">
             {NUMBERS.map(([k, label, note]) => (
               <label className="num-row" key={k}>
                 <span><b>{label}</b><small>{note}</small></span>
@@ -80,17 +82,28 @@ export function Settings({ me }: { me: Me }) {
             </label>
           </Card>
 
-          <Card title="Estado" note={`Entorno ${data.health.env}${data.health.region ? `, región ${data.health.region}` : ''}${data.health.commit ? `, versión ${data.health.commit}` : ''}. Base de datos a ${fmt(data.health.db_ms)} ms.`}>
+          <Card span={6} title="Estado" note="Integraciones y variables del servidor.">
+            <div className="health">
+              <span className="chip">Entorno {data.health.env}</span>
+              {data.health.region && <span className="chip">Región {data.health.region}</span>}
+              {data.health.commit && <span className="chip">Versión <code>{data.health.commit}</code></span>}
+              <span className="chip"><Icon name="clock" />Base de datos a {fmt(data.health.db_ms)} ms</span>
+            </div>
             <ul className="checks">
-              {INTEGRATIONS.map(([k, label]) => (
-                <li key={k}><Pill tone={data.health.integrations[k] ? 'ok' : k === 'stripe_live' ? 'muted' : 'warn'}>{data.health.integrations[k] ? 'Listo' : 'Falta'}</Pill>{label}</li>
-              ))}
+              {INTEGRATIONS.map(([k, label]) => {
+                const on = !!data.health.integrations[k];
+                return (
+                  <li key={k} className={on ? '' : k === 'stripe_live' ? 'off na' : 'off'} title={on ? 'Listo' : 'Falta configurar'}>
+                    <span className="ck"><Icon name={on ? 'check' : k === 'stripe_live' ? 'minus' : 'x'} /></span>{label}
+                  </li>
+                );
+              })}
             </ul>
           </Card>
 
           <Admins me={me} />
           <Audit />
-        </div>
+        </Grid>
       )}
     </>
   );
@@ -100,10 +113,10 @@ function Admins({ me }: { me: Me }) {
   const { data, reload } = useLoad<{ rows: { id: string; email: string; since: string }[] }>('/admin/admins', {});
   const [email, setEmail] = useState('');
   return (
-    <Card title="Quién administra" note="Necesitan verificación en dos pasos activa para entrar.">
+    <Card span={6} title="Quién administra" note="Necesitan verificación en dos pasos activa para entrar.">
       <ul className="feed">
         {data?.rows.map((a) => (
-          <li key={a.id}><span>{a.email}{a.id === me.id && <Pill>tú</Pill>}</span>
+          <li key={a.id}><span className="who"><Avatar seed={a.id} size={30} /><span><b>{a.email.split('@')[0]}{a.id === me.id && <Pill>tú</Pill>}</b><small>{a.email}</small></span></span>
             <small>Desde {date(a.since)}{a.id !== me.id && <> <button type="button" className="link" onClick={() => void act(() => api('/admin/admins', { remove: a.id }), 'Quitado.').then(reload)}>Quitar</button></>}</small></li>
         ))}
       </ul>
@@ -122,14 +135,17 @@ const ACTION: Record<string, string> = {
 };
 
 function Audit() {
-  const { data, error } = useLoad<{ rows: { id: number; at: string; admin: string | null; action: string; target: string | null; detail: Record<string, unknown> }[] }>('/admin/audit', {});
+  const list = usePaged<{ id: number; at: string; admin: string | null; action: string; target: string | null; detail: Record<string, unknown> }>('audit', {}, 15);
+  const d = list.data;
   return (
-    <Card wide title="Historial del panel">
-      {!data ? <Loading error={error} /> : !data.rows.length ? <p className="empty">Todavía no hay cambios.</p> : (
-        <div className="scroll-x"><table className="tbl compact">
-          <tbody>{data.rows.map((r) => (
-            <tr key={r.id}><td>{date(r.at, true)}</td><td>{r.admin}</td><td>{ACTION[r.action] ?? r.action}{r.action === 'setting' ? `: ${r.target}` : ''}</td>
-              <td className="muted">{Object.entries(r.detail).filter(([, v]) => v !== null && v !== '').map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(', ')}</td></tr>
+    <Card span={12} title="Historial del panel" note="Cada cambio hecho desde aquí, con quién lo hizo." flush
+      foot={d && <Pager page={list.page} size={list.size} total={d.total} onPage={list.setPage} loading={list.loading} />}>
+      {!d ? <Loading error={list.error} h={140} /> : !d.rows.length ? <Empty>Todavía no hay cambios.</Empty> : (
+        <div className="scroll-x"><table className="tbl">
+          <thead><tr><th>Cuándo</th><th>Quién</th><th>Qué</th><th>Detalle</th></tr></thead>
+          <tbody>{d.rows.map((r) => (
+            <tr key={r.id}><td className="nw dim">{date(r.at, true)}</td><td className="nw">{r.admin}</td><td>{ACTION[r.action] ?? r.action}{r.action === 'setting' ? `: ${r.target}` : ''}</td>
+              <td className="muted ellip">{Object.entries(r.detail).filter(([, v]) => v !== null && v !== '').map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(', ')}</td></tr>
           ))}</tbody>
         </table></div>
       )}
