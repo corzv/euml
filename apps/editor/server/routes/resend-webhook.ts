@@ -24,9 +24,10 @@ export async function resendWebhook(req: Request) {
   await verify(req, body);
   const ev = JSON.parse(body) as { type?: string; created_at?: string; data?: { email_id?: string } & Record<string, unknown> };
   if (!ev.type?.startsWith('email.') || !ev.data?.email_id) return json({ received: true, ignored: ev.type });
-  const { error } = await supabaseAdmin().rpc('email_event', {
+  const { data, error } = await supabaseAdmin().rpc('email_event', {
     eid: ev.data.email_id, typ: ev.type, at_: ev.created_at ?? new Date().toISOString(), payload: ev.data,
   });
   if (error) throw new HttpError(500, 'email_event_failed', error.message);
-  return json({ received: true });
+  // La cuenta de Resend la comparten otros proyectos: sus correos no se guardan (la base devuelve null).
+  return json(data === null ? { received: true, ignored: 'not_euml' } : { received: true });
 }

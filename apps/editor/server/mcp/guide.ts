@@ -7,6 +7,8 @@ setCatalogLang('en');
 
 export const INSTRUCTIONS = `eUML is a UML 2.5 profile for drawing software systems and AI architectures (agents, LLMs, tools, MCP servers, RAG) next to classic UML. These tools read and write the diagrams of the signed-in user at app.euml.dev.
 
+The connector is tied to the one eUML account that approved it (list_workspaces says which). Everyone using this Claude account saves to that same eUML account: always tell the user the account and workspace a diagram went to. If they expected another eUML account, they must disconnect the eUML connector in Claude's settings and connect again, choosing "Use another account".
+
 How to work:
 1. Call get_notation once before drawing: it lists every valid stereotype, connector type and zone kind.
 2. If the user gave you a diagram link or id (app.euml.dev/?d=<id>), use get_diagram first and then update_diagram on that same id. Otherwise call create_diagram.

@@ -98,7 +98,7 @@ export function parseUa(ua: string) {
 // ---------------------------------------------------------------- red (IPinfo, una vez por prefijo)
 
 const EDU = /universi|univ\.|college|school|escuela|colegio|instituto|academ|educa|edu\b|tecnol[oó]gico|unam|\bipn\b|itesm|conacyt|cudi|rnp|redclara|research and education|ministerio de educ/i;
-const HOSTING = /amazon|aws|google llc|google cloud|microsoft|azure|digitalocean|hetzner|ovh|linode|akamai|vultr|cloudflare|oracle|alibaba|tencent|hosting|datacenter|data center|server|colo|leaseweb|contabo|scaleway|fastly|choopa|m247|datacamp|vpn/i;
+const HOSTING = /amazon|aws|google llc|google cloud|microsoft|azure|digitalocean|hetzner|ovh|linode|akamai|vultr|cloudflare|oracle|alibaba|tencent|hosting|datacenter|data center|server|colo|leaseweb|contabo|scaleway|fastly|choopa|m247|datacamp|vpn|hostroyale|hostwinds|host europe|hostinger|\bhost(ing)?\b/i;
 const MOBILE = /mobile|wireless|movil|móvil|telcel|cellular|t-mobile|lte|5g/i;
 
 export function networkKind(name: string, domain: string) {

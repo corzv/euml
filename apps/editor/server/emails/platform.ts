@@ -153,3 +153,66 @@ export function paymentFailedEmail(o: { to: string; plan: 'pro' | 'team'; worksp
     to: esc(o.to), reason: w('you manage billing for this eUML workspace', 'administras los cobros de este espacio de eUML'), lang,
   }));
 }
+
+/** Plan otorgado desde el panel (sin cobro): qué se activó, en qué espacio y hasta cuándo. */
+export function planGrantedEmail(o: { to: string; plan: 'pro' | 'team'; workspace: string; seats: number; until: Date | null; note: string | null; appUrl: string; lang?: Locale }): Email {
+  const lang = o.lang ?? 'en', w = pick(lang);
+  const team = o.plan === 'team', name = team ? 'Team' : 'Pro Personal', ws = esc(o.workspace);
+  const until = o.until ? day(o.until, lang) : w('No end date', 'Sin fecha de fin');
+  const perks: [string, string][] = team
+    ? [[w('Shared workspace', 'Espacio compartido'), w('Projects and diagrams for the whole team.', 'Proyectos y diagramas para todo el equipo.')],
+      [w('Invitations and roles', 'Invitaciones y roles'), w(`Up to ${o.seats} people, as admins, editors or viewers.`, `Hasta ${o.seats} personas, como administradores, editores o lectores.`)],
+      [w('Everything in Pro', 'Todo lo de Pro'), w('Unlimited diagrams, PNG, SVG and PDF export, generated docs.', 'Diagramas sin límite, exportar a PNG, SVG y PDF, documentación generada.')]]
+    : [[w('Unlimited diagrams in the cloud', 'Diagramas sin límite en la nube'), w('Open them from any computer.', 'Ábrelos desde cualquier computadora.')],
+      [w('Export to PNG, SVG and PDF', 'Exportar a PNG, SVG y PDF'), w('Straight from the editor’s export menu.', 'Desde el menú de exportar del editor.')],
+      [w('Generated documentation', 'Documentación generada'), w('Markdown, HTML and PDF from any diagram.', 'Markdown, HTML y PDF de cualquier diagrama.')]];
+  return done(team ? w(`${o.workspace} now has eUML Team, on us`, `${o.workspace} ya tiene eUML Team, de regalo`) : w('You now have eUML Pro, on us', 'Ya tienes eUML Pro, de regalo'), layout({
+    preheader: o.until ? w(`${name} is on until ${until}. No card needed.`, `${name} está activo hasta el ${until}. Sin tarjeta.`) : w(`${name} is on with no end date. No card needed.`, `${name} está activo sin fecha de fin. Sin tarjeta.`),
+    stamp: w('Plan', 'Plan'), ref: ws, hero: [team ? 'plan-team' : 'plan-pro', `${name} was turned on for your workspace`],
+    body: kicker(w('Plan granted', 'Plan otorgado')) + h1(team ? w('Team is on', 'Team está activo') : w('Pro is on', 'Pro está activo')) +
+      p(w(`The eUML team turned on ${b(name)}${team ? ` in ${b(ws)}` : ' in your workspace'}. It’s already working, no card and no charge.`,
+        `El equipo de eUML activó ${b(name)}${team ? ` en ${b(ws)}` : ' en tu espacio'}. Ya funciona, sin tarjeta y sin cobro.`)) +
+      tally(team ? [[w('Free', 'Gratis'), w('no charge', 'sin cobro')], [String(o.seats), w('seats', 'lugares')], [until.replace(/,? \d{4}$/, ''), w('until', 'hasta')]]
+        : [[w('Free', 'Gratis'), w('no charge', 'sin cobro')], [until.replace(/,? \d{4}$/, ''), w('until', 'hasta')], [w('No limit', 'Sin límite'), w('diagrams', 'diagramas')]]) +
+      checks(perks) + rows([['Plan', name], [w('Workspace', 'Espacio'), ws], [w('Ends', 'Termina'), until], ...(o.note ? [[w('Note', 'Nota'), esc(o.note)] as [string, string]] : [])]) +
+      btn(w('Open eUML', 'Abrir eUML'), o.appUrl) +
+      callout(w('When it ends', 'Cuando termine'), w('Your workspace goes back to what you pay for (or Free). Nothing is deleted: every diagram stays and you can keep opening and exporting it.',
+        'Tu espacio vuelve a lo que pagas (o a Gratis). No se borra nada: todos tus diagramas se quedan y puedes seguir abriéndolos y exportándolos.')),
+    note: w('Questions? Reply to this email and it reaches support@euml.dev.', '¿Dudas? Responde a este correo y llega a support@euml.dev.'),
+    to: esc(o.to), reason: w('the eUML team granted a plan to your account', 'el equipo de eUML otorgó un plan a tu cuenta'), lang,
+  }));
+}
+
+/** La cuenta se suspendió desde el panel: hasta cuándo, por qué y que no se borra nada. */
+export function accountSuspendedEmail(o: { to: string; until: Date | null; reason: string | null; lang?: Locale }): Email {
+  const lang = o.lang ?? 'en', w = pick(lang), to = esc(o.to);
+  const until = o.until ? day(o.until, lang) : null;
+  return done(w('Your eUML account was suspended', 'Tu cuenta de eUML se suspendió'), layout({
+    preheader: until ? w(`You can sign in again on ${until}. Your diagrams are kept.`, `Podrás entrar de nuevo el ${until}. Tus diagramas se conservan.`)
+      : w('Your diagrams are kept while the account is suspended.', 'Tus diagramas se conservan mientras la cuenta está suspendida.'),
+    stamp: w('Account', 'Cuenta'), hero: ['account-suspended', 'The account moved from active to suspended'],
+    body: kicker(w('Account notice', 'Aviso de tu cuenta')) + h1(w('Account suspended', 'Cuenta suspendida')) +
+      p(w(`${b(to)} can’t sign in to eUML ${until ? `until ${b(until)}` : 'for now'}. Open sessions were closed.`,
+        `${b(to)} no puede entrar a eUML ${until ? `hasta el ${b(until)}` : 'por ahora'}. Se cerraron las sesiones abiertas.`)) +
+      rows([[w('Account', 'Cuenta'), to], [w('Suspended until', 'Suspendida hasta'), until ?? w('Until we review it', 'Hasta que lo revisemos')], ...(o.reason ? [[w('Reason', 'Motivo'), esc(o.reason)] as [string, string]] : [])]) +
+      callout(w('Nothing is deleted', 'No se borra nada'), w('Your diagrams, projects, teams and plan stay exactly as they are. When the account is active again, everything is where you left it.',
+        'Tus diagramas, proyectos, equipos y plan se quedan tal cual. Cuando la cuenta vuelva a estar activa, todo estará donde lo dejaste.')),
+    note: w('Think this is a mistake? Reply to this email and it reaches support@euml.dev.', '¿Crees que es un error? Responde a este correo y llega a support@euml.dev.'),
+    to, reason: w('it is a notice about your eUML account', 'es un aviso sobre tu cuenta de eUML'), lang,
+  }));
+}
+
+/** La cuenta se reactivó: ya puede entrar y todo sigue igual. */
+export function accountRestoredEmail(o: { to: string; appUrl: string; lang?: Locale }): Email {
+  const lang = o.lang ?? 'en', w = pick(lang), to = esc(o.to);
+  return done(w('Your eUML account is active again', 'Tu cuenta de eUML está activa de nuevo'), layout({
+    preheader: w('You can sign in again. Everything is where you left it.', 'Ya puedes entrar. Todo está donde lo dejaste.'),
+    stamp: w('Account', 'Cuenta'), hero: ['account-restored', 'The account moved from suspended to active'],
+    body: kicker(w('Account notice', 'Aviso de tu cuenta')) + h1(w('Welcome back', 'Qué bueno verte de vuelta')) +
+      p(w(`${b(to)} can sign in to eUML again. Your diagrams, projects and plan are exactly as you left them.`,
+        `${b(to)} ya puede entrar a eUML. Tus diagramas, proyectos y plan están tal como los dejaste.`)) +
+      btn(w('Open eUML', 'Abrir eUML'), o.appUrl),
+    note: w('Questions? Reply to this email and it reaches support@euml.dev.', '¿Dudas? Responde a este correo y llega a support@euml.dev.'),
+    to, reason: w('it is a notice about your eUML account', 'es un aviso sobre tu cuenta de eUML'), lang,
+  }));
+}
