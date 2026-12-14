@@ -11,6 +11,7 @@ import { isUuid, suspended } from '../http.js';
 import { hashKey } from './keys.js';
 import { INSTRUCTIONS, notationReference } from '../mcp/guide.js';
 import { fromDocument, readSpec, SpecError, statsOf, toDocument } from '../mcp/spec.js';
+import { lintLayout, reportText } from '../mcp/lint.js';
 import { noteCaller } from '../track.js';
 
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
@@ -148,7 +149,12 @@ const DIAGRAM_PROPS = {
     type: 'array', description: 'Lines between elements.',
     items: {
       type: 'object', required: ['type', 'from', 'to'],
-      properties: { id: { type: 'string' }, type: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, label: { type: 'string' }, order: { type: 'number' }, fromEnd: { type: 'string' }, toEnd: { type: 'string' } },
+      properties: {
+        id: { type: 'string' }, type: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, label: { type: 'string' }, order: { type: 'number' }, fromEnd: { type: 'string' }, toEnd: { type: 'string' },
+        route: { type: 'string', enum: ['auto', 'direct'], description: 'auto (default): horizontal and vertical segments; direct: straight line.' },
+        waypoints: { type: 'array', items: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2 }, description: 'Bends [[x, y], ...] in order from the source. Omit to keep the current ones; [] removes them.' },
+        labelAt: { type: ['array', 'null'], items: { type: 'number' }, minItems: 2, maxItems: 2, description: 'Fixed label position [x, y]; null removes it.' },
+      },
     },
   },
   zones: {
@@ -187,6 +193,13 @@ const TOOLS = [
     title: 'Read a diagram',
     description: 'Reads a diagram with its elements, connectors, zones and positions, in the same format update_diagram takes.',
     inputSchema: { type: 'object', required: ['diagram_id'], properties: { diagram_id: { type: 'string', description: 'Diagram id or its editor link (app.euml.dev/?d=<id>).' } } },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'check_layout',
+    title: 'Check a diagram layout',
+    description: 'Measures a saved diagram with the same geometry as the editor and lists overlapping nodes, lines over nodes, lines drawn on top of each other, lines with too many crossings or long detours, labels on nodes and badly nested zones, each with how to fix it. Changes nothing.',
+    inputSchema: { type: 'object', required: ['diagram_id'], properties: { diagram_id: { type: 'string', description: 'Diagram id or its editor link.' } } },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
@@ -235,6 +248,12 @@ async function callTool(req: Request, w: Who, name: string, args: Record<string,
       return data(`"${row.title}" (version ${row.version}). Link: ${link(req, row.id)}`, { id: row.id, link: link(req, row.id), version: row.version, diagram: fromDocument(doc) });
     }
 
+    case 'check_layout': {
+      const { row } = await diagramFor(w, args.diagram_id, false);
+      const layout = lintLayout(parseDocument(row.doc));
+      return data(reportText(layout), { id: row.id, layout });
+    }
+
     case 'create_diagram': {
       const s = await spaceFor(w, args.workspace, true);
       const doc = toDocument(readSpec(args));
@@ -243,7 +262,10 @@ async function callTool(req: Request, w: Who, name: string, args: Record<string,
         .select('id').single();
       if (error || !row) throw dbError(error);
       void db.from('activity').insert({ workspace_id: s.id, user_id: w.userId, text: `Claude creó «${doc.title}»`.slice(0, 300), diagram_id: row.id }).then(() => {}, () => {});
-      return data(`Created "${doc.title}" in the workspace "${s.name}" of the eUML account ${w.email}. Tell the user which account and workspace it went to. Open it: ${link(req, row.id)}`, { id: row.id, link: link(req, row.id), account: w.email, workspace: s.name, stats: statsOf(doc) });
+      const layout = lintLayout(doc);
+      return data(`Created "${doc.title}" in the workspace "${s.name}" of the eUML account ${w.email}. Tell the user which account and workspace it went to. Open it: ${link(req, row.id)}
+
+${reportText(layout)}`, { id: row.id, link: link(req, row.id), account: w.email, workspace: s.name, stats: statsOf(doc), layout });
     }
 
     case 'update_diagram': {
@@ -254,7 +276,10 @@ async function callTool(req: Request, w: Who, name: string, args: Record<string,
       const { data: out, error } = await db.from('diagrams').update({ doc, title: doc.title, stats: statsOf(doc) }).eq('id', row.id).select('version').single();
       if (error || !out) throw dbError(error);
       void db.from('activity').insert({ workspace_id: space.id, user_id: w.userId, text: `Claude editó «${doc.title}»`.slice(0, 300), diagram_id: row.id }).then(() => {}, () => {});
-      return data(`Updated "${doc.title}" (version ${out.version}). Link: ${link(req, row.id)}`, { id: row.id, link: link(req, row.id), version: out.version, stats: statsOf(doc) });
+      const layout = lintLayout(doc);
+      return data(`Updated "${doc.title}" (version ${out.version}). Link: ${link(req, row.id)}
+
+${reportText(layout)}`, { id: row.id, link: link(req, row.id), version: out.version, stats: statsOf(doc), layout });
     }
   }
   throw new RpcError(-32602, `Unknown tool: ${name}`);

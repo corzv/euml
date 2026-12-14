@@ -1,8 +1,10 @@
 // Geometría del diagrama: caja de cada nodo, enrutado ortogonal de conectores y límites del lienzo.
 // Enrutado: cada conector sale por el lado que mira
 // al otro nodo; los que comparten lado se reparten en puertos, y los que salen de un mismo nodo
-// con el mismo tipo se agrupan en un tronco con un punto de unión.
-import { memberDisplay, symbolOf, type Connector, type ConnectorType, type Element, type EumlDocument, type Presentation, type View } from '@euml/core';
+// con el mismo tipo se agrupan en un tronco con un punto de unión. Si la línea así trazada pasa por encima de
+// un nodo o de un título de zona, o corre sobre otra línea, se desvía por los pasillos libres (avoid.ts).
+import { detour, hits, Lines, type Box, type EndOption } from './avoid';
+import { connectorOf, memberDisplay, symbolOf, type Connector, type ConnectorType, type Element, type EumlDocument, type Presentation, type View } from '@euml/core';
 
 export type Point = [number, number];
 export type Side = 'l' | 'r' | 't' | 'b';
@@ -241,7 +243,18 @@ interface End {
   offset: number;
 }
 
+/** Los trazos ya calculados por vista: el editor pide las rutas en cada cuadro y el desvío no es gratis. */
+const routeCache = new WeakMap<View, { model: EumlDocument['model']; out: Route[] }>();
+
 export function routes(doc: EumlDocument, view: View): Route[] {
+  const hit = routeCache.get(view);
+  if (hit && hit.model === doc.model) return hit.out.slice();
+  const out = computeRoutes(doc, view);
+  routeCache.set(view, { model: doc.model, out });
+  return out.slice();
+}
+
+function computeRoutes(doc: EumlDocument, view: View): Route[] {
   view = resolveView(view);
   if (view.kind === 'sequence') return sequenceLayout(doc, view).routes;
   const { elements, connectors } = doc.model;
@@ -344,7 +357,9 @@ export function routes(doc: EumlDocument, view: View): Route[] {
     return { id, connector: c, points, junction, labelSegment: fan ? points.length - 1 : longest(points), labelAt: view.edges[id]?.label };
   })()]));
 
-  return all.map(([id, c]) => {
+  avoid(doc, view, auto, endOf, bySide);
+
+  const out = all.map(([id, c]) => {
     if (!isDirect(id)) return auto.get(id)!;
     const a = view.nodes[c.from]!, b = view.nodes[c.to]!;
     const via = view.edges[id]?.waypoints ?? [];
@@ -352,6 +367,192 @@ export function routes(doc: EumlDocument, view: View): Route[] {
     const points: Point[] = [clip(elements[c.from]!, a, first), ...via.map((p): Point => [p[0], p[1]]), clip(elements[c.to]!, b, last)];
     return { id, connector: c, points, labelSegment: longest(points), labelAt: view.edges[id]?.label };
   });
+  placeLabels(doc, view, out);
+  return out;
+}
+
+const LABEL_CHAR = 6, LABEL_H = 13;
+
+/** Dónde queda el texto de un conector, como lo pone paint.ts (edgeLabel). */
+export function labelBox(route: Route, text: string, segment = route.labelSegment): Box {
+  const p = route.points, w = text.length * LABEL_CHAR + 6;
+  let x: number, y: number, vertical: boolean;
+  if (route.labelAt) {
+    [x, y] = route.labelAt;
+    vertical = p.some((b, k) => k > 0 && p[k - 1]![0] === b[0] && Math.abs(b[0] - x) < 1 && y >= Math.min(p[k - 1]![1], b[1]) && y <= Math.max(p[k - 1]![1], b[1]));
+  } else {
+    const a = p[segment - 1]!, b = p[segment]!;
+    x = (a[0] + b[0]) / 2; y = (a[1] + b[1]) / 2; vertical = a[0] === b[0];
+  }
+  return vertical ? { l: x + 8, r: x + 8 + w, t: y - 7, b: y + 6 } : { l: x - w / 2, r: x + w / 2, t: y - 8 - LABEL_H + 2, b: y - 8 + 3 };
+}
+
+/**
+ * Si la etiqueta cae sobre un nodo, un título de zona u otra etiqueta, se pasa al tramo libre más largo de su línea.
+ * Las que no chocan se quedan donde estaban; las fijadas con labelAt no se mueven.
+ */
+function placeLabels(doc: EumlDocument, view: View, rs: Route[]) {
+  const boxes: Box[] = [];
+  for (const [id, pos] of Object.entries(view.nodes)) {
+    const el = doc.model.elements[id];
+    if (!el) continue;
+    const b = nodeBox(el, pos);
+    // nodeBox trae 6 a 8 px de aire alrededor; rozar ese aire no tapa nada.
+    boxes.push({ l: b.left + 6, t: b.top + 6, r: b.right - 6, b: b.bottom - 6 });
+  }
+  for (const [id, r] of Object.entries(view.zones)) {
+    const z = doc.model.zones[id];
+    if (z) boxes.push(zoneTitleBox(z, r));
+  }
+  const meet = (a: Box, b: Box) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  const text = (r: Route) => r.connector.label ?? connectorOf(r.connector.type)?.keyword ?? '';
+  const taken: Box[] = [];
+  for (const r of rs) if (r.labelAt && text(r)) taken.push(labelBox(r, text(r)));
+  for (const r of rs) {
+    const t = text(r);
+    if (!t || r.labelAt) continue;
+    const free = (k: number) => { const b = labelBox(r, t, k); return !boxes.some((o) => meet(o, b)) && !taken.some((o) => meet(o, b)); };
+    if (!free(r.labelSegment)) {
+      const len = (k: number) => Math.abs(r.points[k]![0] - r.points[k - 1]![0]) + Math.abs(r.points[k]![1] - r.points[k - 1]![1]);
+      const options = r.points.slice(1).map((_, k) => k + 1).filter((k) => len(k) >= 24).sort((a, b) => len(b) - len(a));
+      const better = options.find(free);
+      if (better !== undefined) r.labelSegment = better;
+    }
+    taken.push(labelBox(r, t));
+  }
+}
+
+/**
+ * Desvía las líneas automáticas que pasan por encima de un nodo o corren sobre otra línea. Las que tienen puntos de
+ * paso se respetan tal cual (son edición manual) y cuentan como ya trazadas; las demás se revisan de la más corta a la
+ * más larga, y solo se desvían las que chocan, así que lo que ya se veía bien no cambia.
+ */
+function avoid(doc: EumlDocument, view: View, auto: Map<string, Route>, endOf: Map<string, End>, bySide: Map<string, End[]>) {
+  const { elements } = doc.model;
+  const boxes = new Map<string, Box>();
+  for (const [id, pos] of Object.entries(view.nodes)) {
+    const el = elements[id];
+    if (!el) continue;
+    const b = nodeBox(el, pos);
+    boxes.set(id, { l: b.left, t: b.top, r: b.right, b: b.bottom });
+  }
+  // Los títulos de las zonas también estorban: una línea encima de un título no se lee.
+  const titles = Object.entries(view.zones).flatMap(([id, r]) => {
+    const z = doc.model.zones[id];
+    return z ? [zoneTitleBox(z, r)] : [];
+  });
+  const obstacles = [...boxes.values(), ...titles];
+  const segs = (p: Point[]) => p.slice(1).map((b, k) => [p[k]!, b] as [Point, Point]);
+  const shrink = (b: Box, d: number): Box => ({ l: b.l + d, t: b.t + d, r: b.r - d, b: b.b - d });
+  const placed: { id: string; route: Route; seg: [Point, Point] }[] = [];
+  const place = (r: Route) => { for (const seg of segs(r.points)) placed.push({ id: r.id, route: r, seg }); };
+  // Las del mismo origen y tipo pueden ir juntas: se leen como un tronco.
+  const sameTrunk = (a: Route, b: Route) => a.connector.from === b.connector.from && a.connector.type === b.connector.type;
+
+  // Bordes de zona: no estorban, pero correr encima de ellos sí cuesta.
+  const rails: [Point, Point][] = Object.values(view.zones).flatMap((z) => {
+    const a: Point = [z.x, z.y], b: Point = [z.x + z.w, z.y], c: Point = [z.x + z.w, z.y + z.h], d: Point = [z.x, z.y + z.h];
+    return [[a, b], [b, c], [d, c], [a, d]] as [Point, Point][];
+  });
+  // Puertos ocupados por lado: los repartidos al principio y los que toman los desvíos.
+  const taken = new Map<string, number[]>();
+  for (const [k, group] of bySide) taken.set(k, group.map((e) => e.offset));
+  /** Los puertos que cada desvío tomó en un lado que no era el suyo; se liberan cuando se vuelve a trazar. */
+  const claims = new Map<string, { key: string; offset: number }[]>();
+  const freeOffset = (node: string, side: Side, self: string) => {
+    const key = `${node}|${side}`;
+    const used = [...(taken.get(key) ?? []), ...[...claims].flatMap(([id, cs]) => id === self ? [] : cs.filter((c) => c.key === key).map((c) => c.offset))];
+    for (let k = 0; ; k++) for (const o of k ? [k * PORT_GAP, -k * PORT_GAP] : [0]) if (!used.some((u) => Math.abs(u - o) < PORT_GAP / 2)) return o;
+  };
+
+  const pending: Route[] = [];
+  for (const r of auto.values()) {
+    if (view.edges[r.id]?.waypoints?.length) place(r);
+    else pending.push(r);
+  }
+  const length = (r: Route) => segs(r.points).reduce((s, [a, b]) => s + Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]), 0);
+  pending.sort((a, b) => length(a) - length(b));
+
+  const detoured = new Map<string, number>();
+  const conflict = (r: Route, others: { id: string; route: Route; seg: [Point, Point] }[]) =>
+    new Lines(others.filter((q) => q.id !== r.id && !sameTrunk(r, q.route)).map((q) => q.seg)).conflict(r.points);
+  const reroute = (r: Route, others: { id: string; route: Route; seg: [Point, Point] }[]): Route | null => {
+    const { from, to } = r.connector;
+    const options = (node: string, end: End, at: Point): EndOption[] => {
+      const el = elements[node]!, pos = view.nodes[node]!, box = boxes.get(node)!;
+      // Un fork o join siempre se conecta por arriba o por abajo.
+      const sides: Side[] = el.stereotype === 'fork' ? [end.side] : ['r', 'l', 'b', 't'];
+      return sides.map((s) => s === end.side
+        ? { port: at, side: s, box, cost: 0 }
+        : { port: port(el, pos, s, freeOffset(node, s, r.id)), side: s, box, cost: (s === OPPOSITE[end.side] ? 70 : 25) + (bySide.has(`${node}|${s}`) ? 30 : 0) });
+    };
+    const ea = endOf.get(`${r.id}|a`)!, eb = endOf.get(`${r.id}|b`)!;
+    const p = defaults.get(r.id)!.points;
+    const fromOpts = options(from, ea, p[0]!), toOpts = options(to, eb, p[p.length - 1]!);
+    const path = detour(fromOpts, toOpts, obstacles, others.filter((q) => q.id !== r.id && !sameTrunk(r, q.route)).map((q) => q.seg), rails);
+    if (!path) return null;
+    // El puerto que tomó en un lado nuevo queda ocupado para los que siguen.
+    const mine: { key: string; offset: number }[] = [];
+    for (const [opts, end, node, at] of [[fromOpts, ea, from, path[0]!], [toOpts, eb, to, path[path.length - 1]!]] as const) {
+      const o = opts.find((q) => q.port[0] === at[0] && q.port[1] === at[1]);
+      if (o && o.side !== end.side) mine.push({ key: `${node}|${o.side}`, offset: isHorizontal(o.side) ? at[1] - view.nodes[node]!.y : at[0] - view.nodes[node]!.x });
+    }
+    claims.set(r.id, mine);
+    return { id: r.id, connector: r.connector, points: path, labelSegment: longest(path), labelAt: r.labelAt };
+  };
+  const defaults = new Map(pending.map((r) => [r.id, r]));
+
+  for (const r of pending) {
+    const { from, to } = r.connector;
+    const crossesNode = segs(r.points).some(([a, b]) =>
+      [...boxes].some(([id, box]) => id !== from && id !== to && hits(a, b, shrink(box, 4))) || titles.some((t) => hits(a, b, t)));
+    let over = 0;
+    for (const [a, b] of segs(r.points)) for (const p of placed) if (!sameTrunk(r, p.route)) over += overlap(a, b, p.seg[0], p.seg[1]);
+    if (!crossesNode && over <= 10) { place(r); continue; }
+    const routed = reroute(r, placed);
+    if (routed) {
+      auto.set(r.id, routed);
+      detoured.set(r.id, conflict(routed, placed));
+      place(routed);
+    } else place(r);
+  }
+
+  // Los primeros desvíos se trazaron sin saber qué venía después: se rehacen, cada uno viendo ya a todos los demás,
+  // pero solo los que alguno de los que vinieron después les encimó o cruzó.
+  for (let pass = 0; pass < 2; pass++) {
+    for (const [id, before] of detoured) {
+      const others = placed.filter((q) => q.id !== id);
+      const now = conflict(auto.get(id)!, others);
+      if (now <= before) continue;
+      const routed = reroute(auto.get(id)!, others);
+      if (!routed) continue;
+      auto.set(id, routed);
+      detoured.set(id, conflict(routed, others));
+      placed.length = 0;
+      placed.push(...others);
+      place(routed);
+    }
+  }
+}
+
+/** Lo que ocupa el título (y subtítulo) de una zona, como lo dibuja paint.ts. */
+function zoneTitleBox(z: { kind: string; title: string; subtitle?: string }, r: { x: number; y: number; w: number }): Box {
+  if (z.kind === 'fragment') return { l: r.x, t: r.y, r: r.x + 40 + z.title.length * 6 + (z.subtitle ? 12 + z.subtitle.length * 5.6 : 0), b: r.y + 22 };
+  const big = z.kind === 'platform';
+  const w = Math.max(z.title.length * (big ? 12.5 : 7), (z.subtitle?.length ?? 0) * (big ? 7.6 : 5.6));
+  const l = z.kind === 'partition' ? r.x + r.w / 2 - w / 2 : r.x + (big ? 16 : 12);
+  return { l: l - 4, t: r.y + (big ? 8 : 8), r: l + w + 4, b: r.y + (z.subtitle ? (big ? 62 : 40) : (big ? 44 : 26)) };
+}
+
+/** Largo en que dos tramos rectos van uno sobre otro (misma línea, a menos de 4 px). */
+function overlap(a: Point, b: Point, c: Point, d: Point): number {
+  if (a[0] === b[0] && c[0] === d[0] && Math.abs(a[0] - c[0]) < 4) {
+    return Math.max(0, Math.min(Math.max(a[1], b[1]), Math.max(c[1], d[1])) - Math.max(Math.min(a[1], b[1]), Math.min(c[1], d[1])));
+  }
+  if (a[1] === b[1] && c[1] === d[1] && Math.abs(a[1] - c[1]) < 4) {
+    return Math.max(0, Math.min(Math.max(a[0], b[0]), Math.max(c[0], d[0])) - Math.max(Math.min(a[0], b[0]), Math.min(c[0], d[0])));
+  }
+  return 0;
 }
 
 /** Donde la recta del centro del elemento hacia `toward` sale de su caja (el ícono con su texto debajo, o la caja UML). */
