@@ -10,7 +10,16 @@ import { nodeBox } from '@euml/svg';
 export interface SpecElement extends Partial<Omit<Element, 'stereotype' | 'name'>> {
   id: string; stereotype: string; name: string; x?: number; y?: number; presentation?: Presentation;
 }
-export interface SpecConnector { id?: string; type: ConnectorType; from: string; to: string; label?: string; order?: number; fromEnd?: string; toEnd?: string }
+type XY = [number, number];
+export interface SpecConnector {
+  id?: string; type: ConnectorType; from: string; to: string; label?: string; order?: number; fromEnd?: string; toEnd?: string;
+  /** Trazo: auto (tramos horizontales y verticales) o direct (recto). Sin valor, se conserva el anterior. */
+  route?: 'auto' | 'direct';
+  /** Dobleces por donde pasa la línea, en orden desde el origen; [] los quita. Sin valor, se conservan los anteriores. */
+  waypoints?: XY[];
+  /** Posición fija de la etiqueta; null la quita. */
+  labelAt?: XY | null;
+}
 export interface SpecZone { id: string; kind: ZoneKind; title: string; subtitle?: string; contains?: string[]; x?: number; y?: number; w?: number; h?: number }
 export interface Spec {
   title: string;
@@ -65,7 +74,17 @@ export function readSpec(input: unknown): Spec {
     const type = c.type as ConnectorType;
     if (!CONNECTOR_TYPES.includes(type)) throw new SpecError(`connectors[${i}]: tipo desconocido "${String(c.type)}". Válidos: ${CONNECTOR_TYPES.join(', ')}.`);
     for (const end of ['from', 'to'] as const) if (!known.has(c[end] as string)) throw new SpecError(`connectors[${i}]: "${end}" apunta a "${String(c[end])}", que no es un elemento.`);
-    return clean({ id: c.id === undefined ? undefined : String(c.id), type, from: c.from as string, to: c.to as string, label: str(c.label, 200), order: num(c.order), fromEnd: str(c.fromEnd, 40), toEnd: str(c.toEnd, 40) });
+    const point = (v: unknown, what: string): XY => {
+      if (!Array.isArray(v) || v.length !== 2 || !v.every((n) => typeof n === 'number' && Number.isFinite(n))) throw new SpecError(`connectors[${i}]: ${what} tiene que ser [x, y].`);
+      return [Math.round(v[0]), Math.round(v[1])];
+    };
+    if (c.route !== undefined && c.route !== 'auto' && c.route !== 'direct') throw new SpecError(`connectors[${i}]: "route" es auto o direct.`);
+    if (c.waypoints !== undefined && (!Array.isArray(c.waypoints) || c.waypoints.length > 20)) throw new SpecError(`connectors[${i}]: "waypoints" es una lista de hasta 20 puntos [x, y].`);
+    const out: SpecConnector = clean({ id: c.id === undefined ? undefined : String(c.id), type, from: c.from as string, to: c.to as string, label: str(c.label, 200), order: num(c.order), fromEnd: str(c.fromEnd, 40), toEnd: str(c.toEnd, 40), route: c.route as SpecConnector['route'] });
+    // Los dobleces vacíos y la etiqueta en null significan "quitar": no pasan por clean().
+    if (Array.isArray(c.waypoints)) out.waypoints = c.waypoints.map((w, k) => point(w, `waypoints[${k}]`));
+    if (c.labelAt === null) out.labelAt = null; else if (c.labelAt !== undefined) out.labelAt = point(c.labelAt, 'labelAt');
+    return out;
   });
   // Los ids de conectores que faltan se ponen después, para no chocar con los que sí vienen.
   for (const [i, c] of connectors.entries()) if (c.id !== undefined) take(c.id, `connectors[${i}]`);
@@ -202,7 +221,7 @@ export function toDocument(spec: Spec, previous?: EumlDocument): EumlDocument {
   const elements: EumlDocument['model']['elements'] = {};
   for (const { id, x: _x, y: _y, presentation: _p, ...el } of spec.elements) elements[id] = el;
   const connectors: EumlDocument['model']['connectors'] = {};
-  for (const { id, ...c } of spec.connectors ?? []) connectors[id!] = c;
+  for (const { id, route: _r, waypoints: _w, labelAt: _l, ...c } of spec.connectors ?? []) connectors[id!] = c;
   // Las zonas van de afuera hacia adentro: se dibujan en ese orden y una de afuera taparía a las que contiene.
   const parent = parents(spec);
   const depth = (id: string) => { let d = 0, p = parent.get(id); while (p && d < 20) { d++; p = parent.get(p); } return d; };
@@ -241,11 +260,24 @@ export function toDocument(spec: Spec, previous?: EumlDocument): EumlDocument {
     ...(spec.presentation ? { presentation: spec.presentation } : prevView?.presentation ? { presentation: prevView.presentation } : {}),
     nodes,
     // Los dobleces de los conectores que siguen igual se conservan.
-    edges: Object.fromEntries(Object.keys(connectors).filter((id) => prevView?.edges[id]).map((id) => [id, prevView!.edges[id]!])),
+    edges: edgesOf(spec, prevView),
     // En el mismo orden que el modelo (de afuera hacia adentro), no en el que se calcularon.
     zones: Object.fromEntries((spec.zones ?? []).filter((z) => rects[z.id]).map((z) => [z.id, rects[z.id]!])),
   };
   return parseDocument({ euml: previous?.euml ?? EUML_VERSION, title: spec.title, model: { elements, connectors, zones }, views: { main: view } });
+}
+
+/** El trazo de cada conector: lo que trae Claude manda; lo que no trae se conserva del documento anterior. */
+function edgesOf(spec: Spec, prevView: View | undefined): View['edges'] {
+  const out: View['edges'] = {};
+  for (const c of spec.connectors ?? []) {
+    const e: View['edges'][string] = { ...(prevView?.edges[c.id!] ?? {}) };
+    if (c.route === 'direct') e.route = 'direct'; else if (c.route === 'auto') delete e.route;
+    if (c.waypoints) { if (c.waypoints.length) e.waypoints = c.waypoints; else delete e.waypoints; }
+    if (c.labelAt === null) delete e.label; else if (c.labelAt) e.label = c.labelAt;
+    if (Object.keys(e).length) out[c.id!] = e;
+  }
+  return out;
 }
 
 /** El formato compacto de un documento guardado, con sus posiciones. */
@@ -256,7 +288,10 @@ export function fromDocument(doc: EumlDocument): Spec {
     canvas: view?.kind === 'sequence' ? 'sequence' : 'free',
     ...(view?.presentation ? { presentation: view.presentation } : {}),
     elements: Object.entries(doc.model.elements).map(([id, el]) => ({ id, ...el, ...(view?.nodes[id] ? { x: view.nodes[id]!.x, y: view.nodes[id]!.y } : {}), ...(view?.nodes[id]?.presentation ? { presentation: view.nodes[id]!.presentation } : {}) })),
-    connectors: Object.entries(doc.model.connectors).map(([id, c]) => ({ id, ...c })),
+    connectors: Object.entries(doc.model.connectors).map(([id, c]) => {
+      const e = view?.edges[id];
+      return { id, ...c, ...(e?.route ? { route: e.route } : {}), ...(e?.waypoints?.length ? { waypoints: e.waypoints } : {}), ...(e?.label ? { labelAt: e.label } : {}) };
+    }),
     zones: Object.entries(doc.model.zones).map(([id, z]) => ({ id, ...z, ...(view?.zones[id] ?? {}) })),
   };
 }
