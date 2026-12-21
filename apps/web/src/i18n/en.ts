@@ -690,7 +690,7 @@ export const EN: Record<string, string> = {
  "eUML, UML para sistemas por capas y arquitecturas de IA": "eUML, UML for layered systems and AI architectures",
  "<span class=\"sr\">eUML: </span>Dibuja tus sistemas con IA como realmente se construyen.": "<span class=\"sr\">eUML: </span>Draw your AI systems the way they're really built.",
  "Dibuja tus sistemas con IA como realmente se construyen.": "Draw your AI systems the way they're really built.",
- "Un perfil de UML con símbolos para agentes, modelos, tools y RAG, junto a los de siempre. Lo que ves alrededor está dibujado con eUML.": "A UML profile with symbols for agents, models, tools and RAG, alongside the usual ones. Everything around you is drawn with eUML.",
+ "Un perfil de UML con símbolos para agentes, modelos, tools y RAG, junto a los de siempre. El diagrama que ves está dibujado con eUML.": "A UML profile with symbols for agents, models, tools and RAG, alongside the usual ones. The diagram you see is drawn with eUML.",
  "Un perfil de UML 2.5 para agentes, modelos, tools y RAG.": "A UML 2.5 profile for agents, models, tools and RAG.",
  "<b data-n=\"30\">30</b>símbolos": "<b data-n=\"30\">30</b>symbols",
  "<b data-n=\"14\">14</b>de ellos para IA": "<b data-n=\"14\">14</b>of them for AI",

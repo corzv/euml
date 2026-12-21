@@ -71,21 +71,26 @@ function title(svg) {
   };
 }
 
-function diagram(host) {
-  host.innerHTML = document.getElementById('diagram').innerHTML;
-  const svg = host.querySelector('svg.euml');
+// Debajo de este ancho el sistema ya no cabe alrededor del mensaje: el hero usa la distribución vertical del mismo diagrama.
+const COMPACT = matchMedia('(max-width: 1180px)');
+
+function diagram(host, compact) {
+  const svg = document.getElementById(compact ? 'diagram-m' : 'diagram').content.querySelector('svg.euml').cloneNode(true);
   host.replaceWith(svg);
-  svg.setAttribute('viewBox', '0 0 1440 848');
-  // Una sola zona, punteada como la del diagrama original, que agrupa Stripe y Postgres con el mismo margen a cada lado.
-  const zone = el('g', { 'data-zone': 'pagos' });
-  el('rect', { class: 'z z-loop', x: 1272, y: 232, width: 136, height: 410, rx: 14 }, zone);
-  el('text', { class: 'zt', x: 1286, y: 252 }, zone).textContent = 'pagos';
-  // Las etiquetas de cobra y SQL pasan al lado izquierdo de su tramo vertical para no pisar el borde de la zona.
-  ['c8', 'c9'].forEach((id) => { const t = svg.querySelector(`[data-label="${id}"] text`); if (t) { t.setAttribute('x', 1237); t.style.textAnchor = 'end'; } });
-  svg.insertBefore(zone, svg.firstChild);
+  const VW = compact ? 390 : 1440, VH = compact ? 610 : 848;
+  svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`);
+  if (!compact) {
+    // Una sola zona, punteada como la del diagrama original, que agrupa Stripe y Postgres con el mismo margen a cada lado.
+    const zone = el('g', { 'data-zone': 'pagos' });
+    el('rect', { class: 'z z-loop', x: 1272, y: 232, width: 136, height: 410, rx: 14 }, zone);
+    el('text', { class: 'zt', x: 1286, y: 252 }, zone).textContent = 'pagos';
+    // Las etiquetas de cobra y SQL pasan al lado izquierdo de su tramo vertical para no pisar el borde de la zona.
+    ['c8', 'c9'].forEach((id) => { const t = svg.querySelector(`[data-label="${id}"] text`); if (t) { t.setAttribute('x', 1237); t.style.textAnchor = 'end'; } });
+    svg.insertBefore(zone, svg.firstChild);
+  }
   // Selección del editor al pasar el puntero.
   const gd = el('g', { class: 'guides' }, svg);
-  const vx = el('line', { class: 'guide', y1: 0, y2: 848 }, gd), hy = el('line', { class: 'guide', x1: 0, x2: 1440 }, gd), xy = el('text', { class: 'guidet' }, gd);
+  const vx = el('line', { class: 'guide', y1: 0, y2: VH }, gd), hy = el('line', { class: 'guide', x1: 0, x2: VW }, gd), xy = el('text', { class: 'guidet' }, gd);
   const halo = el('rect', { class: 'selh', rx: 6 }, svg), lab = el('text', { class: 'selt' }, svg);
   halo.style.display = lab.style.display = 'none';
   svg.querySelectorAll('[data-node]').forEach((n) => {
@@ -137,7 +142,7 @@ function place(e, u) {
 function build(screen) {
   const hero = screen.querySelector('.hero');
   const relayout = title(screen.querySelector('.title'));
-  const dg = diagram(hero.querySelector('.dg'));
+  const dg = diagram(hero.querySelector('.dg'), COMPACT.matches);
   const copy = hero.querySelector('.npm button');
   copy.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText('pnpm add @euml/react'); copy.textContent = 'copiado'; } catch { copy.textContent = 'no se pudo'; }
@@ -145,6 +150,9 @@ function build(screen) {
   });
   relayout();
   S = { screen, dg, relayout, started: performance.now() + 400 };
+  // Al girar el teléfono o cambiar el ancho: las cotas se miden de nuevo y el diagrama cambia de distribución si hace falta.
+  addEventListener('resize', () => relayout());
+  COMPACT.addEventListener('change', () => { if (alive()) S.dg = diagram(S.dg.svg, COMPACT.matches); });
 }
 
 // Todo el sistema en movimiento a la vez: cada conector con su paquete, sin atenuar nada.
@@ -984,6 +992,19 @@ function escena() {
 
   const host = document.querySelector('.iso-fig');
   host.insertAdjacentHTML('afterbegin', `<svg viewBox="${VB.join(' ')}" role="img" aria-label="Del sistema enredado, por la notación de eUML, al plano ordenado"><g class="scene" transform="translate(0 60)">${sk(s)}</g></svg>`);
+  // En teléfonos la escena completa queda diminuta: cada texto lleva arriba su parte de la misma escena, ampliada.
+  // Los recortes se crean solo si hacen falta (landing.css decide cuál se ve).
+  const phone = matchMedia('(max-width: 700px)');
+  const cuts = () => {
+    if (!alive() || !phone.matches || host.querySelector('.iso-cut')) return;
+    const scene = host.querySelector('.scene');
+    ['-160 -205 420 390', '100 -45 420 390', '690 -205 510 362'].forEach((vb, i) => {
+      const cut = el('svg', { class: 'iso-cut', viewBox: vb, 'aria-hidden': 'true' });
+      cut.append(scene.cloneNode(true));
+      host.querySelectorAll('.blk')[i]?.prepend(cut);
+    });
+  };
+  cuts(); phone.addEventListener('change', cuts);
   // Cada texto se coloca en su hueco con coordenadas del marco de la escena.
   host.querySelectorAll('[data-at]').forEach((n) => {
     const [x, y, w] = n.dataset.at.split(',').map(Number);
@@ -1051,6 +1072,10 @@ function catalogo3() {
       const top = on.offsetTop - grid.offsetTop, bottom = top + on.offsetHeight;
       if (top < grid.scrollTop) grid.scrollTop = top;
       else if (bottom > grid.scrollTop + grid.clientHeight) grid.scrollTop = bottom - grid.clientHeight;
+      // En teléfonos la cuadrícula es una tira que corre a lo ancho.
+      const left = on.offsetLeft - grid.offsetLeft, right = left + on.offsetWidth;
+      if (left < grid.scrollLeft) grid.scrollLeft = left;
+      else if (right > grid.scrollLeft + grid.clientWidth) grid.scrollLeft = right - grid.clientWidth;
     }
   }
   tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { group = b.dataset.g; idx = 0; render(); } });
@@ -1515,6 +1540,47 @@ function lamina(svg) {
   return { play, tick };
 }
 
+// Demo del editor en pantallas chicas: se ve completa y se acerca con dos dedos o con los botones; ya acercada, un dedo la mueve.
+// Sin acercar, el dedo desplaza la página como siempre. Un toque abre la demo en el editor.
+function demoZoom() {
+  const pane = document.querySelector('.ed-mock .pw-dg'), svg = pane?.querySelector(':scope > svg'), bar = document.querySelector('.em-zoomer');
+  if (!svg || !bar) return;
+  const V = svg.viewBox.baseVal, B = { x: V.x, y: V.y, w: V.width, h: V.height }, small = matchMedia('(max-width: 1000px)');
+  let z = 1, cx = B.x + B.w / 2, cy = B.y + B.h / 2, dragged = false, start = null;
+  const pts = new Map(), label = bar.querySelector('b');
+  const unit = () => { const r = svg.getBoundingClientRect(); return Math.min(r.width / B.w, r.height / B.h) * z; };
+  const draw = () => {
+    z = Math.min(5, Math.max(1, z));
+    const w = B.w / z, h = B.h / z;
+    cx = Math.min(B.x + B.w - w / 2, Math.max(B.x + w / 2, cx)); cy = Math.min(B.y + B.h - h / 2, Math.max(B.y + h / 2, cy));
+    svg.setAttribute('viewBox', `${cx - w / 2} ${cy - h / 2} ${w} ${h}`);
+    pane.classList.toggle('zoomed', z > 1.01);
+    label.textContent = `${Math.round(unit() * 100)}%`;
+  };
+  const begin = () => { const [a, b] = [...pts.values()]; start = a && { x: b ? (a.x + b.x) / 2 : a.x, y: b ? (a.y + b.y) / 2 : a.y, d: b ? Math.hypot(a.x - b.x, a.y - b.y) || 1 : 0, z, cx, cy, u: unit() }; };
+  pane.addEventListener('pointerdown', (e) => { if (!small.matches) return; if (!pts.size) dragged = false; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); begin(); });
+  pane.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const [a, b] = [...pts.values()], x = b ? (a.x + b.x) / 2 : a.x, y = b ? (a.y + b.y) / 2 : a.y;
+    if (!b && (start.z <= 1.01 || (!dragged && Math.hypot(x - start.x, y - start.y) < 8))) return;
+    dragged = true;
+    if (b) z = Math.min(5, Math.max(1, start.z * Math.hypot(a.x - b.x, a.y - b.y) / start.d));
+    // El punto que quedó bajo los dedos sigue bajo ellos.
+    const r = svg.getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top + r.height / 2, u = unit();
+    cx = start.cx + (start.x - mx) / start.u - (x - mx) / u; cy = start.cy + (start.y - my) / start.u - (y - my) / u;
+    draw();
+  });
+  const end = (e) => { if (pts.delete(e.pointerId)) begin(); };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  pane.addEventListener('dragstart', (e) => { if (small.matches) e.preventDefault(); });
+  pane.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); dragged = false; } });
+  bar.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { z *= b.dataset.z === '+' ? 1.5 : 1 / 1.5; draw(); } });
+  // En escritorio el recuadro mantiene su encuadre original.
+  addEventListener('resize', () => { if (!small.matches) z = 1; draw(); });
+  draw();
+}
+
 // La regla: su línea base corta la cuadrícula; las marcas siguen la misma cuadrícula (cada 24 px, número cada 120)
 // y leen las coordenadas del diagrama. Se desvanece antes del borde derecho, así no es una línea a todo lo ancho.
 function rule() {
@@ -1606,6 +1672,7 @@ document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => r
     // El hero va primero: es lo que se ve al cargar.
     build(document.querySelector('.screen'));
     producto();
+    demoZoom();
     rule();
     strips();
     escena();

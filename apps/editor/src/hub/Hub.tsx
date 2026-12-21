@@ -167,6 +167,8 @@ export function Hub() {
   const [slim, setSlim] = useState(() => store.get('euml.hub.slim') === '1');
   const toggleSlim = () => setSlim((v) => { store.set('euml.hub.slim', v ? '0' : '1'); return !v; });
   const [scrolled, setScrolled] = useState(false);
+  // En pantallas chicas la barra lateral es un cajón que se abre con su botón y se cierra al elegir algo.
+  const [drawer, setDrawer] = useState(false);
   // Ancho de la barra de desplazamiento del contenido: el botón de atajos (abajo a la derecha) se recorre para no taparla.
   const mainRef = useRef<HTMLElement>(null);
   const [scrollbar, setScrollbar] = useState(0);
@@ -271,8 +273,9 @@ export function Hub() {
 
   return (
     <Ctx.Provider value={ctx}>
-      <div className={slim ? 'hub slim' : 'hub'}>
-        <nav className="hside" aria-label={tx('Navegación')}>
+      <div className={`hub${slim && !drawer ? ' slim' : ''}${drawer ? ' drawer' : ''}`}>
+        {drawer && <button type="button" className="hscrim" aria-label={tx('Cerrar el menú')} onClick={() => setDrawer(false)} />}
+        <nav className="hside" aria-label={tx('Navegación')} onClick={(e) => { if ((e.target as Element).closest('.hit, .hlogo, .hadd')) setDrawer(false); }}>
           <div className="hside-top">
             <a className="hlogo" href="?s=home" onClick={(e) => { e.preventDefault(); go({ page: 'home' }); }} aria-label={tx('eUML, inicio')} title={tx('eUML')}>
               <svg className="hmark" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="var(--ink)" /><g fill="none" stroke="var(--sheet)" strokeWidth="2.4" strokeLinejoin="round"><rect x="10" y="10" width="12" height="12" rx="3.4" /><rect x="26" y="10" width="12" height="12" rx="3.4" /><rect x="10" y="26" width="12" height="12" rx="3.4" /></g><circle cx="32" cy="32" r="6.4" fill="var(--sheet)" /></svg>
@@ -304,6 +307,7 @@ export function Hub() {
 
         <div className="hcolm">
           <header className={scrolled ? 'hbar scrolled' : 'hbar'}>
+            <button type="button" className="htool hburger" aria-label={tx('Abrir el menú')} aria-expanded={drawer} onClick={() => setDrawer(true)}><Ic k="menu" /></button>
             <nav className="crumbs" aria-label={tx('Ruta')}>
               <button type="button" onClick={() => go({ page: 'home' })}>{session.current()?.name ?? tx('Personal')}</button>
               {(crumbs.length ? crumbs : [[tx('Inicio'), null] as [string, null]]).map(([label, to], i) => (

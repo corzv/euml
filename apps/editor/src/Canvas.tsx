@@ -3,10 +3,13 @@
 // arrastrando de un nodo a otro, dibujar zonas, soltar símbolos de la biblioteca, desplazar y hacer zoom.
 // Con la herramienta de selección, arrastrar sobre el lienzo vacío dibuja un recuadro que elige varias piezas;
 // la vista se mueve con Ctrl y arrastre, la mano (H), el espacio sostenido, el botón central, el clic derecho sostenido o Mayúsculas y rueda. La rueda hace zoom.
+// Con el dedo: uno mueve la vista (o la pieza ya elegida), dos hacen zoom, un toque elige, dos toques renombran y
+// mantener presionado abre el menú.
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { AmbientPackets, Diagram, useClock } from '@euml/react';
 import { routes } from '@euml/svg';
 import { VISIBILITIES, formatMember, parseMember, type View, type Visibility } from '@euml/core';
+import { isTouch } from './compact';
 import { snap, syncZones, useEditor, type Camera, type Group } from './store';
 
 type Act =
@@ -28,6 +31,9 @@ type Act =
    */
   | { type: 'bend'; id: string; index: number; start: { x: number; y: number }; moved: boolean; ends?: [number, number][] };
 
+/** Pieza bajo el dedo. */
+type Hit = { kind: 'node' | 'zone' | 'edge'; id: string } | null;
+
 export const LIB_DRAG = 'application/x-euml';
 
 export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>; onMenu?: (x: number, y: number) => void }) {
@@ -38,6 +44,7 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
   const group = useEditor((s) => s.group);
   const stamp = useEditor((s) => s.stamp);
   const tool = useEditor((s) => s.tool);
+  const linkFrom = useEditor((s) => s.linkFrom);
   const motion = useEditor((s) => s.motion);
   const ed = useEditor.getState;
   const view = doc.views[viewId]!;
@@ -103,7 +110,7 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
   };
 
   const startPan = (e: PointerEvent, quiet = false) => {
-    act.current = { type: 'pan', sx: e.clientX, sy: e.clientY, camera };
+    act.current = { type: 'pan', sx: e.clientX, sy: e.clientY, camera: ed().camera };
     if (!quiet) setPanning(true);
   };
 
@@ -258,8 +265,182 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
     return true;
   };
 
+  // ------------------------------------------------------------------ dedo
+  // El lienzo atiende el toque antes que las piezas: así un arrastre sobre un nodo sin elegir mueve la vista y no el
+  // diagrama, y el segundo dedo siempre pasa a zoom.
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ d: number; x: number; y: number; camera: Camera } | null>(null);
+  const tap = useRef<{ x: number; y: number; hit: Hit; moved: boolean; long: boolean } | null>(null);
+  const lastTap = useRef({ at: 0, x: 0, y: 0 });
+  const lastTouch = useRef(0);
+  const longPress = useRef(0);
+  useEffect(() => () => clearTimeout(longPress.current), []);
+
+  /** Pieza bajo el dedo, con margen: el nodo a menos de 22 px o el conector a menos de 10 px ganan a la zona de atrás. */
+  const hitAt = (x: number, y: number): Hit => {
+    const at = (px: number, py: number): Hit => {
+      const el = document.elementFromPoint(px, py);
+      if (!el || !box.current?.contains(el)) return null;
+      for (const [kind, attr] of [['node', 'data-node'], ['edge', 'data-edge'], ['edge', 'data-label'], ['zone', 'data-zone']] as const) {
+        const id = el.closest(`[${attr}]`)?.getAttribute(attr);
+        if (id) return { kind, id };
+      }
+      return null;
+    };
+    const direct = at(x, y);
+    if (direct && direct.kind !== 'zone') return direct;
+    const w = world({ clientX: x, clientY: y });
+    let near: Hit = null, best = 22 / camera.zoom;
+    for (const [id, n] of Object.entries(view.nodes)) {
+      const d = Math.hypot(n.x - w.x, n.y - w.y);
+      if (d < best) { best = d; near = { kind: 'node', id }; }
+    }
+    if (near) return near;
+    for (const [dx, dy] of [[0, -10], [0, 10], [-10, 0], [10, 0]] as const) {
+      const h = at(x + dx, y + dy);
+      if (h?.kind === 'edge') return h;
+    }
+    return direct;
+  };
+  const isPicked = (h: Hit) => !!h && ((selection?.kind === h.kind && selection.id === h.id) || !!group?.[`${h.kind}s`].includes(h.id));
+  /** Deja de lado lo que estuviera a medias; una pieza que ya se había movido regresa a su lugar. */
+  const cancelAct = () => {
+    const a = act.current;
+    if (a && 'moved' in a && a.moved) ed().undo();
+    act.current = null;
+    setPending(null); setDraft(null); setMarquee(null); setPanning(false);
+  };
+
+  /** Regresa true si el toque ya quedó atendido aquí. */
+  const touchDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'touch' || (e.target as HTMLElement).closest('.isl, .rename')) return false;
+    // Sin los eventos de mouse que el navegador inventa después del toque; el campo que estuviera abierto se cierra aquí.
+    e.preventDefault();
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    lastTouch.current = Date.now();
+    clearTimeout(longPress.current);
+    box.current?.setPointerCapture(e.pointerId);
+    touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.current.size > 1) {
+      if (touches.current.size === 2) {
+        cancelAct();
+        tap.current = null;
+        const [a, b] = [...touches.current.values()] as [{ x: number; y: number }, { x: number; y: number }];
+        pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, camera: ed().camera };
+      }
+      return true;
+    }
+    const hit = hitAt(e.clientX, e.clientY);
+    tap.current = { x: e.clientX, y: e.clientY, hit, moved: false, long: false };
+    const placing = stamp && stamp.kind !== 'edge';
+    const picking = tool === 'select' && !placing && !ed().readOnly;
+    if (picking) {
+      longPress.current = window.setTimeout(() => {
+        const p = tap.current;
+        if (!p || p.moved) return;
+        p.long = true;
+        cancelAct();
+        navigator.vibrate?.(8);
+        if (!p.hit) ed().select(null);
+        else if (!isPicked(p.hit)) ed().select(p.hit);
+        onMenu?.(p.x, p.y);
+      }, 480);
+    }
+    if (tool === 'zone' && !placing) return false;
+    if (tool === 'connect' && hit?.kind === 'node') {
+      const w = world(e);
+      setPending({ from: hit.id, x: w.x, y: w.y });
+      return true;
+    }
+    if (picking) {
+      // Las asas de lo elegido (dobleces y esquina de la zona) siguen su camino normal.
+      if ((e.target as Element).closest('.bends, [data-resize]')) return false;
+      if (hit && isPicked(hit)) {
+        if (group) moveGroup(e, group);
+        else if (hit.kind === 'node') startMove(e, [hit.id], []);
+        else if (hit.kind === 'zone') onZoneDown(hit.id, e as unknown as PointerEvent<SVGElement>);
+        else act.current = { type: 'bend', id: hit.id, index: -1, start: world(e), moved: false };
+        return true;
+      }
+    }
+    startPan(e, true);
+    return true;
+  };
+
+  const touchMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'touch' || !touches.current.has(e.pointerId)) return false;
+    touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const p = pinch.current;
+    if (p) {
+      const [a, b] = [...touches.current.values()] as [{ x: number; y: number }, { x: number; y: number }];
+      const r = box.current!.getBoundingClientRect();
+      const zoom = clampZoom((p.camera.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / p.d);
+      // El punto del diagrama que quedó entre los dedos sigue entre ellos: el mismo gesto acerca y desplaza.
+      const wx = p.camera.x + (p.x - r.left) / p.camera.zoom, wy = p.camera.y + (p.y - r.top) / p.camera.zoom;
+      ed().set({ camera: { zoom, x: wx - ((a.x + b.x) / 2 - r.left) / zoom, y: wy - ((a.y + b.y) / 2 - r.top) / zoom } });
+      return true;
+    }
+    const t = tap.current;
+    if (!t) return false;
+    if (t.long) return true;
+    // El dedo tiembla: menos de 8 px todavía es un toque.
+    if (!t.moved && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 8) return true;
+    if (!t.moved) { t.moved = true; clearTimeout(longPress.current); }
+    return false;
+  };
+
+  const touchUp = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'touch' || !touches.current.delete(e.pointerId)) return false;
+    lastTouch.current = Date.now();
+    clearTimeout(longPress.current);
+    if (pinch.current) {
+      if (touches.current.size < 2) {
+        pinch.current = null;
+        // Queda un dedo: sigue moviendo la vista desde donde está, sin saltos.
+        const rest = [...touches.current.values()][0];
+        act.current = rest ? { type: 'pan', sx: rest.x, sy: rest.y, camera: ed().camera } : null;
+      }
+      return true;
+    }
+    const p = tap.current;
+    tap.current = null;
+    if (!p) { act.current = null; return true; }
+    if (p.long) return true;
+    if (e.type === 'pointercancel') { cancelAct(); return true; }
+    if (p.moved) return false;
+    // Un toque.
+    cancelAct();
+    const w = world({ clientX: p.x, clientY: p.y });
+    if (stamp && stamp.kind !== 'edge') {
+      if (stamp.kind === 'node') ed().addNode(stamp.value, w.x, w.y);
+      else ed().addZone(stamp.value as never, { x: w.x - 160, y: w.y - 100, w: 320, h: 200 });
+      return true;
+    }
+    if (tool === 'connect') {
+      if (p.hit?.kind !== 'node') { ed().set({ linkFrom: null }); return true; }
+      if (linkFrom && linkFrom !== p.hit.id && view.nodes[linkFrom]) {
+        ed().addConnector(linkFrom, p.hit.id);
+        ed().set({ linkFrom: null });
+        ed().toolDone();
+      } else ed().set({ linkFrom: linkFrom === p.hit.id ? null : p.hit.id });
+      return true;
+    }
+    if (tool === 'zone') { ed().addZone(ed().zoneKind, { x: w.x - 160, y: w.y - 100, w: 320, h: 200 }); ed().toolDone(); return true; }
+    if (tool !== 'select') return true;
+    const last = lastTap.current, now = Date.now();
+    lastTap.current = { at: now, x: p.x, y: p.y };
+    if (now - last.at < 340 && Math.hypot(p.x - last.x, p.y - last.y) < 28) {
+      lastTap.current.at = 0;
+      renameAt(p.x, p.y);
+      return true;
+    }
+    if (!isPicked(p.hit)) ed().select(p.hit);
+    return true;
+  };
+
   const onStampDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (onVisDown(e)) return;
+    if (touchDown(e)) { e.stopPropagation(); return; }
+    if (e.pointerType !== 'touch' && onVisDown(e)) return;
     if (!stamp || stamp.kind === 'edge' || e.button !== 0 || space || e.ctrlKey || e.metaKey || (e.target as HTMLElement).closest('.isl')) return;
     e.stopPropagation();
     const w = world(e);
@@ -289,6 +470,7 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
   };
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (touchMove(e)) return;
     if (pending) { const w = world(e); setPending({ ...pending, x: w.x, y: w.y }); return; }
     if (draft) { const w = world(e); setDraft({ ...draft, x: w.x, y: w.y }); return; }
     const a = act.current;
@@ -363,6 +545,7 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
   };
 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    if (touchUp(e)) return;
     setPanning(false);
     const r = right.current;
     if (r?.down) {
@@ -426,6 +609,8 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
   // Clic derecho: elige la pieza bajo el puntero (si no es parte de lo ya elegido) y abre el menú.
   const onContextMenu = (e: MouseEvent<HTMLDivElement>) => {
     e.preventDefault();
+    // Android lo manda al mantener presionado; ese menú ya lo abre el propio toque.
+    if (Date.now() - lastTouch.current < 1500) return;
     const r = right.current;
     if (r?.down) { r.menu = { x: e.clientX, y: e.clientY }; return; }
     right.current = null;
@@ -445,10 +630,12 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
     onMenu?.(x, y);
   };
 
-  const onDoubleClick = (e: MouseEvent<HTMLDivElement>) => {
+  const onDoubleClick = (e: MouseEvent<HTMLDivElement>) => { if (Date.now() - lastTouch.current > 800) renameAt(e.clientX, e.clientY); };
+  const renameAt = (clientX: number, clientY: number) => {
     if (tool !== 'select' || stamp || ed().readOnly) return;
     // Al tocar una pieza el lienzo captura el puntero, así que el destino real se busca por coordenadas.
-    const t = document.elementFromPoint(e.clientX, e.clientY) ?? (e.target as Element);
+    const t = document.elementFromPoint(clientX, clientY);
+    if (!t) return;
     // Doble clic en un doblez lo quita (el lienzo captura el puntero, por eso se busca aquí y no en el asa).
     const bend = t.closest('[data-bend]');
     if (bend && selection?.kind === 'edge') { removeBend(selection.id, Number(bend.getAttribute('data-bend'))); return; }
@@ -465,7 +652,7 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
       // Posición y tamaño en unidades del lienzo, para que el campo siga al texto si cambia el zoom o la vista mientras se escribe.
       const font = cs ? `${cs.fontStyle} ${cs.fontWeight}` : '500', family = cs?.fontFamily ?? 'var(--sans)', size = cs ? parseFloat(cs.fontSize) : 11;
       const toWorld = (sx: number, sy: number) => ({ x: camera.x + (sx - host.left) / camera.zoom, y: camera.y + (sy - host.top) / camera.zoom });
-      if (!r) return { ...toWorld(e.clientX, e.clientY), left: false, font, family, size, color: '', hide };
+      if (!r) return { ...toWorld(clientX, clientY), left: false, font, family, size, color: '', hide };
       return { ...toWorld(left ? r.left : r.left + r.width / 2, r.top + (multi ? 0 : r.height / 2)), left, font, family, size, color: cs?.fill ?? '', hide, top: multi };
     };
     // Un atributo u operación de una caja se edita en su renglón, con su texto UML completo.
@@ -523,7 +710,7 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
   };
 
   const viewBox = { x: camera.x, y: camera.y, w: size.w / camera.zoom, h: size.h / camera.zoom };
-  const selected = new Set([...(selection ? [selection.id] : []), ...(group ? [...group.nodes, ...group.zones, ...group.edges] : [])]);
+  const selected = new Set([...(selection ? [selection.id] : []), ...(linkFrom ? [linkFrom] : []), ...(group ? [...group.nodes, ...group.zones, ...group.edges] : [])]);
   const grid = 20 * camera.zoom;
   const cursor = panning ? 'grabbing' : space || tool === 'hand' ? 'grab' : stamp && stamp.kind !== 'edge' ? 'copy' : tool === 'connect' || tool === 'zone' ? 'crosshair' : 'default';
 
@@ -563,7 +750,7 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
         {selection?.kind === 'edge' && tool === 'select' && (() => {
           const pts = controls(selection.id);
           if (!pts) return null;
-          const r = 5 / camera.zoom, sw = 1.5 / camera.zoom;
+          const r = (isTouch() ? 10 : 5) / camera.zoom, sw = 1.5 / camera.zoom;
           return (
             <g className="bends">
               {pts.slice(0, -1).map(([ax, ay], k) => {
@@ -599,7 +786,7 @@ export function Canvas({ box, onMenu }: { box: RefObject<HTMLDivElement | null>;
           />
         )}
       </Diagram>
-      {rename && <RenameField {...rename} x={(rename.x - camera.x) * camera.zoom} y={(rename.y - camera.y) * camera.zoom} size={rename.size * camera.zoom} onDone={commitRename} onCancel={() => setRename(null)} />}
+      {rename && <RenameField {...rename} x={(rename.x - camera.x) * camera.zoom} y={(rename.y - camera.y) * camera.zoom} size={Math.max(isTouch() ? 16 : 0, rename.size * camera.zoom)} onDone={commitRename} onCancel={() => setRename(null)} />}
     </div>
   );
 }
@@ -636,8 +823,12 @@ function RenameField({ x, y, left, font, family, size, color, hide, top, value, 
   return multi ? <textarea {...props} rows={Math.max(2, value.split('\n').length)} /> : <input type="text" {...props} />;
 }
 
+/** De 10 % (un sistema grande completo en un teléfono) a 300 %. */
+export const MIN_ZOOM = 0.1;
+const clampZoom = (z: number) => Math.min(3, Math.max(MIN_ZOOM, z));
+
 /** Zoom con un punto fijo en pantalla (el cursor o el centro). */
 export function zoomAt(c: Camera, factor: number, px: number, py: number) {
-  const zoom = Math.min(3, Math.max(0.25, c.zoom * factor));
+  const zoom = clampZoom(c.zoom * factor);
   useEditor.getState().set({ camera: { zoom, x: c.x + px / c.zoom - px / zoom, y: c.y + py / c.zoom - py / zoom } });
 }

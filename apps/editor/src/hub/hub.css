@@ -641,3 +641,29 @@ table.reg { width: 100%; border-collapse: collapse; font-size: 13px; }
 .smono-in { font-family: var(--mono) !important; letter-spacing: .25em; width: 150px !important; }
 .slink { padding: 0; border: 0; background: none; font: inherit; color: var(--ink) !important; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 @media (max-width: 720px) { .smfa { grid-template-columns: minmax(0, 1fr); } .smfa-qr { justify-self: start; } }
+
+/* Pantallas chicas: la barra lateral es un cajón sobre la página. */
+.hburger { display: none; }
+@media (max-width: 1000px) {
+  .hburger { display: grid; flex: none; }
+  .hbar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding-inline: 12px; }
+  .hub.drawer .hside { display: flex; position: fixed; inset: 0 auto 0 0; z-index: 41; width: min(300px, 86vw); padding-top: calc(12px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 0 40px var(--soft); animation: hdrawer .22s cubic-bezier(.3, .7, .2, 1); }
+  .hub.drawer .hcollapse { display: none; }
+  .hub.drawer .hit { min-height: 42px; }
+  .hscrim { position: fixed; inset: 0; z-index: 40; border: 0; background: color-mix(in srgb, var(--ink) 28%, transparent); }
+}
+/* Teléfono: los filtros en su renglón, las notas de las secciones fuera y el asistente de proyecto a todo el ancho. */
+@media (max-width: 700px) {
+  .ebar { flex-wrap: wrap; row-gap: 8px; } .ebar .einfo { flex: 1 0 100%; }
+  .ebar .einfo > span, .bhead small { display: none; }
+  .tb-tally { flex-wrap: wrap; row-gap: 8px; }
+  .hmodal { padding: 10px; }
+  .wiz { grid-template-columns: minmax(0, 1fr); }
+  .steps { padding: 10px 12px; }
+  .steps .st { padding-right: 5px; font-size: 0; gap: 0; }
+  .steps .st.on { padding-right: 12px; font-size: 12.5px; gap: 8px; }
+  .wbody { min-height: 0; } .wleft { padding: 18px 16px; } .wright { padding: 16px; }
+  .wleft input { font-size: 16px; }
+}
+@keyframes hdrawer { from { translate: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .hub.drawer .hside { animation: none; } }
