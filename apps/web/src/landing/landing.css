@@ -1163,3 +1163,101 @@ svg.euml [data-node]{cursor:pointer}
 @media (max-width:1000px){.ed-head{grid-template-columns:1fr}.ed-block{max-width:460px}.ed-mock > .bal-zone{display:none}}
 @media (max-width:640px){.ed-parts{grid-template-columns:1fr}.ed-parts li,.ed-parts li + li{padding:16px 0 4px;border-left:0}.ed-parts li + li{border-top:1px solid var(--line)}}
 @media (prefers-reduced-motion:reduce){.ed-mock .bal{transition:none}}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Teléfonos y tabletas. Va al final porque reemplaza reglas de todas las secciones.
+   --------------------------------------------------------------------------------------------------------------- */
+.iso-cut{display:none}
+
+/* Hero: debajo de 1180 px el mensaje y el diagrama dejan el lienzo fijo de 1440 y pasan al flujo de la página; el diagrama
+   usa su distribución vertical (hero-mobile.euml.json). En tableta van lado a lado; en teléfono, uno debajo del otro. */
+@media (max-width:1180px){
+  .hero{height:auto}
+  .stage{position:relative;left:auto;top:auto;translate:none;width:auto;height:auto;max-width:1040px;margin:0 auto;padding:48px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,390px);gap:24px 32px;align-items:center}
+  .msg{position:relative;left:auto;top:auto;width:auto;grid-area:1/1}
+  .msg::before{content:none}
+  .stage > .dg,.stage > svg.euml{position:static;grid-area:1/2;width:100%;height:auto;aspect-ratio:390/610}
+  .title .word{font-size:clamp(88px,13vw,140px)}
+  .facts{gap:16px 28px;flex-wrap:wrap}
+  .npm{margin-left:0}
+}
+@media (max-width:900px){
+  .eyebrow{font-size:11.5px;letter-spacing:.03em;gap:8px 10px}
+  .facts{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:12px}
+  .facts b{font-size:29px}
+  .facts li{font-size:12.5px;align-content:start}
+}
+@media (max-width:700px){
+  .stage{grid-template-columns:minmax(0,1fr);padding-top:28px;padding-bottom:28px;gap:36px}
+  .stage > .dg,.stage > svg.euml{grid-area:2/1;max-width:440px;margin:0 auto}
+  .title .word{font-size:clamp(84px,29vw,150px)}
+  .say1{font-size:clamp(25px,7.2vw,30px);margin-bottom:12px}
+  .say2{font-size:16px}
+  .hero .cta .btn{flex:1;justify-content:center;padding-block:12px;white-space:nowrap}
+  .hero .npm,.closing4 .npm{display:flex;width:100%}
+  .npm button{margin-left:auto;padding:5px 10px}
+}
+
+/* Contexto: sin el margen negativo que metía la escena bajo los botones. */
+@media (max-width:1000px){
+  .iso-fig{margin-top:28px}
+  .iso-fig .blk,.iso-fig .blk.c,.iso-fig .blk.r{text-align:left}
+  .iso-fig .blk h3,.blk.c h3,.blk.r h3{justify-content:flex-start}
+}
+@media (min-width:701px) and (max-width:1000px){.iso-fig{grid-template-columns:repeat(3,minmax(0,1fr))}.iso-fig > svg{grid-column:1/-1}}
+@media (max-width:700px){
+  .iso-fig{gap:44px}
+  .iso-fig > svg,.iso-cut .mk{display:none}
+  .iso-cut{display:block;width:100%;height:auto;margin-bottom:14px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+  .ctxhead h2{font-size:36px}
+  .ctxhead p{font-size:16px}
+  .strip{margin-top:44px;gap:16px}
+}
+
+/* Símbolos: la cuadrícula pasa a una tira de dos filas que corre a lo ancho, con el símbolo elegido justo debajo. */
+@media (max-width:980px){
+  .inv-body{grid-template-columns:minmax(0,1fr);height:auto;gap:12px}
+  .inv-l{padding:12px}
+  .inv-l .inv-search{margin-right:0}
+  .inv-search input{font-size:16px;min-width:0}
+  .inv-grid{max-height:none;grid-template-columns:none;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:104px;overflow:auto hidden;padding:0 0 8px;overscroll-behavior-x:contain}
+  .inv-r{grid-template-rows:auto auto}
+  .vw-fig{height:220px}
+  .inv-code.tall .cd-b{min-height:170px}
+}
+
+/* Herramienta: terminal y diagrama apilados, sin el hueco del conector que los une en escritorio. */
+@media (max-width:900px){
+  #tools .dev2{gap:20px}
+  #tools .cc{height:420px}
+  #tools .dev-fig{height:auto}
+  #tools .dev-dg{padding:20px 10px}
+  .dev3{gap:40px;margin-top:44px}
+  .dev3 > div > p{min-height:0}
+}
+
+/* Demo del editor: se acerca con dos dedos o con sus botones (demoZoom en landing.js). */
+.em-zoomer{display:none}
+@media (max-width:1000px){
+  .ed-mock .em-zoom{display:none}
+  .em-zoomer{position:absolute;left:12px;bottom:12px;display:flex;align-items:center;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:2px}
+  .em-zoomer button{all:unset;display:grid;place-items:center;width:38px;height:38px;border-radius:8px;cursor:pointer}
+  .em-zoomer button:active{background:var(--f1)}
+  .em-zoomer button:focus-visible{outline:2px solid var(--ink)}
+  .em-zoomer b{min-width:40px;text-align:center;font:500 12px var(--sans);font-variant-numeric:tabular-nums}
+  .ed-mock .pw-dg{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .ed-mock .pw-dg.zoomed{touch-action:none}
+}
+
+/* Espacio entre secciones, y la demo del editor completa en su recuadro. */
+@media (max-width:700px){
+  .sec{padding-top:56px}
+  div.next{padding-bottom:48px}
+  .closing4{padding-top:64px}
+  .cc-st .soon{display:none}
+  .inv-tabs{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:0 16px 4px;scrollbar-width:none}
+  .inv-tabs button{flex:none}
+  .ed-mock .pw-dg{height:380px;padding:60px 8px 62px}
+  .em-toast{left:auto;right:12px;bottom:12px;translate:none;padding:5px}
+  .em-toast span{display:none}
+}

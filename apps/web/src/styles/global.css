@@ -38,6 +38,8 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .tbtn { border: 1.5px solid var(--ink); background: var(--sheet); color: var(--ink); border-radius: 4px; font: 500 12.5px var(--mono); padding: 5px 10px; cursor: pointer; }
 .tbtn:hover { background: var(--f1); }
 @media (max-width: 760px) { .top nav a:not(.keep), .top .nsep { display: none; } }
+/* En tableta los enlaces se juntan para que el menú siga en una sola línea. */
+@media (max-width: 900px) { .top nav { gap: 14px; } .top nav a.nbtn { white-space: nowrap; } .top .lsel { flex: none; } }
 
 /* Botones */
 .btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font: 600 14px var(--sans); padding: 10px 16px; border: 2px solid var(--ink); border-radius: 4px; background: var(--ink); color: var(--paper); box-shadow: 0 3px 0 var(--f3); cursor: pointer; }
@@ -170,3 +172,5 @@ html.theme-wipe::view-transition-new(theme-poly) { animation: none; }
   .tbtn { padding: 5px 7px; font-size: 11.5px; }
   .top nav .lsel a { padding: 4px 5px; font-size: 11px; }
 }
+/* Teléfonos muy angostos: el nombre se queda en el logo para que el botón del editor no se salga. */
+@media (max-width: 350px) { .brand .wm { display: none; } .top .wrap { gap: 10px; } }

@@ -5,11 +5,12 @@ import { langOf, langPaths } from '../../i18n';
 import LandingScripts from '../../components/LandingScripts.astro';
 // Dos versiones: inglés en la raíz y español en /es.
 export const getStaticPaths = langPaths;
-import { CONNECTORS, SYMBOLS, ZONE_FACETS, ZONE_KINDS } from '@euml/core';
+import { parseDocument, CONNECTORS, SYMBOLS, ZONE_FACETS, ZONE_KINDS } from '@euml/core';
 import { editorUrl } from '../../editor-link';
 import { editorApp, website } from '../../lib/seo';
 import '../../landing/landing.css';
 import raw from '../../landing/body.html?raw';
+import heroMobile from '../../landing/hero-mobile.euml.json';
 import { EXAMPLES, localizeDoc, patternById } from '@euml/patterns';
 import { paint, stringify, iconSvg as symIconNode } from '@euml/svg';
 import { iconSvg as uiIcon } from '@euml/icons';
@@ -53,6 +54,7 @@ const demoFigure = `<figure class="prod-win ed-mock">
     <label>Presentación</label><div class="em-pres"><span class="on">${sym('agent')}</span><span><i></i></span><span><i></i></span><span><i></i></span></div></aside>
   <i class="bal bal-zone" data-k="3" aria-hidden="true">3</i>
   <a class="em-toast" href="${editor}/?demo=acme"><span>Esta es una demo del editor.</span><b>Ábrela y edítala</b></a>
+  <div class="em-zoomer"><button type="button" data-z="-" aria-label="Alejar">${ui('minus')}</button><b>100%</b><button type="button" data-z="+" aria-label="Acercar">${ui('plus')}</button></div>
   <div class="em-zoom" aria-hidden="true"><span>${ui('minus')}<b>64%</b>${ui('plus')}</span><span>${ui('undo')}${ui('redo')}</span></div>
 </figure>`;
 
@@ -61,6 +63,8 @@ const body = raw
   // Cifras del hero, en el HTML para buscadores; salen de @euml/core.
   .replace('__FACTS__', facts.map(([n, t]) => `<li><b data-n="${n}">${n}</b>${t}</li>`).join(''))
   .replace('__DEMO_FIGURE__', demoFigure)
+  // Hero en teléfonos y tabletas: el mismo sistema en vertical, tres columnas por cuatro filas (landing.js elige cuál se ve).
+  .replace('__HERO_MOBILE__', stringify(paint(localizeDoc(parseDocument(heroMobile), lang), { title: 'Agente de cobros con RAG' })))
   // Figura del ejemplo de research: un patrón chico exportado en claro, como iría en un paper.
   .replace('__PAPER_DG__', stringify(paint(localizeDoc(patternById('p-01')!.doc, lang), { theme: 'light', title: lang === 'es' ? 'Figura: agente con tools' : 'Figure: agent with tools' })));
 ---

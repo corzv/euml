@@ -1,0 +1,47 @@
+{
+  "euml": "0.3",
+  "title": "Agente de cobros con RAG",
+  "model": {
+    "elements": {
+      "clientes": { "stereotype": "actor:users", "name": "Clientes", "notes": ["web y móvil"] },
+      "web": { "stereotype": "client:web", "name": "App web", "host": "app.acme.ai" },
+      "api": { "stereotype": "component", "name": "api", "host": "api.acme.ai" },
+      "guardrail": { "stereotype": "ai:guardrail", "name": "guardrails", "notes": ["PII y políticas"] },
+      "agente": { "stereotype": "ai:agent", "name": "agente", "notes": ["loop ReAct"], "loop": true },
+      "claude": { "stereotype": "ai:llm", "name": "Claude", "notes": ["Anthropic API"] },
+      "memoria": { "stereotype": "ai:memory", "name": "memoria", "notes": ["hilos y perfil"] },
+      "indice": { "stereotype": "ai:vector-store", "name": "índice", "host": "pgvector" },
+      "mcp": { "stereotype": "ai:mcp", "name": "mcp-pagos" },
+      "embeddings": { "stereotype": "ai:embedding", "name": "embeddings" },
+      "postgres": { "stereotype": "datastore", "name": "Postgres", "notes": ["pedidos"] },
+      "stripe": { "stereotype": "external", "name": "Stripe", "notes": ["cobros"] }
+    },
+    "connectors": {
+      "c1": { "type": "sync", "from": "clientes", "to": "web", "label": "HTTPS" },
+      "c2": { "type": "sync", "from": "web", "to": "api", "label": "API + SSE" },
+      "c3": { "type": "sync", "from": "api", "to": "guardrail", "label": "valida" },
+      "c4": { "type": "delegate", "from": "guardrail", "to": "agente", "label": "delega" },
+      "c5": { "type": "stream", "from": "claude", "to": "agente", "label": "tokens" },
+      "c6": { "type": "data", "from": "agente", "to": "memoria", "label": "contexto" },
+      "c7": { "type": "tool", "from": "agente", "to": "mcp", "label": "tool_use" },
+      "c8": { "type": "external", "from": "mcp", "to": "stripe", "label": "cobra" },
+      "c9": { "type": "data", "from": "mcp", "to": "postgres", "label": "SQL" },
+      "c10": { "type": "retrieve", "from": "indice", "to": "agente", "label": "top-k" },
+      "c12": { "type": "data", "from": "embeddings", "to": "indice", "label": "upsert" }
+    },
+    "zones": { "pagos": { "kind": "loop", "title": "pagos", "contains": ["postgres", "stripe"] } }
+  },
+  "views": {
+    "main": {
+      "name": "Principal",
+      "nodes": {
+        "clientes": { "x": 62, "y": 40 }, "web": { "x": 195, "y": 40 }, "api": { "x": 328, "y": 40 },
+        "claude": { "x": 62, "y": 190 }, "agente": { "x": 195, "y": 190 }, "guardrail": { "x": 328, "y": 190 },
+        "memoria": { "x": 62, "y": 350 }, "indice": { "x": 195, "y": 350 }, "mcp": { "x": 328, "y": 350 },
+        "embeddings": { "x": 62, "y": 520 }, "postgres": { "x": 195, "y": 520 }, "stripe": { "x": 328, "y": 520 }
+      },
+      "edges": { "c10": { "label": [195, 314] }, "c12": { "waypoints": [[128, 520], [128, 350]] } },
+      "zones": { "pagos": { "x": 142, "y": 462, "w": 240, "h": 142 } }
+    }
+  }
+}
