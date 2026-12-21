@@ -1,6 +1,15 @@
 // Traducciones al inglés de la interfaz del editor. La clave es el texto en español tal como está en el código (estilo
 // gettext); {0}, {1}… son los valores que se insertan. Lo que falta lo lista `node scripts/i18n-codemod.mjs --missing`.
 export const EN: Record<string, string> = {
+  // ---------------------------------------------------------------- pantallas chicas y táctil
+  "Ahora toca el nodo de destino.": "Now tap the target node.",
+  "Toca el nodo de origen y luego el de destino.": "Tap the source node, then the target.",
+  "Toca el lienzo para poner {0}.": "Tap the canvas to place: {0}.",
+  "Toca o arrastra en el lienzo para poner la zona.": "Tap or drag on the canvas to place the zone.",
+  "Editar": "Edit",
+  "Más": "More",
+  "Abrir el menú": "Open the menu",
+  "Cerrar el menú": "Close the menu",
   // ---------------------------------------------------------------- editor
   "Seleccionar": "Select",
   "Mano": "Hand",

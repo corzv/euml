@@ -14,6 +14,7 @@ import { Diagram, Icon, LegendSample } from '@euml/react';
 import { bounds } from '@euml/svg';
 import { Ic, type IconName } from './icons';
 import { useEditor } from './store';
+import { isCompact } from './compact';
 import { ScrollArea } from './ui';
 import { t } from './i18n';
 
@@ -196,6 +197,16 @@ export function Library({ center }: { center: () => { x: number; y: number } }) 
 
   const add = (i: Item) => {
     const c = center();
+    // Al tocar varias seguidas no caen una sobre otra: cada una busca el siguiente lugar libre a la derecha y abajo.
+    if (isCompact() && i.drag.kind === 'node') {
+      const st = useEditor.getState(), taken = Object.values(st.doc.views[st.viewId]!.nodes), x0 = c.x, y0 = c.y;
+      for (let k = 1; k < 40 && taken.some((n) => Math.abs(n.x - c.x) < 90 && Math.abs(n.y - c.y) < 90); k++) {
+        c.x = x0 + (k % 3) * 130;
+        if (k % 3 === 0) c.y += 130;
+      }
+      // La vista la sigue: la pieza nueva siempre queda en el centro de lo visible.
+      set({ camera: { ...st.camera, x: st.camera.x + c.x - x0, y: st.camera.y + c.y - y0 } });
+    }
     if (i.drag.kind === 'node') addNode(i.drag.value, c.x, c.y);
     else addZone(i.drag.value as ZoneKind, { x: c.x - 160, y: c.y - 100, w: 320, h: 200 });
   };
@@ -203,10 +214,11 @@ export function Library({ center }: { center: () => { x: number; y: number } }) 
   const [ghost, setGhost] = useState<{ item: Item; x: number; y: number } | null>(null);
   const dragged = useRef(false);
   const startDrag = (i: Item, e: ReactPointerEvent) => {
-    if (e.button !== 0) return;
+    dragged.current = false;
+    // Con el dedo el arrastre desplaza la lista; la pieza se agrega con un toque.
+    if (e.button !== 0 || e.pointerType === 'touch') return;
     const sx = e.clientX, sy = e.clientY;
     let on = false;
-    dragged.current = false;
     const move = (m: PointerEvent) => {
       if (!on && Math.hypot(m.clientX - sx, m.clientY - sy) < 5) return;
       on = true;

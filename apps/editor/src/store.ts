@@ -7,6 +7,7 @@ import {
   type ConnectorType, type EumlDocument, type Presentation, type View, type ZoneKind,
 } from '@euml/core';
 import type { Origin } from './load';
+import { isCompact } from './compact';
 import { t } from './i18n';
 
 export type Tool = 'select' | 'hand' | 'connect' | 'zone';
@@ -78,6 +79,8 @@ interface EditorState {
   group: Group;
   stamp: Stamp;
   tool: Tool;
+  /** Con el dedo, un conector se crea tocando dos nodos: aquí queda el primero. */
+  linkFrom: string | null;
   lockTool: boolean;
   connectorType: ConnectorType;
   zoneKind: ZoneKind;
@@ -101,7 +104,7 @@ interface EditorState {
   /** Elige varias piezas; con una sola queda como selección simple. */
   selectGroup: (g: Group) => void;
   setTool: (tool: Tool) => void;
-  set: (patch: Partial<Pick<EditorState, 'lockTool' | 'connectorType' | 'zoneKind' | 'camera' | 'panels' | 'panelsHidden' | 'stamp' | 'readOnly'>>) => void;
+  set: (patch: Partial<Pick<EditorState, 'lockTool' | 'connectorType' | 'zoneKind' | 'camera' | 'panels' | 'panelsHidden' | 'stamp' | 'readOnly' | 'linkFrom'>>) => void;
   setMotion: (patch: Partial<Motion>) => void;
   notify: (msg: string) => void;
   addNode: (stereotype: string, x: number, y: number) => void;
@@ -125,8 +128,8 @@ interface EditorState {
   toolDone: () => void;
 }
 
-const withProps = (p: EditorState['panels']): EditorState['panels'] =>
-  p.properties ? p : { ...p, properties: true, ...(typeof innerWidth === 'number' && innerWidth < 760 ? { library: false } : {}) };
+// En pantallas chicas elegir algo no abre las propiedades, que taparían el lienzo: aparece la barra de acciones (App.tsx).
+const withProps = (p: EditorState['panels']): EditorState['panels'] => (p.properties || isCompact() ? p : { ...p, properties: true });
 
 export const useEditor = create<EditorState>()((set, get) => ({
   doc: emptyDocument(),
@@ -136,6 +139,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
   group: null,
   stamp: null,
   tool: 'select',
+  linkFrom: null,
   lockTool: false,
   connectorType: 'tool',
   zoneKind: 'provider',
@@ -181,7 +185,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
     if (next) set({ doc: next, past: [...past, doc], future: rest, selection: null, group: null });
   },
 
-  // Elegir algo abre el panel de propiedades si estaba cerrado (en pantallas chicas cierra la biblioteca para que quepa).
+  // Elegir algo abre el panel de propiedades si estaba cerrado (salvo en pantallas chicas).
   select: (selection) => set({ selection, group: null, ...(selection && !get().panelsHidden ? { panels: withProps(get().panels) } : {}) }),
   selectGroup: (g) => {
     if (g && g.nodes.length + g.zones.length + g.edges.length && !get().panelsHidden) set({ panels: withProps(get().panels) });
@@ -193,7 +197,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
     }
     set({ selection: null, group: g });
   },
-  setTool: (tool) => set({ tool, stamp: null }),
+  setTool: (tool) => set({ tool, stamp: null, linkFrom: null }),
   set: (patch) => set(patch),
 
   setMotion: (patch) => {
