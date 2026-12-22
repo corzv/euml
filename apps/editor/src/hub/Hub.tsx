@@ -720,9 +720,12 @@ function ProjectCard({ p, live }: { p: Project; live: DiagramMeta[] }) {
 
 function Home({ projects, live, loose, newLoose, newProject }: { projects: Project[]; live: DiagramMeta[]; loose: DiagramMeta[]; newLoose: () => void; newProject: () => void }) {
   const ws = useWorkspace(), acc = useAccount(), ctx = useContext(Ctx);
-  // Recientes: lo último que se abrió (o, si nada se ha abierto, lo último que cambió).
-  const opened = [...live].filter((d) => d.openedAt).sort((a, b) => b.openedAt! - a.openedAt!);
-  const recent = (opened.length ? opened : sortList(live, 'recent')).slice(0, 6);
+  // Recientes: lo último que se abrió o cambió. Cuentan los que nunca se han abierto: uno recién guardado sin cuenta,
+  // importado o hecho por Claude tiene que verse aquí.
+  // Abrirlo también mueve updatedAt en la nube, unos instantes después: con menos de un minuto de diferencia, solo se abrió.
+  const seen = (d: DiagramMeta) => !!d.openedAt && d.openedAt >= d.updatedAt - 60_000;
+  const lastUse = (d: DiagramMeta) => Math.max(d.openedAt ?? 0, d.updatedAt);
+  const recent = [...live].sort((a, b) => lastUse(b) - lastUse(a)).slice(0, 6);
   const shared = useMemo(() => sharedElements(ws.projects, ws.diagrams).slice(0, 6), [ws.projects, ws.diagrams]);
   const cta = useMemo(() => emptyProjectsScene(), []);
   const first = acc.name.trim().split(' ')[0];
@@ -768,7 +771,7 @@ function Home({ projects, live, loose, newLoose, newProject }: { projects: Proje
               <span className="sp" /><button type="button" className="glink" onClick={() => ctx.go({ page: 'diagrams' })}>{tx('Ver todos')}<Ic k="chevron-right" /></button>
             </div>
             <div className="egrid">
-              {recent.map((d) => <DCard key={d.id} d={d} sub={d.openedAt ? tx('abierto {0}', ago(d.openedAt)) : tx('cambio {0}', ago(d.updatedAt))} placed />)}
+              {recent.map((d) => <DCard key={d.id} d={d} sub={seen(d) ? tx('abierto {0}', ago(d.openedAt!)) : tx('cambio {0}', ago(d.updatedAt))} placed />)}
               <button type="button" className="fc newc" onClick={newLoose}><span><Ic k="plus" />{tx('Diagrama')}</span></button>
             </div>
           </section>
