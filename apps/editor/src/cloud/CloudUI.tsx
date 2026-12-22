@@ -191,6 +191,8 @@ function AuthDialog({ onClose, email: initial = '', note, gate, solid }: { onClo
     }
     if (password.length < 8) throw new Error(t('La contraseña debe tener al menos 8 caracteres.'));
     const r = await s.signUpEmail(email, password, name);
+    // Ya tiene cuenta: pasa a entrar con el correo puesto (la contraseña que escribió puede no ser la suya).
+    if (r === 'exists') { setMode('in'); setPassword(''); setOk(t('Ya tienes una cuenta con {0}. Entra con tu contraseña, o con Google o GitHub si así la creaste.', email)); return; }
     if (r === 'confirm-email') { setMode('code'); setOk(t('Te enviamos un correo a {0}. Abre el enlace o escribe aquí el código.', email)); }
   });
 

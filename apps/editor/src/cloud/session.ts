@@ -36,7 +36,7 @@ interface SessionState {
   switchTo: (id: string) => Promise<void>;
   signInWith: (provider: Extract<Provider, 'github' | 'google'>) => Promise<void>;
   signInEmail: (email: string, password: string) => Promise<void>;
-  signUpEmail: (email: string, password: string, name: string) => Promise<'signed-in' | 'confirm-email'>;
+  signUpEmail: (email: string, password: string, name: string) => Promise<'signed-in' | 'confirm-email' | 'exists'>;
   /** Confirma la cuenta con el código del correo (el mismo correo trae el enlace). */
   verifySignupCode: (email: string, code: string) => Promise<void>;
   resendSignup: (email: string) => Promise<void>;
@@ -222,6 +222,8 @@ export const useSession = create<SessionState>()((set, get) => ({
   signUpEmail: async (email, password, name) => {
     const { data, error } = await supabase!.auth.signUp({ email, password, options: { data: { full_name: name.trim(), locale: lang }, emailRedirectTo: back() } });
     if (error) throw error;
+    // Con un correo que ya tiene cuenta, Supabase no da error ni manda correo: responde un usuario sin identidades.
+    if (!data.session && data.user?.identities?.length === 0) return 'exists';
     return data.session ? 'signed-in' : 'confirm-email';
   },
   verifySignupCode: async (email, code) => {

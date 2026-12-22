@@ -360,6 +360,7 @@ export const EN: Record<string, string> = {
   "Entrar para aceptar": "Sign in to accept",
   "Tienes acceso de lectura en este espacio: no puedes cambiar nada.": "You have read access in this workspace: you can't change anything.",
   "No se pudo guardar en la nube: {0}": "Couldn't save to the cloud: {0}",
+  "Ya tienes una cuenta con {0}. Entra con tu contraseña, o con Google o GitHub si así la creaste.": "You already have an account with {0}. Sign in with your password, or with Google or GitHub if that's how you created it.",
   "Falta confirmar tu correo. Te enviamos otro código a {0}.": "Your email isn't confirmed yet. We sent another code to {0}.",
   "No terminaste el pago y no se te cobró nada.": "You didn't finish the payment and you weren't charged.",
   "Retomar el pago": "Resume payment",
