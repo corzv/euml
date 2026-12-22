@@ -13,7 +13,7 @@ export const AREA_META = [
 
 /** Fichas: [id, dirección, área, título en español, en inglés, descripción en español, en inglés]. */
 export const TOPIC_META = [
-  ['acoplamiento', 'coupling-and-cohesion', 'codigo', 'Acoplamiento y cohesión: qué son y cómo medirlos', 'Coupling and cohesion: what they are and how to measure them', 'Qué es el acoplamiento, qué es la cohesión, cómo medirlos con inestabilidad y LCOM4, y cómo soltar dos módulos paso a paso.', 'What coupling and cohesion mean, how to measure them with instability and LCOM4, and how to untangle two modules step by step.'],
+  ['acoplamiento', 'coupling-and-cohesion', 'codigo', 'Acoplamiento y cohesión: qué son y cómo medirlos', 'Coupling and cohesion: what they are, how to measure', 'Qué es el acoplamiento, qué es la cohesión, cómo medirlos con inestabilidad y LCOM4, y cómo soltar dos módulos paso a paso.', 'What coupling and cohesion mean, how to measure them with instability and LCOM4, and how to untangle two modules step by step.'],
   ['observer', 'observer-pattern', 'codigo', 'Patrón Observer: cómo funciona, código y errores', 'Observer pattern: how it works, code and pitfalls', 'El patrón Observer explicado con una historieta, un ejemplo en vivo y código: push y pull, fugas de memoria y avisos perdidos.', 'The Observer pattern explained with a comic, a live example and code: push vs pull, memory leaks and lost notifications.'],
   ['tabla-hash', 'hash-table', 'computacion', 'Tabla hash: cómo funciona, colisiones y costo', 'Hash table: how it works, collisions and cost', 'Cómo una tabla hash encuentra un dato sin buscarlo, qué pasa cuando dos claves chocan y cuándo crece, con un ejemplo para mover.', 'How a hash table finds data without searching, what happens when two keys collide and when it grows, with a hands-on example.'],
   ['busqueda-binaria', 'binary-search', 'computacion', 'Búsqueda binaria: algoritmo, código y bordes', 'Binary search: algorithm, code and edge cases', 'Búsqueda binaria paso a paso: por qué bastan 20 comparaciones para un millón de datos y cómo no equivocarse en los bordes.', 'Binary search step by step: why 20 comparisons are enough for a million items and how to get the boundaries right.'],
@@ -52,12 +52,12 @@ export const TOPIC_META = [
 ].map(([id, slug, area, es, en, des, den]) => ({ id, slug, area, title: { es, en }, description: { es: des, en: den } }));
 
 export const HOME_META = {
-  title: { es: 'Catálogo de arquitectura, patrones y redes con dibujos', en: 'Library: software architecture, patterns and networking, illustrated' },
+  title: { es: 'Catálogo de arquitectura, patrones y redes con dibujos', en: 'Software architecture and networking, illustrated' },
   description: { es: 'Arquitectura, patrones, redes, bases de datos, seguridad e IA explicados con historietas, diagramas y ejemplos para mover.', en: 'Architecture, patterns, networking, databases, security and AI explained with comics, diagrams and hands-on examples.' },
 };
 export const topicPath = (t) => `/library/${t.slug}`;
 export const areaPath = (a) => `/library/${a.slug}`;
 /** Todas las páginas del catálogo, sin prefijo de idioma. */
 export const LIBRARY_PATHS = ['/library', ...AREA_META.map(areaPath), '/library/ai-patterns', ...TOPIC_META.map(topicPath)];
-/** Cuándo se revisó por última vez el contenido (JSON-LD y sitemap). */
-export const UPDATED = '2026-12-22';
+/** Cuándo se publicó el catálogo. La última revisión de cada página está en src/lib/updated.ts. */
+export const PUBLISHED = '2026-12-22';

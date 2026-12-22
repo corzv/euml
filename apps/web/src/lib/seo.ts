@@ -1,10 +1,12 @@
 // Datos estructurados (JSON-LD) y Markdown para buscadores e IA. Las páginas los pasan a Base.astro.
 import type { ConnectorDef, SymbolDef } from '@euml/core';
 import { connectorNotation, diagramNames, KIND_NAMES, ORIGIN_NAMES, symbolNotation } from './spec';
-import type { Tool } from './tools';
+import { say, statusName, type Tool } from './tools';
 import { tx } from '../i18n/html';
 import { pathIn } from '../i18n';
-import { UPDATED } from '../library/meta.mjs';
+import { PUBLISHED } from '../library/meta.mjs';
+import { lastmod } from './updated';
+import { guideMarkdown, toolGuideMarkdown } from '../reference/render.mjs';
 import { ogImageFor } from './og';
 
 export const SITE = 'https://euml.dev';
@@ -24,6 +26,10 @@ export const techArticle = (headline: string, description: string, path: string)
   description,
   url: SITE + path,
   inLanguage: 'es',
+  mainEntityOfPage: SITE + path,
+  dateModified: lastmod(path),
+  author: { '@type': 'Organization', name: 'eUML', url: SITE },
+  publisher: { '@type': 'Organization', name: 'eUML', url: SITE },
   isPartOf: { '@type': 'WebSite', name: 'eUML', url: SITE },
 });
 
@@ -34,8 +40,8 @@ export const libraryArticle = (a: { title: string; description: string; path: st
   image: SITE + ogImageFor(a.path, a.lang),
   articleSection: a.section,
   timeRequired: `PT${a.minutes}M`,
-  datePublished: UPDATED,
-  dateModified: UPDATED,
+  datePublished: PUBLISHED,
+  dateModified: lastmod(a.path),
   isAccessibleForFree: true,
   author: { '@type': 'Organization', name: 'eUML', url: SITE },
   publisher: { '@type': 'Organization', name: 'eUML', url: SITE },
@@ -62,6 +68,13 @@ export function localizeJsonLd<T>(v: T, lang: 'en' | 'es', key = ''): T {
   if (lang === 'es' && ['url', 'item', 'mainEntityOfPage'].includes(key) && v.startsWith(`${SITE}/`)) return (SITE + pathIn('es', v.slice(SITE.length))) as T;
   return (lang === 'en' && ['name', 'headline', 'description', 'text'].includes(key) ? tx(v) : v) as T;
 }
+
+/** El programa de una página de herramienta: el editor como aplicación y las librerías como código. Lo que aún no existe no lleva. */
+export const toolApp = (t: Tool, name: string, description: string): JsonLd[] => {
+  const base = { '@context': 'https://schema.org', name, description, url: `${SITE}/tools/${t.slug}` };
+  if (['react', 'svg', 'icons'].includes(t.slug)) return [{ ...base, '@type': 'SoftwareSourceCode', codeRepository: `https://www.npmjs.com/package/@euml/${t.slug}`, programmingLanguage: 'TypeScript', license: 'https://opensource.org/licenses/MIT' }];
+  return [];
+};
 
 export const editorApp = (editorUrl: string): JsonLd => ({
   '@context': 'https://schema.org',
@@ -107,6 +120,7 @@ export const symbolMarkdown = (s: SymbolDef, path: string) => [
   `- Diagrams: ${diagramNames(s).join(', ')}`,
   `- Source: ${SITE}${path}`, '',
   '## eUML notation', '', '```euml', symbolNotation(s), '```', '',
+  guideMarkdown('symbol', s.stereotype),
   '## In the file', '', '```json', JSON.stringify({ stereotype: s.stereotype, name: 'name' }, null, 2), '```', '',
 ].join('\n');
 
@@ -118,15 +132,14 @@ export const connectorMarkdown = (c: ConnectorDef, path: string) => [
   `- Group: ${c.uml ? 'UML 2.5 relationship' : c.ai ? 'AI connector' : 'Flow connector'}`,
   `- Source: ${SITE}${path}`, '',
   '## eUML notation', '', '```euml', connectorNotation(c), '```', '',
+  guideMarkdown('connector', c.type),
 ].join('\n');
 
 export const toolMarkdown = (t: Tool, path: string) => [
-  `# ${tx(t.name)}`, '',
-  `> ${tx(t.tagline)}`, '',
-  `- Status: ${tx(t.status)}`,
-  `- Plan: ${tx(t.plan)}`,
+  `# ${say(t.name, 'en')}`, '',
+  `> ${say(t.tag, 'en')}`, '',
+  `- Status: ${statusName(t.status, 'en')}`,
+  `- Plan: ${say(t.plan, 'en')}`,
   `- Source: ${SITE}${path}`, '',
-  ...t.intro.flatMap((p) => [tx(p), '']),
-  "## What's included", '', ...t.features.map(([k, v]) => `- **${tx(k)}**: ${tx(v)}`), '',
-  ...(t.code ? ['## Example', '', '```', t.code.text, '```', ''] : []),
+  toolGuideMarkdown(t.slug),
 ].join('\n');

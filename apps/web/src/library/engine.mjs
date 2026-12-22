@@ -26,6 +26,7 @@ import { SENSES } from './en/senses.mjs';
 import { AREA_META, TOPIC_META, areaPath, topicPath } from './meta.mjs';
 import { WORDS } from './en/words.mjs';
 import { CODES } from './en/codes.mjs';
+import { FLECHA, esc, ligero, limpio, pinta, riel } from './parts.mjs';
 
 // El código y los diagramas ya salen en su idioma: viajan como marcador para que el traductor no los toque.
 const STASH = [];
@@ -33,11 +34,7 @@ const stash = (h) => `\u0002${STASH.push(h) - 1}\u0003`;
 const back = (h) => (typeof h === "string" ? h.replace(/\u0002(\d+)\u0003/g, (_, i) => back(STASH[+i])) : h);
 const ready = (v) => (typeof v === "string" ? back(v) : Array.isArray(v) ? v.map(ready) : v && v.constructor === Object ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ready(x)])) : v);
 const slug = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-/* ---------- código con resaltado de editor, sin color: peso, cursiva y tono ---------- */
-const RE = /((?<!:)\/\/.*)|("(?:[^"\\]|\\.)*"|'[^'\n]*')(\s*:)?|\b(const|let|new|function|throw|try|catch|while|static|implements|begin|commit|update|select|where|and|class|return|for|of|in|if|else|await|async|interface|type|import|export|from|this|POST|GET)\b|\b(boolean|string|number|unknown)\b|\b([A-Z][A-Za-z]+)\b|([A-Za-z_$#][\w$#-]*)(?=\s*\()|([A-Za-z_$#][\w$#-]*)(?=\??\s*:)|\b(\d[\d.]*)\b|(=>|[{}()[\];,.:=<>|?])/g;
-const pinta = (t) => { let o = "", u = 0; for (const m of t.matchAll(RE)) { o += esc(t.slice(u, m.index)); u = m.index + m[0].length; const [x, co, st, dp, kw, ba, ty, fn, pr, nu] = m;
-  o += co ? `<i class="h-c">${esc(co)}</i>` : st ? (dp ? `<i class="h-p">${esc(st)}</i><i class="h-u">${dp}</i>` : `<i class="h-s">${esc(st)}</i>`) : `<i class="${kw ? "h-k" : ba ? "h-b" : ty ? "h-t" : fn ? "h-f" : pr ? "h-p" : nu ? "h-n" : "h-u"}">${esc(x)}</i>`; } return o + esc(t.slice(u)); };
+/* ---------- código: el resaltado vive en parts.mjs ---------- */
 // marcas: { concepto: [renglones] } señala el mismo dato en dos archivos.
 // notas: [[primer renglón, último, título, texto]]. Van dentro del código, como un globo que apunta a sus renglones. En una
 // terminal van debajo, como la respuesta de cada orden, igual que en la landing. Un renglón que solo nombra un archivo es una pestaña.
@@ -297,14 +294,10 @@ const ico = (id) => `<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><pa
 for (const c of Object.keys(CATS)) if (!ICO[c]) throw new Error("Falta el icono de " + c);
 
 /* ---------- piezas compartidas por las páginas ---------- */
-const FLECHA = '<svg class="fl" viewBox="0 0 18 12" aria-hidden="true"><path d="M1 6h15M11 1l5 5-5 5"/></svg>';
 const thumb = (x, W = 250, H = 180) => th(obj(x.c, x.i, W, H, { pad: 8 }));
 const escenaGrande = (q) => (q.svg ??= th(HEROES[q.fig]()));
 const abrir = (href, txt) => `<a class="abre-ed" href="${esc(href)}">${txt}${FLECHA}</a>`;
 const editorDe = (name) => `${editor}/?library=${name}`;
-const LOGO = '<svg viewBox="0 0 48 48" width="24" height="24" aria-hidden="true"><rect width="48" height="48" rx="12" fill="var(--ink)"/><g fill="none" stroke="var(--sheet)" stroke-width="2.4"><rect x="10" y="10" width="12" height="12" rx="3.4"/><rect x="26" y="10" width="12" height="12" rx="3.4"/><rect x="10" y="26" width="12" height="12" rx="3.4"/></g><circle cx="32" cy="32" r="6.4" fill="var(--sheet)"/></svg>';
-// Nav flotante, la de la Especificación: números cerrada, nombres al abrir
-const riel = (nombre, chico, ir, grupos, sel) => { let k = 0; const act = grupos.flat().findIndex(([h]) => h === sel); return `<nav class="drail${act < 0 ? "" : " has-active"}" aria-label="${nombre}"><a class="dr-head" href="${ir}"><span class="dr-ico">${LOGO}</span><span class="dr-lab"><small>${chico}</small><b>${nombre}</b></span></a><ol class="dr-list">${grupos.map((g, j) => g.map(([h, x], i) => { const n = k++; return `<li style="--i:${n}"${j && !i && grupos.flat().length >= grupos.length * 2 ? ' class="sep"' : ""}><a href="${h}"${h === sel ? ' aria-current="page"' : ""}><small>${String(n + 1).padStart(2, "0")}</small><span class="dr-lab">${x}</span></a></li>`; }).join("")).join("")}<li class="dr-mark" aria-hidden="true"></li></ol><button class="dr-pill" type="button" aria-expanded="false"><span class="dr-ico">${LOGO}</span><small>${act < 0 ? "" : String(act + 1).padStart(2, "0")}</small><b>${act < 0 ? nombre : grupos.flat()[act][1]}</b><i aria-hidden="true"></i></button></nav>`; };
 const CAT = L("Catálogo", "Library"), LEER = L("Leer la ficha", "Read the guide"), COPIA = L("Copiar para IA", "Copy for AI");
 const copiaIA = (q) => `<button class="sec" type="button" data-md="${L("/es", "")}${topicPath(q.meta)}.md">${COPIA}</button>`;
 const buscador = (id, txt) => `<label class="bq"><span class="oc">${txt}</span><input id="${id}" type="search" placeholder="${txt}" autocomplete="off"><kbd>/</kbd></label>`;
@@ -384,28 +377,12 @@ const vistaInicio = () => `<div class="hub" id="inicio">${riel(CAT, "eUML", "/li
   ${cierreEditor(L("Dibuja el tuyo", "Draw your own"), L("Todos los diagramas de estas fichas están hechos con eUML y se abren en el editor.", "Every diagram in these guides is made with eUML and opens in the editor."))}</div></div>`;
 const buscar = TODOS.filter((x) => x.q || x.pub).map((x) => ({ n: x.n, e: x.e, c: x.a.nombre, h: x.q ? topicPath(x.q.meta) : `/patterns/${x.pub}` }));
 
-const limpio = (h, donde) => { const m = h.match(new RegExp(".{0,40}[" + String.fromCharCode(0xb7, 0x2014, 0xa7) + "].{0,20}")); if (m) throw new Error(`Signo prohibido en ${donde}: ${m[0]}`); return h; };
-const topics = FICHAS.map((q) => { const v = vistaFicha(q); return { id: q.id, slug: q.meta.slug, area: q.area.id, name: q.tema, scene: escena(q), summary: plano(q.def), hero: escenaGrande(q), ...v, html: limpio(v.html, q.id), md: paraIA(q) }; });
+const topics = FICHAS.map((q) => { const v = vistaFicha(q); return { id: q.id, slug: q.meta.slug, area: q.area.id, name: q.tema, scene: escena(q), summary: plano(q.def), hero: escenaGrande(q), thumb: thumb({ c: q.cat, i: q.i }, 230, 170), ...v, html: limpio(v.html, q.id), md: paraIA(q) }; });
 const areas = AR.map((a) => ({ id: a.id, slug: AREA_META.find((m) => m.id === a.id).slug, name: a.nombre, text: a.texto, html: limpio(vistaArea(a), a.id), topics: fichasDe(a.id).map((q) => ({ name: q.tema, path: topicPath(q.meta) })) }));
 for (const x of [...topics, ...areas]) x.html = ligero(x.html);
-return { home: ligero(vistaInicio()), search: buscar, areas, topics };
+const patterns = TODOS.filter((x) => x.pub).map((x) => ({ id: x.pub, name: x.n, scene: x.e, thumb: thumb(x, 230, 170) }));
+return { home: ligero(vistaInicio()), search: buscar, areas, topics, patterns };
 }
-
-/** Trazos de los dibujos con coordenadas relativas: el mismo dibujo con cerca de la mitad de letras. Cuenta en décimas,
- *  que es la precisión con la que se dibujan, para no acumular redondeos. */
-const corto = (n) => { const v = String(n / 10).replace(/^(-?)0\./, '$1.'); return v; };
-const ligero = (html) => html.replace(/ d="(M[-\d. MLZ]+)"/g, (todo, d) => {
-  let x = 0, y = 0, o = '', previa = '', ok = true;
-  for (const [, c, a, b] of d.matchAll(/([MLZ])\s*(?:(-?[\d.]+)\s+(-?[\d.]+))?/g)) {
-    if (c === 'Z') { o += 'Z'; previa = c; continue; }
-    const X = Math.round(a * 10), Y = Math.round(b * 10);
-    if (Math.abs(X - a * 10) > 1e-6 || Math.abs(Y - b * 10) > 1e-6) { ok = false; break; }
-    const abs = c === 'M', u = corto(abs ? X : X - x), v = corto(abs ? Y : Y - y);
-    o += (abs ? 'M' : previa === 'L' ? (u[0] === '-' ? '' : ' ') : 'l') + u + (v[0] === '-' ? '' : ' ') + v;
-    x = X; y = Y; previa = c;
-  }
-  return ok && o.length < d.length ? ` d="${o}"` : todo;
-});
 
 /** Temas que ya tienen página como patrón de IA. */
 const PATRON = { 'Agente con tools': 'p-01', 'Supervisor multiagente': 'p-03', 'Aprobación humana': 'p-04', 'Router de intención': 'p-05', 'Memoria a largo plazo': 'p-06', 'Evaluación con LLM-judge': 'p-07', 'Guardrails de entrada y salida': 'p-08' };

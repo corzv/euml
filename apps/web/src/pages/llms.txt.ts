@@ -5,7 +5,7 @@ import type { APIRoute } from 'astro';
 import { CONNECTORS, SYMBOLS } from '@euml/core';
 import { PATTERNS } from '@euml/patterns';
 import { connectorHref, symbolHref } from '../lib/spec';
-import { TOOLS, toolHref } from '../lib/tools';
+import { TOOLS, say, statusName, toolHref } from '../lib/tools';
 import { SITE } from '../lib/seo';
 import { tx } from '../i18n/html';
 import { library } from '../library/engine.mjs';
@@ -31,7 +31,7 @@ export const GET: APIRoute = () => {
     '', '## AI patterns', '',
     ...PATTERNS.map((p) => md(`${p.id.toUpperCase()} ${tx(p.title)}`, `/patterns/${p.id}`, `${tx(p.category)} pattern; the diagram as JSON is at ${SITE}/patterns/${p.id}.json`)),
     '', '## Tools', '',
-    ...TOOLS.map((t) => md(`${tx(t.name)} (${tx(t.status)})`, toolHref(t), tx(t.tagline))),
+    ...TOOLS.map((t) => md(`${say(t.name, 'en')} (${statusName(t.status, 'en')})`, toolHref(t), say(t.tag, 'en'))),
     '', '## Optional', '',
     `- [Pricing](${SITE}/pricing): Free, Pro Personal ($8 USD a month) and Team ($12 USD per user a month).`,
     '',

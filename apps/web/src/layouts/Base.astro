@@ -18,8 +18,10 @@ interface Props {
   jsonLd?: JsonLd[];
   /** Versión Markdown de la página, para asistentes de IA. */
   markdown?: string;
+  /** Página sin dirección propia (la 404): sin canónica, sin alternativas de idioma y fuera de los buscadores. */
+  noindex?: boolean;
 }
-const { title, description = 'Notación visual que extiende UML para sistemas por capas y arquitecturas de IA.', full = false, jsonLd = [], markdown } = Astro.props;
+const { title, description = 'Notación visual que extiende UML para sistemas por capas y arquitecturas de IA.', full = false, jsonLd = [], markdown, noindex = false } = Astro.props;
 // URL canónica sin barra final (salvo la portada) y siempre con el dominio público.
 const path = Astro.url.pathname;
 const site = Astro.site ?? 'https://euml.dev';
@@ -48,10 +50,14 @@ const current = (prefix: string) => (bare === prefix || bare.startsWith(prefix +
     <meta property="og:site_name" content="eUML" />
     <meta property="og:locale" content={lang === 'es' ? 'es_MX' : 'en_US'} />
     <meta property="og:locale:alternate" content={lang === 'es' ? 'en_US' : 'es_MX'} />
-    <link rel="canonical" href={canonical} />
-    <link rel="alternate" hreflang="en" href={urlIn('en')} />
-    <link rel="alternate" hreflang="es" href={urlIn('es')} />
-    <link rel="alternate" hreflang="x-default" href={urlIn('en')} />
+    {noindex ? <meta name="robots" content="noindex" /> : (
+      <Fragment>
+        <link rel="canonical" href={canonical} />
+        <link rel="alternate" hreflang="en" href={urlIn('en')} />
+        <link rel="alternate" hreflang="es" href={urlIn('es')} />
+        <link rel="alternate" hreflang="x-default" href={urlIn('en')} />
+      </Fragment>
+    )}
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -67,10 +73,10 @@ const current = (prefix: string) => (bare === prefix || bare.startsWith(prefix +
         document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
       } catch {}
     </script>
-    <script is:inline define:vars={{ lang, alt: pathIn(lang === 'es' ? 'en' : 'es', bare) }}>
+    <script is:inline define:vars={{ lang, alt: noindex ? null : pathIn(lang === 'es' ? 'en' : 'es', bare) }}>
       // Si la persona eligió el otro idioma (aquí o en el editor: la cookie es de .euml.dev), se va a esa versión.
       const m = document.cookie.match(/(?:^|;\s*)euml_lang=(en|es)/);
-      if (m && m[1] !== lang) location.replace(alt + location.search + location.hash);
+      if (alt && m && m[1] !== lang) location.replace(alt + location.search + location.hash);
     </script>
     <!-- El router de Astro solo atiende el selector de idioma: cambia de versión sin recargar (los demás enlaces recargan). -->
     <ClientRouter />
@@ -87,8 +93,8 @@ const current = (prefix: string) => (bare === prefix || bare.startsWith(prefix +
           <span class="nsep" aria-hidden="true"></span>
           <button class="tbtn" type="button" data-theme-toggle aria-label="Cambiar tema">tema</button>
           <span class="lsel" role="group" aria-label="Idioma">
-            <a class="keep" href={pathIn('en', bare)} hreflang="en" lang="en" data-lang-switch="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
-            <a class="keep" href={pathIn('es', bare)} hreflang="es" lang="es" data-lang-switch="es" aria-current={lang === 'es' ? 'true' : undefined}>ES</a>
+            <a class="keep" href={pathIn('en', noindex ? '/' : bare)} hreflang="en" lang="en" data-lang-switch="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
+            <a class="keep" href={pathIn('es', noindex ? '/' : bare)} hreflang="es" lang="es" data-lang-switch="es" aria-current={lang === 'es' ? 'true' : undefined}>ES</a>
           </span>
           <a class="btn nbtn keep" href={editorUrl()}>Abrir el editor</a>
         </nav>

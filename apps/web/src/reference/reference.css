@@ -1,0 +1,75 @@
+/* Lo que agregan las páginas de referencia (símbolos, conectores y herramientas) al diseño del catálogo (library.css). */
+.ref .cuerpo a:not([class]) { color: inherit; text-underline-offset: 3px; }
+.ref .abre { align-items: stretch; }
+.ref .abre .una-t, .ref .abre p + p { margin-top: 14px; }
+/* El símbolo de verdad, grande, junto a su explicación */
+.ref .glifo-g { display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; gap: 10px; min-height: 210px; margin: 0; padding: 22px; border-radius: 10px; background: var(--tono); }
+.ref .glifo-g svg { display: block; width: 116px; height: 116px; }
+.ref .glifo-g code { font: 500 15px var(--mono); }
+.ref .trazo { display: grid; align-items: center; margin: 0; padding: 18px 22px; border-radius: 10px; background: var(--tono); }
+.ref .trazo svg, .ref .linea .ob svg { display: block; width: 100%; height: auto; }
+.ref .formas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.ref .formas figure { margin: 0; border: 1.5px solid var(--line); border-radius: 8px; background: var(--sheet); --euml-paper: var(--sheet); }
+.ref .formas figure > div { display: grid; place-items: center; height: 170px; padding: 14px; }
+.ref .formas svg { max-width: 100%; max-height: 142px; }
+.ref .cuerpo .formas figcaption { margin: 0; padding: 9px 14px; border-top: 1px solid var(--line); font-size: 14.5px; font-weight: 600; }
+.ref .cuerpo .tro .glo { margin: 0; font: 700 19px/1.25 var(--cond); }
+.ref .rel .ob-l { display: grid; align-items: center; }
+.ref .rel .ob-l svg { width: 100%; height: auto; }
+.ref .rel .ob svg.glyph { width: 72px; height: 72px; margin: 12px auto; }
+.ref .iconos { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 26px 12px; margin: 6px 0; padding: 0; }
+.ref .iconos li { display: grid; justify-items: center; gap: 8px; }
+.ref .iconos svg { width: 44px; height: 44px; }
+.ref .meta a { color: inherit; text-underline-offset: 3px; }
+/* Índices */
+.ref .hub .cuen { width: fit-content; margin-bottom: 8px; }
+.ref .gru-t { font-size: 26px; margin: 0 0 6px; }
+.ref .gru-p { color: var(--ink-2); margin: 0 0 18px; max-width: 70ch; }
+.ref .tj code { display: block; margin: -2px 0 6px; font: 500 13px var(--mono); color: var(--ink-2); overflow-wrap: anywhere; }
+.ref .tj.hay .tj-t { padding-bottom: 16px; }
+.ref .tj.hay .leer { padding-top: 0; }
+.ref .hub .ob > svg.glyph { width: 92px; height: 92px; margin: 38px auto 0; }
+.ref .tj.linea .ob { display: grid; align-items: center; height: 116px; padding: 10px 24px; }
+.ref .lam.col-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ref .lam.col-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ref .lam.col-1 { grid-template-columns: minmax(0, 1fr); }
+.ref .tj.pronto, .ref .tj.fan { border-style: dashed; border-color: var(--ink-3); background: none; }
+@media (min-width: 701px) {
+  .ref .col-1 .tj { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); grid-template-rows: 1fr auto auto 1fr; }
+  .ref .col-1 .tj .ob { grid-row: 1 / 5; border-bottom: 0; border-right: 1px solid var(--line); }
+  .ref .col-1 .tj .tj-t { grid-row: 2; }
+  .ref .col-1 .tj .leer { grid-row: 3; }
+}
+/* 404 */
+.ref .falta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; min-height: 68vh; padding-block: 48px; }
+.ref .falta h1 { margin: 0 0 12px; font: 700 52px/1.05 var(--cond); }
+.ref .falta ul { list-style: none; margin: 26px 0 0; padding: 0; border-top: 1.5px solid var(--ink); }
+.ref .falta li { border-bottom: 1px solid var(--line); }
+.ref .falta li a { display: grid; gap: 2px; padding: 12px 0; color: inherit; text-decoration: none; }
+.ref .falta li a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.ref .falta li span { color: var(--ink-2); }
+.ref .falta-e svg { display: block; width: 100%; height: auto; }
+@media (max-width: 1020px) {
+  .ref .lam.col-3, .ref .lam.col-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ref .lam:not(.col-1) > .tj:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  .ref .formas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ref .iconos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ref .hub .ob > svg.glyph { width: 64px; height: 64px; margin-top: 14px; }
+  .ref .tj.linea .ob { height: 84px; padding: 6px 10px; }
+  .ref .glifo-g { min-height: 170px; }
+  .ref .falta { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-block: 32px; }
+  .ref .falta h1 { font-size: 38px; }
+  .ref .falta-e { order: -1; max-width: 300px; }
+  .ref .cuen div { flex: 1 1 auto; }
+  .ref .lam-dg .scroll > .dg { min-width: 540px; }
+}
+@media (max-width: 460px) {
+  .ref .lam.col-3, .ref .lam.col-4 { gap: 10px; }
+  .ref .lam:not(.col-1) .tj .ob { height: 118px; }
+  .ref .tj.linea .ob { height: 76px; }
+  .ref .lam:not(.col-1) .tj-t { padding-inline: 12px; }
+  .ref .tj code { font-size: 12px; letter-spacing: -.02em; }
+  .ref .tj.fan .leer, .ref .tj.fan .tj-t { padding-bottom: 14px; }
+}

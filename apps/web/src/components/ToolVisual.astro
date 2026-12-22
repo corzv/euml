@@ -22,7 +22,7 @@ const p01 = patternById('p-01')!.doc;
     </div>
   )}
   {kind === 'terminal' && (
-    <div class="term"><span><b>&gt;</b> actualiza el diagrama de arquitectura</span><span class="t">⏺ euml.comparar (arquitectura.euml)</span><span class="r">⎿ faltan 7 piezas</span><span class="t">⏺ euml.inferir (mcp/pagos, rag/)</span><span class="a">Listo: de 6 a 13 nodos.</span></div>
+    <div class="term"><span><b>&gt;</b> dibuja la arquitectura de este repo</span><span class="t">⏺ euml.get_notation</span><span class="t">⏺ euml.create_diagram (Tienda)</span><span class="r">⎿ 9 piezas, 11 conectores</span><span class="a">Listo: app.euml.dev/?d=…</span></div>
   )}
   {kind === 'cli' && (
     <div class="term"><span><b>$</b> npx @euml/cli check sistema.euml</span><span class="r">16 nodos, 15 conectores: válido</span><span><b>$</b> npx @euml/cli export sistema.euml</span><span class="r">docs/sistema.svg</span></div>

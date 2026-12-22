@@ -5,6 +5,6 @@ export const AREA_META: AreaMeta[];
 export const TOPIC_META: TopicMeta[];
 export const HOME_META: { title: Two; description: Two };
 export const LIBRARY_PATHS: string[];
-export const UPDATED: string;
+export const PUBLISHED: string;
 export function topicPath(t: { slug: string }): string;
 export function areaPath(a: { slug: string }): string;

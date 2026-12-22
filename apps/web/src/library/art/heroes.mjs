@@ -2,7 +2,7 @@
 import * as A from "./scenes.mjs";
 import { objeto, limites } from "./objects.mjs";
 const N = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join(";");
-const h = (txt, marcas, label, H = 560) => A.lamina({ W: 700, H, pad: 22, fit: [...limites(txt), ...marcas.map((p) => [p[0], p[1], p[2] + 12])], draw: (m, P) => objeto(txt, m, P), marcas: marcas.map((p, i) => [i + 1, p]), label });
+export const h = (txt, marcas, label, H = 560) => A.lamina({ W: 700, H, pad: 22, fit: [...limites(txt), ...marcas.map((p) => [p[0], p[1], p[2] + 12])], draw: (m, P) => objeto(txt, m, P), marcas: marcas.map((p, i) => [i + 1, p]), label });
 const base = (w, d) => `b 0 0 -12 ${w} ${d} 12`;
 export const HEROES = {
   acoplamiento: () => h(base(360, 220) + ";jenga -105 -10 1;ld -20 -100 .3 -20 100 .3;" + [[50, -60], [118, -60], [50, 20], [118, 20]].map(([x, y], i) => `b ${x} ${y} 0 52 52 8;b ${x} ${y} ${i === 3 ? 44 : 8} 28 28 28 ${i === 3 ? "k" : ""}`).join(";") + ";tree 150 86 .5", [[-105, -10, 142], [-80, 60, 62], [118, 20, 92]], "Una torre donde todo se toca junto a cuatro módulos con base propia"),
