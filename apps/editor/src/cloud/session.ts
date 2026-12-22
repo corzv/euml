@@ -36,7 +36,7 @@ interface SessionState {
   switchTo: (id: string) => Promise<void>;
   signInWith: (provider: Extract<Provider, 'github' | 'google'>) => Promise<void>;
   signInEmail: (email: string, password: string) => Promise<void>;
-  signUpEmail: (email: string, password: string, name: string) => Promise<'signed-in' | 'confirm-email'>;
+  signUpEmail: (email: string, password: string, name: string) => Promise<'signed-in' | 'confirm-email' | 'exists'>;
   /** Confirma la cuenta con el código del correo (el mismo correo trae el enlace). */
   verifySignupCode: (email: string, code: string) => Promise<void>;
   resendSignup: (email: string) => Promise<void>;
@@ -222,6 +222,8 @@ export const useSession = create<SessionState>()((set, get) => ({
   signUpEmail: async (email, password, name) => {
     const { data, error } = await supabase!.auth.signUp({ email, password, options: { data: { full_name: name.trim(), locale: lang }, emailRedirectTo: back() } });
     if (error) throw error;
+    // Con un correo que ya tiene cuenta, Supabase no da error ni manda correo: responde un usuario sin identidades.
+    if (!data.session && data.user?.identities?.length === 0) return 'exists';
     return data.session ? 'signed-in' : 'confirm-email';
   },
   verifySignupCode: async (email, code) => {
@@ -262,14 +264,15 @@ export const useSession = create<SessionState>()((set, get) => ({
   signOut: async () => {
     // Lo pendiente se sube antes de salir; luego se cierra la sesión y se borra la copia de la nube (forgetCloud).
     await flushSync().catch(() => {});
-    await supabase!.auth.signOut();
+    // Solo este navegador (sin scope, Supabase cierra todos); cerrar en todos los dispositivos va aparte, en Configuración.
+    await supabase!.auth.signOut({ scope: 'local' });
   },
 
   createTeam: async (name) => {
     const { data, error } = await supabase!.rpc('create_team', { team_name: name });
     if (error) throw error;
-    await get().reload();
-    await get().switchTo(data as string);
+    // El equipo ya existe: si falla la recarga no se lanza el error, para que quien llama conserve su id y no cree otro.
+    await get().reload().then(() => get().switchTo(data as string)).catch(() => {});
     return data as string;
   },
 

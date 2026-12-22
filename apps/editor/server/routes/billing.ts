@@ -70,9 +70,11 @@ export async function checkout(req: Request) {
     subscription_data: { metadata: { workspace_id: ws.id, plan } },
     metadata: { workspace_id: ws.id, plan },
     allow_promotion_codes: true,
+    // Si un cupón deja el total en cero, no se pide tarjeta.
+    payment_method_collection: 'if_required',
     billing_address_collection: 'auto',
     success_url: `${env.appUrl}/?s=settings&billing=success`,
-    cancel_url: `${env.appUrl}/?s=settings&billing=cancel`,
+    cancel_url: `${env.appUrl}/?s=settings&billing=cancel&plan=${plan}&ws=${ws.id}${plan === 'team' ? `&seats=${seats}` : ''}`,
   });
   return json({ url: session.url });
 }

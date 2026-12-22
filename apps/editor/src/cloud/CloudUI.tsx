@@ -3,8 +3,8 @@
 // <CloudLayer /> los monta una vez y escucha lo que piden el almacén (eventos euml:cloud) y la URL
 // (?invite=, ?upgrade=, ?billing=).
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { cloudEnabled, supabase } from './client';
-import { messageOf } from './errors';
+import { authError, cloudEnabled, supabase } from './client';
+import { isUnconfirmed, messageOf } from './errors';
 import { api, lastSignIn, PLAN_NAMES, ROLE_NAMES, useSession, type Role } from './session';
 import { useWorkspace, type CloudNotice } from '../hub/workspace';
 import './cloud.css';
@@ -50,7 +50,7 @@ function ConfirmHost() {
 
 // Lo que se quería hacer antes de iniciar sesión (pagar Pro, crear equipo, aceptar invitación) se retoma al volver.
 // Va en localStorage y no en sessionStorage: el enlace para confirmar el correo se abre en otra pestaña. Caduca en una hora.
-type Intent = { kind: 'pro' } | { kind: 'team' } | { kind: 'invite'; token: string } | { kind: 'save' };
+type Intent = { kind: 'pro' } | { kind: 'team'; name?: string; seats?: number } | { kind: 'invite'; token: string } | { kind: 'save' };
 const INTENT = 'euml.intent';
 const INTENT_TTL = 60 * 60 * 1000;
 const remember = (i: Intent) => { try { localStorage.setItem(INTENT, JSON.stringify({ ...i, at: Date.now() })); } catch { /* nada */ } };
@@ -136,7 +136,7 @@ export function SignInGate({ note }: { note?: string }) {
   return (
     <>
       <AuthDialog gate onClose={() => {}} note={note ?? t('Entra para ver tus proyectos y diagramas. Con cuenta se guardan en la nube y los abres desde cualquier computadora.')} />
-      <CloudLayer />
+      <CloudLayer gate />
     </>
   );
 }
@@ -179,9 +179,20 @@ function AuthDialog({ onClose, email: initial = '', note, gate, solid }: { onClo
   const submit = run(async () => {
     if (mode === 'code') { await s.verifySignupCode(email, code); return; }
     if (mode === 'reset') { await s.resetPassword(email); setOk(t('Te enviamos un enlace para crear una contraseña nueva.')); return; }
-    if (mode === 'in') { await s.signInEmail(email, password); return; }
+    if (mode === 'in') {
+      try { await s.signInEmail(email, password); } catch (x) {
+        if (!isUnconfirmed(x)) throw x;
+        // Se registró y no confirmó: pasa a escribir el código y se le manda otro (si ya salió uno hace poco, se dice).
+        setCode(''); setMode('code');
+        await s.resendSignup(email);
+        setOk(t('Falta confirmar tu correo. Te enviamos otro código a {0}.', email));
+      }
+      return;
+    }
     if (password.length < 8) throw new Error(t('La contraseña debe tener al menos 8 caracteres.'));
     const r = await s.signUpEmail(email, password, name);
+    // Ya tiene cuenta: pasa a entrar con el correo puesto (la contraseña que escribió puede no ser la suya).
+    if (r === 'exists') { setMode('in'); setPassword(''); setOk(t('Ya tienes una cuenta con {0}. Entra con tu contraseña, o con Google o GitHub si así la creaste.', email)); return; }
     if (r === 'confirm-email') { setMode('code'); setOk(t('Te enviamos un correo a {0}. Abre el enlace o escribe aquí el código.', email)); }
   });
 
@@ -340,14 +351,24 @@ function UpgradeDialog({ onClose, reason, solid }: { onClose: () => void; reason
 
 function TeamDialog({ onClose, solid }: { onClose: () => void; solid?: boolean }) {
   const s = useSession();
-  const [name, setName] = useState(''), [seats, setSeats] = useState(2), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  // De vuelta de entrar, el nombre y los asientos que ya se habían escrito.
+  const [draft] = useState(() => { const i = peek(); return i?.kind === 'team' ? i : null; });
+  const [name, setName] = useState(draft?.name ?? ''), [seats, setSeats] = useState(draft?.seats ?? 2), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  // El equipo que ya se creó aquí: si falla abrir el pago, al reintentar se usa ese y no se crea otro.
+  const made = useRef<{ id: string; name: string } | null>(null);
   const create = async (e: FormEvent) => {
     e.preventDefault();
-    if (!s.user) { remember({ kind: 'team' }); onClose(); openAuth(t('Entra para crear tu equipo.')); return; }
+    // Sin onClose: cerrar a mano olvida lo pendiente, y aquí el diálogo de entrar toma el lugar de este.
+    if (!s.user) { remember({ kind: 'team', name, seats }); openAuth(t('Entra para crear tu equipo.')); return; }
     setBusy(true); setErr('');
     try {
-      const id = await s.createTeam(name);
-      await startCheckout('team', id, seats);
+      if (!made.current) made.current = { id: await s.createTeam(name), name };
+      else if (made.current.name !== name) {
+        const { error } = await supabase!.from('workspaces').update({ name: name.trim() }).eq('id', made.current.id);
+        if (error) throw error;
+        made.current.name = name;
+      }
+      await startCheckout('team', made.current.id, seats);
     } catch (x) { setErr(messageOf(x)); setBusy(false); }
   };
   return (
@@ -409,7 +430,8 @@ function InviteDialog({ token, onClose }: { token: string; onClose: () => void }
 
 // ---------------------------------------------------------------- anfitrión
 
-export function CloudLayer() {
+/** gate: debajo ya está la pantalla de entrar, así que los avisos no ofrecen abrirla otra vez. */
+export function CloudLayer({ gate = false }: { gate?: boolean } = {}) {
   const s = useSession();
   // Lo que se abre de entrada: los planes desde la landing (?upgrade=) o lo que se pidió antes de entrar.
   const [open, setOpen] = useState<Open | null>(() => {
@@ -419,7 +441,12 @@ export function CloudLayer() {
     if (up === 'pro' && !(s.user && intent?.kind === 'pro')) return { dialog: 'upgrade' };
     return null;
   });
-  const [note, setNote] = useState<{ text: string; action?: [string, () => void] } | null>(null);
+  const [note, setNote] = useState<{ text: string; action?: [string, () => void] } | null>(() => {
+    // Volvió de Google, GitHub o de un enlace de correo sin entrar: se dice, y lo pendiente (pagar, crear equipo) sigue guardado.
+    if (!cloudEnabled || !authError) return null;
+    const text = authError.denied ? t('No terminaste de entrar. Puedes intentarlo otra vez o usar otro método.') : t('No se pudo entrar: {0}', messageOf(authError));
+    return { text, action: s.user || gate ? undefined : [t('Intentar de nuevo'), () => { setNote(null); openAuth(); }] };
+  });
   const [invite, setInvite] = useState<string | null>(() => {
     const i = s.user && !s.needsMfa ? peek() : null;
     return new URLSearchParams(location.search).get('invite') ?? (i?.kind === 'invite' ? i.token : null);
@@ -454,7 +481,8 @@ export function CloudLayer() {
     const q = new URLSearchParams(location.search);
     const billing = q.get('billing'), upgrade = q.get('upgrade');
     if (billing) {
-      dropParam('billing');
+      const plan = q.get('plan'), ws = q.get('ws') ?? undefined, seats = Number(q.get('seats')) || undefined;
+      dropParam('billing', 'plan', 'ws', 'seats');
       if (billing === 'success') {
         setNote({ text: t('Pago recibido. Activando tu plan…') });
         // El webhook de Stripe tarda unos segundos: se vuelve a leer hasta ver el plan nuevo.
@@ -465,6 +493,14 @@ export function CloudLayer() {
           setTimeout(tick, 2000);
         };
         void tick();
+      } else if (billing === 'cancel') {
+        // Se retoma el mismo pago (el mismo equipo y asientos), sin volver a llenar nada.
+        const text = t('No terminaste el pago y no se te cobró nada.');
+        const again = plan === 'pro' || plan === 'team' ? () => {
+          setNote({ text: t('Abriendo pago…') });
+          void startCheckout(plan, ws, seats).catch((x) => setNote({ text: messageOf(x) }));
+        } : null;
+        setNote({ text, action: again ? [t('Retomar el pago'), again] : undefined });
       }
     }
     // El diálogo ya se abrió desde el primer pintado (estado inicial); aquí solo se limpia la URL.
@@ -479,7 +515,8 @@ export function CloudLayer() {
     // El resultado de guardar lo hecho sin cuenta se muestra una vez (y gana a la oferta de subir de abajo).
     try { const saved = sessionStorage.getItem('euml.saved-note'); if (saved) { sessionStorage.removeItem('euml.saved-note'); savedShown.current = saved; } } catch { /* nada */ }
     if (savedShown.current) { setNote({ text: savedShown.current }); return; }
-    if (peek()?.kind === 'save') return;
+    // De vuelta de Stripe el aviso del pago va primero; la oferta de subir sale en la siguiente visita.
+    if (peek()?.kind === 'save' || BOOT.has('billing')) return;
     const n = useWorkspace.getState().localCount(), key = `euml.offered-upload.${u.id}`;
     try { if (!n || sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { return; }
     setNote({
