@@ -1,6 +1,12 @@
 // Traducciones al inglés de la interfaz del editor. La clave es el texto en español tal como está en el código (estilo
 // gettext); {0}, {1}… son los valores que se insertan. Lo que falta lo lista `node scripts/i18n-codemod.mjs --missing`.
 export const EN: Record<string, string> = {
+  // ---------------------------------------------------------------- exportar a PDF
+  "Documento PDF": "PDF document",
+  "Vectorial, para imprimir o adjuntar.": "Vector, for printing or attaching.",
+  "Preparando el PDF…": "Preparing the PDF…",
+  "PDF listo.": "PDF ready.",
+  "No se pudo crear el PDF. Revisa tu conexión e inténtalo de nuevo.": "The PDF could not be created. Check your connection and try again.",
   // ---------------------------------------------------------------- pantallas chicas y táctil
   "Ahora toca el nodo de destino.": "Now tap the target node.",
   "Toca el nodo de origen y luego el de destino.": "Tap the source node, then the target.",
@@ -311,7 +317,6 @@ export const EN: Record<string, string> = {
   "¿No te llega o perdiste tu teléfono?": "Not arriving, or lost your phone?",
   "El plan Gratis guarda hasta 3 diagramas en la nube. Tus archivos .euml no tienen límite.": "The Free plan keeps up to 3 diagrams in the cloud. Your .euml files have no limit.",
   "Exportar como PNG, SVG o PDF es de Pro Personal y Team. En Gratis exportas el archivo .euml.": "Exporting as PNG, SVG or PDF is part of Pro Personal and Team. On Free you export the .euml file.",
-  "La documentación generada es de Pro Personal y Team.": "Generated documentation is part of Pro Personal and Team.",
   "Planes": "Plans",
   "Plan actual: {0}": "Current plan: {0}",
   "Más espacio para tus planos": "More room for your blueprints",
@@ -324,7 +329,7 @@ export const EN: Record<string, string> = {
   "USD al mes": "USD per month",
   "Diagramas ilimitados": "Unlimited diagrams",
   "PNG, SVG y PDF": "PNG, SVG and PDF",
-  "Documentación generada": "Generated documentation",
+  "Documentación generada (pronto)": "Generated documentation (coming soon)",
   "Ya lo tienes": "You have it",
   "Abriendo pago…": "Opening checkout…",
   "Elegir Pro": "Choose Pro",

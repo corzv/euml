@@ -12,11 +12,11 @@ import { t } from '../i18n';
 
 // ---------------------------------------------------------------- cómo se piden desde cualquier parte
 
-type Open = { dialog: 'auth'; email?: string; note?: string } | { dialog: 'upgrade'; reason?: 'limit' | 'export' | 'docs' } | { dialog: 'team' };
+type Open = { dialog: 'auth'; email?: string; note?: string } | { dialog: 'upgrade'; reason?: 'limit' | 'export' } | { dialog: 'team' };
 const OPEN = 'euml:open';
 const ask = (o: Open) => dispatchEvent(new CustomEvent<Open>(OPEN, { detail: o }));
 export const openAuth = (note?: string) => ask({ dialog: 'auth', note });
-export const openUpgrade = (reason?: 'limit' | 'export' | 'docs') => ask({ dialog: 'upgrade', reason });
+export const openUpgrade = (reason?: 'limit' | 'export') => ask({ dialog: 'upgrade', reason });
 export const openTeam = () => ask({ dialog: 'team' });
 export const toast = (text: string) => dispatchEvent(new CustomEvent('euml:toast', { detail: text }));
 
@@ -315,7 +315,6 @@ function MfaGate() {
 const REASONS = {
   limit: t('El plan Gratis guarda hasta 3 diagramas en la nube. Tus archivos .euml no tienen límite.'),
   export: t('Exportar como PNG, SVG o PDF es de Pro Personal y Team. En Gratis exportas el archivo .euml.'),
-  docs: t('La documentación generada es de Pro Personal y Team.'),
 };
 
 function UpgradeDialog({ onClose, reason, solid }: { onClose: () => void; reason?: keyof typeof REASONS; solid?: boolean }) {
@@ -337,7 +336,7 @@ function UpgradeDialog({ onClose, reason, solid }: { onClose: () => void; reason
         <div className="cplan"><small>«plan»</small><b>{t('Gratis')}</b><span className="price">$0</span>
           <ul><li>{t('Editor completo')}</li><li>{t('3 diagramas en la nube')}</li><li>{t('Exportar .euml')}</li></ul></div>
         <div className="cplan rec"><small>«plan»</small><b>{t('Pro Personal')}</b><span className="price">$8<em>{t('USD al mes')}</em></span>
-          <ul><li>{t('Diagramas ilimitados')}</li><li>{t('PNG, SVG y PDF')}</li><li>{t('Documentación generada')}</li></ul>
+          <ul><li>{t('Diagramas ilimitados')}</li><li>{t('PNG, SVG y PDF')}</li><li>{t('Documentación generada (pronto)')}</li></ul>
           <button type="button" className="cbtn cfull" disabled={!!busy || personalPaid} onClick={go('pro')}>{personalPaid ? t('Ya lo tienes') : busy === 'pro' ? t('Abriendo pago…') : t('Elegir Pro')}</button></div>
         <div className="cplan"><small>«plan»</small><b>{t('Team')}</b><span className="price">$12<em>{t('USD por persona')}</em></span>
           <ul><li>{t('Todo lo de Pro')}</li><li>{t('Espacios compartidos')}</li><li>{t('Invitaciones y roles')}</li></ul>

@@ -411,7 +411,7 @@ function herramienta2() {
 const PLANS3 = [
   // Planes. Sin opción anual.
   { n: 'Gratis', tag: '', price: '$0', per: 'para siempre', own: ['+ editor: completo', '+ descripciones: en cada pieza', '+ guardar: .euml en tu equipo', '+ nube: 3 diagramas', '+ exportar: solo .euml', '+ MCP: con tus diagramas en la nube'], inh: [], op: ['+ empezar()', 'btn ghost'] },
-  { n: 'Pro Personal', tag: '{recomendado}', price: '$8', per: 'USD al mes', own: ['+ nube: ilimitada', '+ exportar: PNG, SVG, PDF', '+ documentación: MD, HTML, PDF', '+ MCP: sin límite'], inh: ['^ todo lo de Gratis'], op: ['+ suscribirse()', 'btn'], rec: true },
+  { n: 'Pro Personal', tag: '{recomendado}', price: '$8', per: 'USD al mes', own: ['+ nube: ilimitada', '+ exportar: PNG, SVG, PDF', '+ documentación: pronto', '+ MCP: sin límite'], inh: ['^ todo lo de Gratis'], op: ['+ suscribirse()', 'btn'], rec: true },
   { n: 'Team', tag: '', price: '$12', per: 'USD por usuario al mes', own: ['+ usuarios: desde 2', '+ compartir: diagramas', '+ edición: en tiempo real', '+ comentarios: en el diagrama', '+ documentación: publicada y viva'], inh: ['^ todo lo de Pro Personal'], op: ['+ crearEquipo()', 'btn ghost'] },
 ];
 function planScene(k) {
