@@ -382,15 +382,26 @@ html:has(.lib) { scroll-padding-top: 72px; }
 .lib .hub-h .bus { position: relative; margin-top: 16px; flex: none; }
 .lib .bus .bq { display: block; max-width: 420px; }
 .lib .bus ul { left: 0; right: auto; }
-.lib .indice { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 40px 36px; }
+/* Cada área usa los renglones de la rejilla de afuera (subgrid): dos áreas juntas comparten sus líneas y ninguna fila mide más que su texto. */
+.lib .indice { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 36px; margin-bottom: -44px; }
+.lib .indice section { grid-column: span var(--a); grid-row: span calc(var(--f) + 1); display: grid; grid-template-rows: subgrid; margin-bottom: 44px; }
 .lib .indice h3 { font-size: 22px; padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
 .lib .indice h3 a { text-decoration: none; }
-.lib .indice ul { list-style: none; }
+.lib .indice ul { grid-row: span var(--f); display: grid; grid-template: subgrid / repeat(var(--c), minmax(0, 1fr)); column-gap: 36px; list-style: none; }
 .lib .indice li { border-bottom: 1px solid var(--line); }
 .lib .indice li a { display: block; padding: 10px 0; text-decoration: none; }
 .lib .indice li b { display: block; font: 700 17px/1.25 var(--cond); }
-.lib .indice li span { display: block; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.lib .indice li span { display: block; text-wrap: balance; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
 .lib .indice a:hover b, .lib .indice h3 a:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 1000px) {
+  .lib .indice section { grid-column: 1 / -1; grid-row: auto; display: block; }
+  .lib .indice ul { grid-template: none / repeat(2, minmax(0, 1fr)); }
+  .lib .indice li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .lib .indice { column-gap: 0; }
+  .lib .indice ul { grid-template: none / minmax(0, 1fr); }
+}
 /* Tema oscuro: los tonos fijos del código y de las notas */
 :root[data-theme="dark"] .lib .hero { background: linear-gradient(#1f1f1d, var(--paper)); }
 :root[data-theme="dark"] .lib .ln :is(.h-b, .h-n, .h-p, .h-s, .h-u, .h-c) { color: var(--ink-2); }
