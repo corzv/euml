@@ -722,7 +722,8 @@ function Home({ projects, live, loose, newLoose, newProject }: { projects: Proje
   const ws = useWorkspace(), acc = useAccount(), ctx = useContext(Ctx);
   // Recientes: lo último que se abrió o cambió. Cuentan los que nunca se han abierto: uno recién guardado sin cuenta,
   // importado o hecho por Claude tiene que verse aquí.
-  const seen = (d: DiagramMeta) => (d.openedAt ?? 0) >= d.updatedAt;
+  // Abrirlo también mueve updatedAt en la nube, unos instantes después: con menos de un minuto de diferencia, solo se abrió.
+  const seen = (d: DiagramMeta) => !!d.openedAt && d.openedAt >= d.updatedAt - 60_000;
   const lastUse = (d: DiagramMeta) => Math.max(d.openedAt ?? 0, d.updatedAt);
   const recent = [...live].sort((a, b) => lastUse(b) - lastUse(a)).slice(0, 6);
   const shared = useMemo(() => sharedElements(ws.projects, ws.diagrams).slice(0, 6), [ws.projects, ws.diagrams]);
