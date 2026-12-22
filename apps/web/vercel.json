@@ -14,7 +14,11 @@
       "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
     },
     {
-      "source": "/(es/)?library/(.*).json",
+      "source": "/library/(.*).json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/es/library/(.*).json",
       "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
     }
   ]
