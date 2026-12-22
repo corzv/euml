@@ -227,6 +227,8 @@ export const EN: Record<string, string> = {
   "Demo: el Asistente Acme. Explóralo y edítalo; los cambios de la demo no se guardan.": "Demo: the Acme Assistant. Explore and edit it; changes to the demo aren't saved.",
   "Patrón {0} abierto como diagrama sin proyecto. Tus cambios se guardan en este navegador.": "Pattern {0} opened as a diagram with no project. Your changes are saved in this browser.",
   "No se encontró el patrón {0}.": "Pattern {0} wasn't found.",
+  "No se encontró ese diagrama del catálogo.": "That library diagram wasn't found.",
+  "Abriste el diagrama «{0}» del catálogo. Cámbialo con libertad: tus cambios se guardan en este navegador.": "You opened the “{0}” diagram from the library. Change it freely: your edits are saved in this browser.",
 
   // ---------------------------------------------------------------- cuenta y nube
   "Entra o crea tu cuenta para guardar tu diagrama y verlo en tus proyectos.": "Sign in or create your account to save your diagram and see it in your projects.",

@@ -40,7 +40,7 @@ const SECTIONS = [
 import { breadcrumbs, techArticle } from '../../../lib/seo';
 ---
 
-<Base title={`${p.title} | Patrones eUML`} description={t.summary} full markdown={`/patterns/${p.id}.md`} jsonLd={[techArticle(p.title, t.summary, `/patterns/${p.id}`), breadcrumbs([['Patrones', '/patterns'], [p.title, `/patterns/${p.id}`]])]}>
+<Base title={`${p.title} | Patrones eUML`} description={t.summary} full markdown={`/patterns/${p.id}.md`} jsonLd={[techArticle(p.title, t.summary, `/patterns/${p.id}`), breadcrumbs([['Catálogo', '/library'], ['Patrones de IA', '/library/ai-patterns'], [p.title, `/patterns/${p.id}`]])]}>
   <div class="doc2">
     <nav class="doc-nav" aria-label="Patrones">
       <div>
@@ -48,7 +48,7 @@ import { breadcrumbs, techArticle } from '../../../lib/seo';
           <Ui name="search" />
           <input id="nav-q" type="search" placeholder="Buscar patrón" aria-label="Buscar patrón" />
         </label>
-        <a class="dn back" href="/patterns"><Ui name="chevron-left" />Todos los patrones</a>
+        <a class="dn back" href="/library/ai-patterns"><Ui name="chevron-left" />Todos los patrones</a>
         {categories.map((c) => (
           <div class="ngroup">
             <h6>{categoryLabel(c)}</h6>
@@ -68,8 +68,9 @@ import { breadcrumbs, techArticle } from '../../../lib/seo';
 
     <main class="doc-main">
       <div class="crumbs">
-        <a href="/patterns">Patrones</a><Ui name="chevron-right" />
-        <a href={`/patterns?cat=${encodeURIComponent(p.category)}`}>{categoryLabel(p.category)}</a><Ui name="chevron-right" />
+        <a href="/library">Catálogo</a><Ui name="chevron-right" />
+        <a href="/library/ai-patterns">Patrones de IA</a><Ui name="chevron-right" />
+        <a href={`/library/ai-patterns?cat=${encodeURIComponent(p.category)}`}>{categoryLabel(p.category)}</a><Ui name="chevron-right" />
         <span>{p.id.toUpperCase()}</span>
       </div>
       <h1>{p.title}</h1>

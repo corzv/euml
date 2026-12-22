@@ -3,6 +3,9 @@ import type { ConnectorDef, SymbolDef } from '@euml/core';
 import { connectorNotation, diagramNames, KIND_NAMES, ORIGIN_NAMES, symbolNotation } from './spec';
 import type { Tool } from './tools';
 import { tx } from '../i18n/html';
+import { pathIn } from '../i18n';
+import { UPDATED } from '../library/meta.mjs';
+import { ogImageFor } from './og';
 
 export const SITE = 'https://euml.dev';
 export type JsonLd = Record<string, unknown>;
@@ -23,6 +26,42 @@ export const techArticle = (headline: string, description: string, path: string)
   inLanguage: 'es',
   isPartOf: { '@type': 'WebSite', name: 'eUML', url: SITE },
 });
+
+/** Una ficha del catálogo (/library). Los textos ya vienen en el idioma de la página. */
+export const libraryArticle = (a: { title: string; description: string; path: string; section: string; minutes: number; lang: 'en' | 'es' }): JsonLd => ({
+  ...techArticle(a.title, a.description, a.path),
+  mainEntityOfPage: SITE + a.path,
+  image: SITE + ogImageFor(a.path, a.lang),
+  articleSection: a.section,
+  timeRequired: `PT${a.minutes}M`,
+  datePublished: UPDATED,
+  dateModified: UPDATED,
+  isAccessibleForFree: true,
+  author: { '@type': 'Organization', name: 'eUML', url: SITE },
+  publisher: { '@type': 'Organization', name: 'eUML', url: SITE },
+});
+
+/** Una portada que reúne otras páginas: el catálogo y sus áreas. */
+export const collectionPage = (name: string, description: string, path: string, items: { name: string; path: string }[]): JsonLd => ({
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name,
+  description,
+  url: SITE + path,
+  inLanguage: 'es',
+  isPartOf: { '@type': 'WebSite', name: 'eUML', url: SITE },
+  mainEntity: { '@type': 'ItemList', itemListElement: items.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.name, url: SITE + x.path })) },
+});
+
+/** Los datos se escriben en español y con rutas sin idioma: aquí toman el idioma y la dirección de la página. */
+export function localizeJsonLd<T>(v: T, lang: 'en' | 'es', key = ''): T {
+  if (Array.isArray(v)) return v.map((x) => localizeJsonLd(x, lang, key)) as T;
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, localizeJsonLd(x, lang, k)])) as T;
+  if (typeof v !== 'string') return v;
+  if (key === 'inLanguage') return lang as T;
+  if (lang === 'es' && ['url', 'item', 'mainEntityOfPage'].includes(key) && v.startsWith(`${SITE}/`)) return (SITE + pathIn('es', v.slice(SITE.length))) as T;
+  return (lang === 'en' && ['name', 'headline', 'description', 'text'].includes(key) ? tx(v) : v) as T;
+}
 
 export const editorApp = (editorUrl: string): JsonLd => ({
   '@context': 'https://schema.org',

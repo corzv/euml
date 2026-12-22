@@ -4,11 +4,21 @@
   "buildCommand": "turbo run build",
   "outputDirectory": "dist",
   "redirects": [
-    { "source": "/oauth/consent", "destination": "https://app.euml.dev/oauth/consent", "permanent": false }
+    { "source": "/oauth/consent", "destination": "https://app.euml.dev/oauth/consent", "permanent": false },
+    { "source": "/patterns", "destination": "/library/ai-patterns", "permanent": true },
+    { "source": "/es/patterns", "destination": "/es/library/ai-patterns", "permanent": true }
   ],
   "headers": [
     {
       "source": "/patterns/(.*).json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/library/(.*).json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/es/library/(.*).json",
       "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
     }
   ]

@@ -1,9 +1,7 @@
 ---
 // Pie del sitio: marca, columnas de enlaces y el nombre a todo el ancho al cierre de la página.
 import { editorUrl } from '../editor-link';
-import { allPatterns } from '../lib/patterns';
 
-const patterns = await allPatterns();
 const columns: { title: string; links: { label: string; href: string; tag?: string }[] }[] = [
   {
     title: 'Notación',
@@ -17,10 +15,14 @@ const columns: { title: string; links: { label: string; href: string; tag?: stri
     ],
   },
   {
-    title: 'Patrones',
+    title: 'Catálogo',
     links: [
-      ...patterns.slice(0, 4).map((p) => ({ label: p.title, href: `/patterns/${p.id}` })),
-      { label: `Los ${patterns.length} patrones`, href: '/patterns' },
+      { label: 'Diseño de código', href: '/library/software-design' },
+      { label: 'Redes y web', href: '/library/networking' },
+      { label: 'Sistemas', href: '/library/software-architecture' },
+      { label: 'Seguridad', href: '/library/security' },
+      { label: 'Patrones de IA', href: '/library/ai-patterns' },
+      { label: 'Todo el catálogo', href: '/library' },
     ],
   },
   {

@@ -115,7 +115,7 @@ function route() {
   if (/^\/s\//.test(location.pathname)) return '/s';
   const q = new URLSearchParams(location.search);
   if (q.has('invite')) return '/invite';
-  if (opensEditor()) return q.has('pattern') ? '/editor/pattern' : q.has('demo') ? '/editor/demo' : '/editor';
+  if (opensEditor()) return q.has('library') ? '/editor/library' : q.has('pattern') ? '/editor/pattern' : q.has('demo') ? '/editor/demo' : '/editor';
   return `/hub${q.get('s') ? `/${q.get('s')!.replace(/[^a-z_-]/gi, '').slice(0, 20)}` : ''}`;
 }
 

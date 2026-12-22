@@ -3,10 +3,11 @@
 // 0. `?d=<id>`: un diagrama del hub (proyectos y sueltos guardados en este navegador, hub/workspace.ts).
 // 1. `#d=...`: documento comprimido en la URL (links compartidos). Se guarda como diagrama suelto.
 // Sin nada de esto en la URL se abre el hub en lugar del editor (main.tsx).
-// 2. `?pattern=p-01` (antes `?patron=`): un patrón publicado, que se descarga de la web (euml.dev/patterns/p-01.json).
+// 2. `?library=tcp`: un diagrama del catálogo (euml.dev/library/tcp.json, o /es/library en español).
+// 3. `?pattern=p-01` (antes `?patron=`): un patrón publicado, que se descarga de la web (euml.dev/patterns/p-01.json).
 //    `?demo=acme`: la demo de la landing (el Asistente Acme, el mismo diagrama de ejemplo); no pisa lo guardado.
-// 3. Lo último que se editó en este navegador.
-// 4. El diagrama de ejemplo, que se puede borrar sin confirmación.
+// 4. Lo último que se editó en este navegador.
+// 5. El diagrama de ejemplo, que se puede borrar sin confirmación.
 import { decodeDocument, parseDocument, type EumlDocument } from '@euml/core';
 import exampleJson from './example.euml.json';
 import { localizeDoc } from '@euml/patterns';
@@ -36,13 +37,13 @@ export const editorHref = (id: string) => `${APP_BASE}?d=${id}`;
 // Con ?s=home el hub se abre aunque todavía no haya nada guardado.
 export const hubHref = () => `${APP_BASE}?s=home`;
 /**
- * ¿Abre el editor o el hub? El editor, si la URL trae un diagrama (?d=, un patrón, la demo o un link compartido) o si
+ * ¿Abre el editor o el hub? El editor, si la URL trae un diagrama (?d=, un patrón, una ficha del catálogo, la demo o un link compartido) o si
  * todavía no hay nada guardado: quien llega por primera vez (el botón de la landing) empieza dibujando, no en un hub vacío.
  */
 export const opensEditor = () => {
   const p = new URLSearchParams(location.search);
   if (shareIdFromPath()) return true;
-  if (p.has('d') || p.has('demo') || p.has('pattern') || p.has('patron') || new URLSearchParams(location.hash.slice(1)).has('d')) return true;
+  if (p.has('d') || p.has('demo') || p.has('pattern') || p.has('patron') || p.has('library') || new URLSearchParams(location.hash.slice(1)).has('d')) return true;
   if (p.has('p') || p.has('s')) return false;
   const ws = useWorkspace.getState();
   return !ws.projects.length && !ws.diagrams.some((d) => !d.deletedAt);
@@ -65,6 +66,7 @@ export type Origin = 'example' | 'pattern' | 'own';
 export const SITE_URL = import.meta.env.VITE_SITE_URL ?? 'https://euml.dev';
 // En desarrollo, mismo origen y proxy de Vite (vite.config.ts).
 const PATTERNS_URL = import.meta.env.DEV ? '/patterns' : `${SITE_URL}/patterns`;
+const LIBRARY_URL = `${import.meta.env.DEV ? '' : SITE_URL}${lang === 'es' ? '/es' : ''}/library`;
 
 // El ejemplo y los patrones están escritos en español; en inglés se abre su copia traducida.
 export const example = () => localizeDoc(parseDocument(exampleJson), lang);
@@ -110,9 +112,15 @@ export async function loadInitial(): Promise<{ doc: EumlDocument; origin: Origin
 
   // `?pattern=` es el nombre vigente; `?patron=` se acepta para que los enlaces anteriores sigan funcionando.
   const params = new URLSearchParams(location.search);
+  const topicId = params.get('library');
+  if (topicId) {
+    const doc = await fetchDoc(LIBRARY_URL, topicId);
+    if (doc) return { doc: adopt(doc), origin: 'own', note: t('Abriste el diagrama «{0}» del catálogo. Cámbialo con libertad: tus cambios se guardan en este navegador.', doc.title) };
+    return { ...fallback(), note: t('No se encontró ese diagrama del catálogo.') };
+  }
   const patternId = params.get('pattern') ?? params.get('patron');
   if (patternId) {
-    const doc = await fetchPattern(patternId);
+    const doc = await fetchDoc(PATTERNS_URL, patternId);
     if (doc) return { doc: adopt(doc), origin: 'own', note: t('Patrón {0} abierto como diagrama sin proyecto. Tus cambios se guardan en este navegador.', patternId.toUpperCase()) };
     return { ...fallback(), note: t('No se encontró el patrón {0}.', patternId) };
   }
@@ -124,10 +132,10 @@ function fallback(): { doc: EumlDocument; origin: Origin } {
   return { doc: example(), origin: 'example' };
 }
 
-async function fetchPattern(id: string): Promise<EumlDocument | null> {
+async function fetchDoc(base: string, id: string): Promise<EumlDocument | null> {
   if (!/^[\w-]+$/.test(id)) return null;
   try {
-    const res = await fetch(`${PATTERNS_URL}/${id}.json`);
+    const res = await fetch(`${base}/${id}.json`);
     return res.ok ? localizeDoc(parseDocument(await res.json()), lang) : null;
   } catch {
     return null;
