@@ -18,7 +18,7 @@ interface Props {
   jsonLd?: JsonLd[];
   /** Versión Markdown de la página, para asistentes de IA. */
   markdown?: string;
-  /** Página sin dirección propia (la 404): sin canónica, sin alternativas de idioma y fuera de los buscadores. */
+  /** Página sin dirección propia (la 404): sin canónica, sin alternativas de idioma y fuera de los buscadores ni pie. */
   noindex?: boolean;
 }
 const { title, description = 'Notación visual que extiende UML para sistemas por capas y arquitecturas de IA.', full = false, jsonLd = [], markdown, noindex = false } = Astro.props;
@@ -102,7 +102,7 @@ const current = (prefix: string) => (bare === prefix || bare.startsWith(prefix +
     </header>
     <slot />
     {/* Las páginas de documentación a todo el ancho ya tienen su navegación a la izquierda: no llevan pie. */}
-    {!full && <Footer />}
+    {!full && !noindex && <Footer />}
     <script>
       // Barra de vidrio: después del primer scroll se vuelve acrílica.
       const glass = () => document.querySelector<HTMLElement>('header.top')?.classList.toggle('glass', scrollY > 8);
