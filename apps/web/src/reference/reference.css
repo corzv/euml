@@ -42,14 +42,20 @@
 }
 /* 404: ocupa justo la pantalla, sin pie */
 .ref[data-falta] { padding-block: 0; margin-block: 0; }
-.ref .falta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; align-content: center; box-sizing: border-box; min-height: calc(100dvh - 55px); padding-block: 32px; }
-.ref .falta h1 { margin: 0 0 12px; font: 700 52px/1.05 var(--cond); }
-.ref .falta ul { list-style: none; margin: 26px 0 0; padding: 0; border-top: 1.5px solid var(--ink); }
-.ref .falta li { border-bottom: 1px solid var(--line); }
-.ref .falta li a { display: grid; gap: 2px; padding: 12px 0; color: inherit; text-decoration: none; }
-.ref .falta li a:hover b { text-decoration: underline; text-underline-offset: 3px; }
-.ref .falta li span { color: var(--ink-2); }
-.ref .falta-e svg { display: block; width: 100%; height: auto; }
+.ref .falta { display: grid; align-content: center; justify-items: center; box-sizing: border-box; min-height: calc(100dvh - 55px); padding-block: 20px 28px; text-align: center; }
+.ref .falta-e { position: relative; width: min(760px, 100%, 78dvh); }
+.ref .falta-e > svg { display: block; width: 100%; height: auto; }
+.ref .falta-e .glo { position: absolute; left: 61%; bottom: 89%; transform: translateX(-50%); margin: 0; padding: 9px 16px 10px; font: 700 18px/1.2 var(--cond); white-space: nowrap; }
+.ref .cero-f { fill: var(--sheet); stroke: none; }
+.ref .falta h1 { margin: 10px 0 8px; font: 700 46px/1.05 var(--cond); }
+.ref .falta .def { margin: 0; max-width: 58ch; }
+.ref .falta .def code { overflow-wrap: anywhere; padding: 1px 6px; border-radius: 4px; background: var(--tono); font: 500 .85em var(--mono); }
+.ref .falta .rel { width: 100%; max-width: 1000px; margin: 26px 0 0; padding: 0; text-align: left; }
+.ref .falta .rel > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ref .falta .rel a { grid-template-columns: 84px minmax(0, 1fr); padding: 10px 14px; }
+.ref .falta .rel .ob { height: 68px; }
+.ref .falta .rel .ob svg { width: 100%; height: 100%; }
+.ref .falta .rel .ob svg.glyph { width: 46px; height: 46px; margin: 11px auto; }
 @media (max-width: 1020px) {
   .ref .lam.col-3, .ref .lam.col-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ref .lam:not(.col-1) > .tj:last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -60,9 +66,12 @@
   .ref .hub .ob > svg.glyph { width: 64px; height: 64px; margin-top: 14px; }
   .ref .tj.linea .ob { height: 84px; padding: 6px 10px; }
   .ref .glifo-g { min-height: 170px; }
-  .ref .falta { grid-template-columns: minmax(0, 1fr); padding-block: 24px; }
-  .ref .falta h1 { font-size: 38px; }
-  .ref .falta-e { order: -1; width: min(300px, 100%); margin-inline: auto; }
+  .ref .falta h1 { font-size: 34px; }
+  .ref .falta-e .glo { font-size: 14px; padding: 6px 11px 7px; }
+  .ref .falta .rel > div { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ref .falta .rel a { padding-block: 6px; }
+  .ref .falta .rel .ob { height: 52px; }
+  .ref .falta .rel .ob svg.glyph { width: 36px; height: 36px; margin: 8px auto; }
   .ref .cuen div { flex: 1 1 auto; }
   .ref .lam-dg .scroll > .dg { min-width: 540px; }
 }

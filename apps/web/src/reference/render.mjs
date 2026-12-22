@@ -24,10 +24,14 @@ for (const s of SYMBOLS) if (!GUIDES[s.stereotype]) throw new Error(`Falta la fi
 for (const c of CONNECTORS) if (!LINKS[c.type]) throw new Error(`Falta la ficha del conector ${c.type} en src/reference`);
 
 /** Un texto «español | english» en su idioma; sin separador es igual en los dos. */
-const de = (lang) => (x) => { if (typeof x !== 'string') return x; const p = x.split(' | '); return p[lang === 'es' ? 0 : 1] ?? p[0]; };
+const de = (lang) => (x) => { if (typeof x !== 'string') return x; const p = x.split(' | '); if (lang === 'es' && p[1]) recuerda(p[0], p[1]); return p[lang === 'es' ? 0 : 1] ?? p[0]; };
 const grupo = (c) => (c.ai ? 'ai' : c.uml ? 'uml' : 'flow');
 const GRUPOS = ['flow', 'ai', 'uml'];
 const slugDe = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// Las anclas van en inglés también en las páginas en español, igual que las rutas: cada texto recuerda su par.
+const PARES = new Map();
+const recuerda = (es, en) => { PARES.set(es, en); return es; };
+const idDe = (texto) => slugDe(PARES.get(texto) ?? texto);
 const plano = (h) => h.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 /* ---------- diagramas de ejemplo ---------- */
@@ -61,7 +65,7 @@ export function exampleDocs(lang) {
 
 /* ---------- piezas de una página ---------- */
 const kit = (lang) => {
-  const t = de(lang), L = (es, en) => (lang === 'es' ? es : en);
+  const t = de(lang), L = (es, en) => (lang === 'es' ? recuerda(es, en) : en);
   const dibujo = (doc, min = 0) => `<div class="scroll"><div class="dg"${min ? ` style="min-width:${min}px"` : ''}>${stringify(paint(doc, { embedStyles: false, title: doc.title }))}</div></div>`;
   const abrir = (q) => `<a class="abre-ed" href="${esc(`${EDITOR}/${q}`)}">${L('Abrir en el editor', 'Open in the editor')}${FLECHA}</a>`;
   let n = 0;
@@ -87,7 +91,7 @@ const kit = (lang) => {
 
 /** Marco común: hero, nav flotante, capítulos, índice y cierre. */
 function marco({ lang, migas, titulo, def, botones, md, escena: dib, num, meta, nav, caps, rel, relTitulo, cierre, ant, sig }) {
-  const { t, L } = kit(lang), usados = new Set(), caps2 = caps.map((c) => { let id = slugDe(c.t); while (usados.has(id)) id += '-2'; usados.add(id); return { ...c, id }; });
+  const { t, L } = kit(lang), usados = new Set(), caps2 = caps.map((c) => { let id = idDe(c.t); while (usados.has(id)) id += '-2'; usados.add(id); return { ...c, id }; });
   return ligero(limpio(`<article class="fic"><header class="hero"><div class="w"><nav class="migas" aria-label="${L('Ruta', 'Breadcrumb')}">${migas.map(([x, h]) => `<a href="${h}">${x}</a>`).join('')}</nav>
   <div class="hero-g"><div class="hero-t"><h1>${titulo}</h1><p class="def">${def}</p><div class="bts">${botones}${md ? `<button class="sec" type="button" data-md="${md}.md">${L('Copiar para IA', 'Copy for AI')}</button>` : ''}</div></div><figure class="hero-d">${dib}</figure></div>
   <ol class="nums hero-n" style="--n:${num.length}">${num.map(([a, b]) => `<li><b>${t(a)}</b><span>${t(b)}</span></li>`).join('')}</ol>
@@ -106,7 +110,7 @@ const glifo = (id) => stringify(iconSvg(id, { class: 'euml glyph' }));
 const muestra = (c) => stringify(h('svg', { class: 'euml', viewBox: '0 0 240 56', role: 'img', 'aria-label': c.name }, h('text', { class: 'el', x: 120, y: 18, style: 'text-anchor:middle' }, c.keyword ?? c.sample), ...edgePath(c.type, [[10, 34], [230, 34]])));
 /** Tarjeta de una página enlazada: una ficha del catálogo, un patrón, un símbolo, un conector o una herramienta. */
 function tarjeta(ruta, lang) {
-  const t = de(lang), L = (es, en) => (lang === 'es' ? es : en), lib = library(lang);
+  const t = de(lang), L = (es, en) => (lang === 'es' ? recuerda(es, en) : en), lib = library(lang);
   const ruta2 = /^p-\d+$/.test(ruta) ? `/patterns/${ruta}` : ruta[0] === '/' ? ruta : `/library/${ruta}`, fin = ruta2.split('/').pop();
   if (ruta2.startsWith('/library/')) { const x = lib.topics.find((q) => q.slug === fin); if (!x) throw new Error(`No existe la ficha ${fin}`); return { href: ruta2, name: x.name, text: x.scene, ob: x.thumb }; }
   if (ruta2.startsWith('/patterns/')) { const x = lib.patterns.find((q) => q.id === fin); return x ? { href: ruta2, name: x.name, text: x.scene, ob: x.thumb } : { href: ruta2, name: L('Patrón RAG', 'RAG pattern'), text: L('El recorrido completo, listo para abrir en el editor', 'The full path, ready to open in the editor'), ob: glifo('rag') }; }
@@ -118,7 +122,7 @@ function tarjeta(ruta, lang) {
 const miniatura = (x) => escena(x.s.replace(/;+\s*$/, ''), 230, 170);
 // Solo el grupo de la página: con los 49 la nav no cabe en la pantalla.
 const navSimbolos = (lang, s) => riel(KIND_NAMES[s.kind], lang === 'es' ? 'Símbolos' : 'Symbols', '/specification/symbols', [SYMBOLS.filter((x) => x.kind === s.kind).map((x) => [symbolHref(x), x.name])], symbolHref(s));
-const navConectores = (lang, c) => riel(nombreGrupo(grupo(c), (es, en) => (lang === 'es' ? es : en)), lang === 'es' ? 'Conectores' : 'Connectors', '/specification/connectors', [CONNECTORS.filter((x) => grupo(x) === grupo(c)).map((x) => [connectorHref(x), x.name])], connectorHref(c));
+const navConectores = (lang, c) => riel(nombreGrupo(grupo(c), (es, en) => (lang === 'es' ? recuerda(es, en) : en)), lang === 'es' ? 'Conectores' : 'Connectors', '/specification/connectors', [CONNECTORS.filter((x) => grupo(x) === grupo(c)).map((x) => [connectorHref(x), x.name])], connectorHref(c));
 const navTools = (lang, sel) => riel(lang === 'es' ? 'Herramientas' : 'Tools', 'eUML', '/tools', [TOOL_PAGES.map((x) => [`/tools/${x.slug}`, de(lang)(x.name)])], sel);
 
 /* ---------- símbolo ---------- */
@@ -141,7 +145,7 @@ export function symbolPage(s, lang) {
   const title = g.t ? t(g.t) : L(`${nombre} (${marca}): símbolo, uso y ejemplo`, `${nombre} symbol (${marca}): meaning and example`);
   const description = recorta(`${s.description} ${L(`Qué representa ${marca}, un ejemplo, cuándo usarlo y el error más común.`, `What ${marca} means, an example diagram, when to use it and a common mistake.`)}`);
   const html = marco({ lang, migas: [[L('Especificación', 'Specification'), '/specification'], [L('Símbolos', 'Symbols'), '/specification/symbols'], [KIND_NAMES[s.kind], `/specification/symbols#cat-${s.kind}`]], titulo: nombre, def: s.description,
-    botones: `<a class="pri" href="#${slugDe(caps[1].t)}">${L('Ver el ejemplo', 'See the example')}</a>`, md: path, escena: k.escenaDe(g, L(`Escena que explica ${nombre}`, `Scene explaining ${nombre}`)), num: g.p,
+    botones: `<a class="pri" href="#${idDe(caps[1].t)}">${L('Ver el ejemplo', 'See the example')}</a>`, md: path, escena: k.escenaDe(g, L(`Escena que explica ${nombre}`, `Scene explaining ${nombre}`)), num: g.p,
     meta: datos.slice(0, 4), nav: navSimbolos(lang, s), caps, relTitulo: L('Sigue con', 'Read next'),
     rel: [...g.g.map((x) => tarjeta(x, lang)), ...relatedSymbols(s, 12).filter((r) => !g.g.includes(symbolHref(r)))].slice(0, g.g.length % 2 ? g.g.length + 1 : g.g.length + 2).map((r) => (r.href ? r : tarjeta(symbolHref(r), lang))),
     cierre: [L('Llévalo a tu sistema', 'Bring it to your system'), L('El editor abre con el diagrama de esta página. Cambia los nombres por los tuyos.', 'The editor opens with this page\'s diagram. Swap the names for yours.'), `${EDITOR}/?library=${ej}`, L('Abrir el editor', 'Open the editor')],
@@ -167,7 +171,7 @@ export function connectorPage(c, lang) {
   const title = g.t ? t(g.t) : L(`${nombre}: conector, notación y ejemplo`, `${nombre} connector: notation, meaning and example`);
   const description = recorta(`${c.description} ${L('Qué significa la línea, un diagrama de ejemplo, cuándo usarla y el error más común.', 'What the line means, an example diagram, when to use it and a common mistake.')}`);
   const html = marco({ lang, migas: [[L('Especificación', 'Specification'), '/specification'], [L('Conectores', 'Connectors'), '/specification/connectors'], [gr, `/specification/connectors#cat-${grupo(c)}`]], titulo: nombre, def: c.description,
-    botones: `<a class="pri" href="#${slugDe(caps[1].t)}">${L('Ver el ejemplo', 'See the example')}</a>`, md: path, escena: k.escenaDe(g, L(`Escena que explica ${nombre}`, `Scene explaining ${nombre}`)), num: g.p, meta: datos.slice(0, 3),
+    botones: `<a class="pri" href="#${idDe(caps[1].t)}">${L('Ver el ejemplo', 'See the example')}</a>`, md: path, escena: k.escenaDe(g, L(`Escena que explica ${nombre}`, `Scene explaining ${nombre}`)), num: g.p, meta: datos.slice(0, 3),
     nav: navConectores(lang, c), caps, relTitulo: L('Sigue con', 'Read next'),
     rel: [...g.g.map((x) => tarjeta(x, lang)), ...relatedConnectors(c, 2).map((r) => ({ href: connectorHref(r), name: r.name, text: r.description, ob: muestra(r), linea: true }))].slice(0, g.g.length % 2 ? g.g.length + 1 : g.g.length + 2),
     cierre: [L('Llévalo a tu sistema', 'Bring it to your system'), L('El editor abre con el diagrama de esta página. Cambia los nombres por los tuyos.', 'The editor opens with this page\'s diagram. Swap the names for yours.'), `${EDITOR}/?library=${ej}`, L('Abrir el editor', 'Open the editor')],
@@ -197,7 +201,7 @@ export function toolPage(slug, lang) {
     return x[p].map((q) => `<p>${t(q)}</p>`).join('');
   };
   const caps = x.cap.map(([ti, l]) => ({ t: t(ti), h: l.map(pieza).join('') }));
-  const donde = slug === 'editor' || slug === 'export' ? [EDITOR, L('Abrir el editor', 'Open the editor')] : slug === 'mcp' ? [`#${slugDe(caps[1].t)}`, L('Conectarlo', 'Connect it')] : ['react', 'svg', 'icons'].includes(slug) ? [`#${slugDe(caps[1].t)}`, L('Ver el código', 'See the code')] : [`#${slugDe(caps.at(-1).t)}`, L('Qué hacer mientras', 'What to do meanwhile')];
+  const donde = slug === 'editor' || slug === 'export' ? [EDITOR, L('Abrir el editor', 'Open the editor')] : slug === 'mcp' ? [`#${idDe(caps[1].t)}`, L('Conectarlo', 'Connect it')] : ['react', 'svg', 'icons'].includes(slug) ? [`#${idDe(caps[1].t)}`, L('Ver el código', 'See the code')] : [`#${idDe(caps.at(-1).t)}`, L('Qué hacer mientras', 'What to do meanwhile')];
   const html = marco({ lang, migas: [[L('Herramientas', 'Tools'), '/tools'], [t(x.kind), `/tools#cat-${slugDe(x.kind.split(' | ')[1])}`]], titulo: t(x.name), def: t(x.tag),
     botones: `<a class="pri" href="${donde[0]}">${donde[1]}</a>`, md: path, escena: k.escenaDe(x, L(`Escena de ${t(x.name)}`, `Scene for ${t(x.name)}`)), num: x.p,
     meta: [[L('Estado', 'Status'), listo ? L('Disponible', 'Available') : L('Pronto', 'Coming soon')], [L('Plan', 'Plan'), t(x.plan)], ...(['react', 'svg', 'icons'].includes(slug) ? [[L('Paquete', 'Package'), `<a href="https://www.npmjs.com/package/@euml/${slug}" rel="noopener">@euml/${slug}</a>`]] : [])],
@@ -209,7 +213,7 @@ export function toolPage(slug, lang) {
 
 /* ---------- índices ---------- */
 const hub = ({ lang, id, migas, h1, p, nav, cabeza, filtro, grupos, unidad, cierre, busca }) => {
-  const L = (es, en) => (lang === 'es' ? es : en), total = grupos.reduce((a, g) => a + g.items.length, 0);
+  const L = (es, en) => (lang === 'es' ? recuerda(es, en) : en), total = grupos.reduce((a, g) => a + g.items.length, 0);
   return ligero(limpio(`<div class="hub"${filtro ? ` data-area="${id}"` : ""}>${nav}<div class="w">${migas ? `<nav class="migas" aria-label="${L('Ruta', 'Breadcrumb')}">${migas}</nav>` : ''}
   <header class="hub-h"><h1>${h1}</h1><p>${p}</p></header>
   ${cabeza}
@@ -220,20 +224,24 @@ const hub = ({ lang, id, migas, h1, p, nav, cabeza, filtro, grupos, unidad, cier
 };
 const cuenta = (l) => `<dl class="cuen">${l.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
 
-/** Lo que muestra la 404: una mesa con un hueco donde iba la pieza y a dónde seguir. */
+// Un 404 sin su 0: dos personajes se lo llevan y el robot lo busca en el hueco.
+const escena404 = () => escena('b 0 50 -14 470 380 14;cuatro -145 -40;ceroh 0 -40;robot 0 -44 .8;cuatro 145 -40;msg -92 212 feliz 1.6;cero 26 180 22 26;doc 128 194 worry 1.4;ld -8 58 .3 -8 116 .3;ld 28 58 .3 28 116 .3;tree -196 176 .55', 900, 540, { pad: 14 });
+
+/** Lo que muestra la 404: el número en obra, la dirección que se pidió (la pone el script de la página) y a dónde seguir. */
 export function notFound(lang) {
-  const { L } = kit(lang), en = lang === 'es' ? '/es' : '';
-  const a = (href, t, s) => `<li><a href="${en}${href}"><b>${t}</b><span>${s}</span></a></li>`;
-  return limpio(`<div class="w falta"><div class="falta-t"><h1>${L('Esta página no existe', 'This page does not exist')}</h1><p class="def">${L('La dirección cambió o tiene una letra de más. Lo que buscas puede estar aquí:', 'The address changed or has a typo. What you need may be here:')}</p>
-  <ul>${a('/library', L('Catálogo', 'Library'), L('Guías de diseño de software, redes, sistemas e IA.', 'Guides on software design, networking, systems and AI.'))}${a('/specification/symbols', L('Símbolos', 'Symbols'), L('Qué representa cada pieza de la notación.', 'What each piece of the notation stands for.'))}${a('/tools', L('Herramientas', 'Tools'), L('El editor, los componentes y el MCP.', 'The editor, the components and the MCP server.'))}</ul></div>
-  <div class="falta-e" aria-hidden="true">${escena('b 0 0 -12 250 160 12;b -70 0 0 46 46 34;b 0 0 0 46 46 1 d;b 70 0 0 46 46 34 k', 460, 330)}</div></div>`);
+  setCatalogLang(lang);
+  const { L } = kit(lang), en = lang === 'es' ? '/es' : '', de = (slug) => library(lang).topics.find((q) => q.slug === slug)?.thumb;
+  const a = (href, t, s, ob) => `<a href="${en}${href}"><span class="ob" aria-hidden="true">${ob}</span><span><b>${t}</b><small>${s}</small></span></a>`;
+  return ligero(limpio(`<div class="w falta"><div class="falta-e" aria-hidden="true">${escena404()}<p class="glo arr">${L('Juro que el 0 estaba aquí', 'I swear the 0 was right here')}</p></div>
+  <h1>${L('Esta página no existe', 'This page does not exist')}</h1><p class="def">${L('No encontramos <code data-ruta>esa dirección</code>. Puede que haya cambiado o que tenga una letra de más.', 'We could not find <code data-ruta>that address</code>. It may have moved, or it may have a typo.')}</p>
+  <nav class="rel" aria-label="${L('Sigue por aquí', 'Keep going')}"><div>${a('/library', L('Catálogo', 'Library'), L('Guías de software, redes e IA', 'Guides on software, networks and AI'), de('rag'))}${a('/specification/symbols', L('Símbolos', 'Symbols'), L('Qué representa cada pieza', 'What each piece stands for'), glifo('agent'))}${a('/tools', L('Herramientas', 'Tools'), L('Editor, componentes y MCP', 'Editor, components and MCP'), escena(TOOL_PAGES[0].s.replace(/;+\s*$/, ''), 230, 170))}</div></nav></div>`));
 }
 
 export function symbolsHub(lang) {
   setCatalogLang(lang);
-  const L = (es, en) => (lang === 'es' ? es : en), t = de(lang);
+  const L = (es, en) => (lang === 'es' ? recuerda(es, en) : en), t = de(lang);
   const TX = { people: 'Quién usa el sistema y desde dónde entra. | Who uses the system and where they come in.', service: 'Lo que corre, avisa y conecta. | What runs, notifies and connects.', data: 'Dónde queda guardado. | Where things are kept.', ai: 'Las piezas de un sistema con modelos de lenguaje. | The pieces of a system with language models.', uml: 'Las formas del estándar, para clases, estados y actividades. | The standard shapes, for classes, states and activities.' };
-  const grupos = KINDS.map((k) => ({ id: k, name: KIND_NAMES[k], corto: { people: L('Personas', 'People'), service: L('Servicios', 'Services'), ai: L('IA', 'AI') }[k], cols: k === 'people' ? 3 : 4, text: TX[k] && t(TX[k]), items: SYMBOLS.filter((s) => s.kind === k).map((s) => ({ href: symbolHref(s), name: s.name, code: `«${s.stereotype}»`, text: s.description, ob: glifo(s.icon), busca: s.extends })), ...(k === 'service' ? { extra: { href: '/specification#zonas', name: L('Zonas', 'Zones'), text: L('Marcos para agrupar piezas por capa, proveedor o límite de confianza.', 'Frames to group pieces by layer, provider or trust boundary.'), ob: escena('b 0 0 0 170 110 1 d;b -46 -10 0 40 40 26;b 20 -10 0 40 40 26 k;b 20 40 0 60 24 10', 230, 170), cls: 'fan' } } : {}) })).filter((g) => g.items.length);
+  const grupos = KINDS.map((k) => ({ id: k, name: KIND_NAMES[k], corto: { people: L('Personas', 'People'), service: L('Servicios', 'Services'), ai: L('IA', 'AI') }[k], cols: k === 'people' ? 3 : 4, text: TX[k] && t(TX[k]), items: SYMBOLS.filter((s) => s.kind === k).map((s) => ({ href: symbolHref(s), name: s.name, code: `«${s.stereotype}»`, text: s.description, ob: glifo(s.icon), busca: s.extends })), ...(k === 'service' ? { extra: { href: '/specification#zones', name: L('Zonas', 'Zones'), text: L('Marcos para agrupar piezas por capa, proveedor o límite de confianza.', 'Frames to group pieces by layer, provider or trust boundary.'), ob: escena('b 0 0 0 170 110 1 d;b -46 -10 0 40 40 26;b 20 -10 0 40 40 26 k;b 20 40 0 60 24 10', 230, 170), cls: 'fan' } } : {}) })).filter((g) => g.items.length);
   const html = hub({ lang, id: 'symbols', migas: `<a href="/specification">${L('Especificación', 'Specification')}</a><span aria-current="page">${L('Símbolos', 'Symbols')}</span>`, h1: L('Símbolos', 'Symbols'),
     p: L('Cada símbolo dice qué es una pieza sin tener que explicarlo. Abre uno para ver qué representa, un ejemplo, cuándo usarlo y el error más común.', 'Each symbol says what a piece is without having to explain it. Open one to see what it stands for, an example, when to use it and the most common mistake.'),
     nav: riel(L('Símbolos', 'Symbols'), L('Especificación', 'Specification'), '/specification', [grupos.map((g) => [`#cat-${g.id}`, g.name])], ''),
@@ -244,7 +252,7 @@ export function symbolsHub(lang) {
 
 export function connectorsHub(lang) {
   setCatalogLang(lang);
-  const L = (es, en) => (lang === 'es' ? es : en);
+  const L = (es, en) => (lang === 'es' ? recuerda(es, en) : en);
   const TX = { flow: L('Cómo se hablan dos servicios: quién llama, quién espera y quién solo avisa.', 'How two services talk: who calls, who waits and who just notifies.'), ai: L('Lo que pasa alrededor de un modelo: pedir una tool, traer contexto, encargar trabajo.', 'What happens around a model: asking for a tool, fetching context, handing over work.'), uml: L('Las líneas del estándar, para clases, casos de uso, secuencias, actividades y estados.', 'The standard lines, for classes, use cases, sequences, activities and states.') };
   const grupos = GRUPOS.map((g) => ({ id: g, name: nombreGrupo(g, L), corto: { flow: L('Servicios', 'Services'), ai: L('IA', 'AI'), uml: 'UML' }[g], cols: g === 'flow' ? 3 : 4, text: TX[g], items: CONNECTORS.filter((c) => grupo(c) === g).map((c) => ({ href: connectorHref(c), name: c.name, code: esc(c.op), text: c.description, ob: muestra(c), cls: 'linea', busca: c.type })) }));
   const html = hub({ lang, id: 'connectors', migas: `<a href="/specification">${L('Especificación', 'Specification')}</a><span aria-current="page">${L('Conectores', 'Connectors')}</span>`, h1: L('Conectores', 'Connectors'),
@@ -257,7 +265,7 @@ export function connectorsHub(lang) {
 
 export function toolsHub(lang) {
   setCatalogLang(lang);
-  const L = (es, en) => (lang === 'es' ? es : en), t = de(lang), listas = TOOL_PAGES.filter((x) => x.status === 'ready').length;
+  const L = (es, en) => (lang === 'es' ? recuerda(es, en) : en), t = de(lang), listas = TOOL_PAGES.filter((x) => x.status === 'ready').length;
   const G = [['draw', L('Para dibujar', 'To draw'), L('Del lienzo al archivo y a la imagen.', 'From the canvas to the file and the image.'), 3], ['code', L('Para tu código', 'For your code'), L('El mismo motor del editor, en tu proyecto.', 'The same engine as the editor, in your project.'), 4], ['ai', L('Con IA', 'With AI'), L('Un asistente que lee y escribe tus diagramas.', 'An assistant that reads and writes your diagrams.'), 1]];
   const grupos = G.map(([id, name, text, cols]) => ({ id, name, text, cols, items: TOOL_PAGES.filter((x) => slugDe(x.kind.split(' | ')[1]) === id).map((x) => ({ href: `/tools/${x.slug}`, name: t(x.name), text: t(x.tag), ob: miniatura(x), cls: x.status === 'soon' ? 'pronto' : '', pie: x.status === 'soon' ? L('Pronto', 'Coming soon') : L('Disponible', 'Available') })) }));
   const html = hub({ lang, id: 'tools', h1: L('Herramientas', 'Tools'),

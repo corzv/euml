@@ -15,5 +15,9 @@ import { notFound } from '../reference/render.mjs';
       document.title = 'Página no encontrada | eUML';
       document.querySelector('[data-falta]').innerHTML = es;
     }
+    // La dirección pedida, como texto y recortada si es muy larga.
+    let ruta = location.pathname;
+    try { ruta = decodeURI(ruta); } catch {}
+    document.querySelector('[data-ruta]').textContent = ruta.length > 60 ? `${ruta.slice(0, 59)}…` : ruta;
   </script>
 </Base>

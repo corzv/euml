@@ -125,9 +125,9 @@ const metaclasses = [...new Set(SYMBOLS.map((s) => s.extends))]
   .sort((a, b) => b.list.length - a.list.length || a.m.localeCompare(b.m));
 
 const TOC: [string, string][] = [
-  ['fundamentos', 'Fundamentos'], ['anatomia', 'Anatomía'], ['presentaciones', 'Presentaciones'], ['clasicos', 'Nodos clásicos'],
-  ['ia', 'Nodos de IA'], ['uml', 'Elementos de UML'], ['zonas', 'Zonas'], ['conectores', 'Conectores'], ['leyenda', 'Leyenda'],
-  ['diagramas', 'Tipos de diagrama'], ['archivo', 'Archivo .euml'], ['notacion', 'Notación textual'], ['movimiento', 'Movimiento'], ['perfil', 'Perfil y metaclases'],
+  ['fundamentals', 'Fundamentos'], ['anatomy', 'Anatomía'], ['presentations', 'Presentaciones'], ['classic', 'Nodos clásicos'],
+  ['ai', 'Nodos de IA'], ['uml', 'Elementos de UML'], ['zones', 'Zonas'], ['connectors', 'Conectores'], ['legend', 'Leyenda'],
+  ['diagrams', 'Tipos de diagrama'], ['file', 'Archivo .euml'], ['notation', 'Notación textual'], ['motion', 'Movimiento'], ['profile', 'Perfil y metaclases'],
 ];
 const clause = (id: string) => String(TOC.findIndex(([t]) => t === id) + 1).padStart(2, '0');
 // Cada lámina lleva su número de figura, como en un plano: sección y orden.
@@ -226,9 +226,9 @@ import { breadcrumbs } from '../../lib/seo';
       </div>
     </section>
 
-    <section class="s" id="fundamentos">
+    <section class="s" id="fundamentals">
       <div class="wrap">
-        <header class="sh"><span class="clause">{clause('fundamentos')}</span><h2>Fundamentos</h2><p>eUML es monocromo a propósito. El significado lo cargan la forma, el tipo de trazo y el estereotipo, así un diagrama se lee igual impreso, en pantalla o en un post.</p></header>
+        <header class="sh"><span class="clause">{clause('fundamentals')}</span><h2>Fundamentos</h2><p>eUML es monocromo a propósito. El significado lo cargan la forma, el tipo de trazo y el estereotipo, así un diagrama se lee igual impreso, en pantalla o en un post.</p></header>
         <div class="found">
           <div class="panel">
             <h3>Color</h3>
@@ -261,9 +261,9 @@ import { breadcrumbs } from '../../lib/seo';
       </div>
     </section>
 
-    <section class="s" id="anatomia">
+    <section class="s" id="anatomy">
       <div class="wrap">
-        <header class="sh"><span class="clause">{clause('anatomia')}</span><h2>Anatomía de un nodo</h2><p>Todos los símbolos comparten la misma estructura, sean clásicos o de IA. Lo que distingue a un símbolo de IA es su ícono y el prefijo ai: de su estereotipo, nada más.</p></header>
+        <header class="sh"><span class="clause">{clause('anatomy')}</span><h2>Anatomía de un nodo</h2><p>Todos los símbolos comparten la misma estructura, sean clásicos o de IA. Lo que distingue a un símbolo de IA es su ícono y el prefijo ai: de su estereotipo, nada más.</p></header>
         <div class="anat">
           <div class="anat-dg"><Diagram doc={anatomy} embedStyles={false} /></div>
           <ol class="parts">
@@ -278,13 +278,13 @@ import { breadcrumbs } from '../../lib/seo';
       </div>
     </section>
 
-    <section class="s" id="presentaciones">
+    <section class="s" id="presentations">
       <div class="wrap">
-        <header class="sh"><span class="clause">{clause('presentaciones')}</span><h2>Presentaciones</h2><p>UML permite mostrar un estereotipo de cuatro formas, y eUML las admite todas. La vista elige una y cada nodo puede cambiarla; el modelo no cambia, así que el mismo diagrama sirve para un plano de arquitectura o para una herramienta de UML clásica.</p></header>
+        <header class="sh"><span class="clause">{clause('presentations')}</span><h2>Presentaciones</h2><p>UML permite mostrar un estereotipo de cuatro formas, y eUML las admite todas. La vista elige una y cada nodo puede cambiarla; el modelo no cambia, así que el mismo diagrama sirve para un plano de arquitectura o para una herramienta de UML clásica.</p></header>
         <div class="pres">
           {PRESENTATIONS.map((p, i) => (
             <figure>
-              <div class="fplate pv"><span class="fig">fig. {clause('presentaciones')}.{i + 1}</span><Diagram doc={symbolDoc(agentDef, p)} embedStyles={false} /></div>
+              <div class="fplate pv"><span class="fig">fig. {clause('presentations')}.{i + 1}</span><Diagram doc={symbolDoc(agentDef, p)} embedStyles={false} /></div>
               <figcaption><b>{PRESENTATION_NAMES[p]}</b><code>{p}</code><span>{PRES_TEXT[p]}</span></figcaption>
             </figure>
           ))}
@@ -293,8 +293,8 @@ import { breadcrumbs } from '../../lib/seo';
       </div>
     </section>
 
-    {[['clasicos', clause('clasicos'), 'Nodos clásicos', 'Lo que ya existe en UML de componentes y despliegue, redibujado para leerse rápido. Cada símbolo es un estereotipo que extiende una metaclase de UML, igual que un perfil oficial.', classic],
-      ['ia', clause('ia'), 'Nodos de IA', 'Conceptos que UML no puede expresar hoy sin abusar de «component». Se dibujan igual que los clásicos y se reconocen por su ícono y por el espacio de nombres ai: en el estereotipo.', ai]].map(([id, clause, title, text, list]) => (
+    {[['classic', clause('classic'), 'Nodos clásicos', 'Lo que ya existe en UML de componentes y despliegue, redibujado para leerse rápido. Cada símbolo es un estereotipo que extiende una metaclase de UML, igual que un perfil oficial.', classic],
+      ['ai', clause('ai'), 'Nodos de IA', 'Conceptos que UML no puede expresar hoy sin abusar de «component». Se dibujan igual que los clásicos y se reconocen por su ícono y por el espacio de nombres ai: en el estereotipo.', ai]].map(([id, clause, title, text, list]) => (
       <section class="s" id={id as string}>
         <div class="wrap">
           <header class="sh"><span class="clause">{clause}</span><h2>{title}</h2><p>{text}</p></header>
@@ -335,16 +335,16 @@ import { breadcrumbs } from '../../lib/seo';
       </div>
     </section>
 
-    <section class="s" id="zonas">
+    <section class="s" id="zones">
       <div class="wrap">
-        <header class="sh"><span class="clause">{clause('zonas')}</span><h2>Zonas</h2><p>Contenedores para agrupar por capa. Se anidan: una plataforma contiene proveedores, que contienen repositorios, que contienen servicios.</p></header>
+        <header class="sh"><span class="clause">{clause('zones')}</span><h2>Zonas</h2><p>Contenedores para agrupar por capa. Se anidan: una plataforma contiene proveedores, que contienen repositorios, que contienen servicios.</p></header>
         {[['Del perfil', profileZones], ['De UML 2.5', umlZones]].map(([group, kinds]) => (
           <div class="cgroup">
             <h3>{group}</h3>
             <div class="zgrid" data-fill="plate">
               {(kinds as ZoneKind[]).map((k) => (
                 <div class="zcard fplate-host">
-                  <div class="fplate zv"><span class="fig">fig. {clause('zonas')}.{zoneFig(k)}</span><Diagram doc={zoneDoc(k)} embedStyles={false} /></div>
+                  <div class="fplate zv"><span class="fig">fig. {clause('zones')}.{zoneFig(k)}</span><Diagram doc={zoneDoc(k)} embedStyles={false} /></div>
                   <h3>{ZONES[k]}</h3>
                   <p>{ZONE_INFO[k].description}</p>
                 </div>
@@ -355,9 +355,9 @@ import { breadcrumbs } from '../../lib/seo';
       </div>
     </section>
 
-    <section class="s" id="conectores">
+    <section class="s" id="connectors">
       <div class="wrap">
-        <header class="sh"><span class="clause">{clause('conectores')}</span><h2>Conectores</h2><p>La etiqueta va sobre la línea, sin fondo, en minúsculas y con el protocolo o la acción. En tramos verticales va a la derecha. La flecha apunta hacia quien recibe.</p></header>
+        <header class="sh"><span class="clause">{clause('connectors')}</span><h2>Conectores</h2><p>La etiqueta va sobre la línea, sin fondo, en minúsculas y con el protocolo o la acción. En tramos verticales va a la derecha. La flecha apunta hacia quien recibe.</p></header>
         {([['Flujo', PROFILE.filter((c) => !c.ai)], ['IA', PROFILE.filter((c) => c.ai)], ['Relaciones de UML 2.5', UML_RELATIONS]] as const).map(([group, list]) => (
           <div class="cgroup">
             <h3>{group}</h3>
@@ -377,9 +377,9 @@ import { breadcrumbs } from '../../lib/seo';
       </div>
     </section>
 
-    <section class="s" id="leyenda">
+    <section class="s" id="legend">
       <div class="wrap">
-        <header class="sh"><span class="clause">{clause('leyenda')}</span><h2>Leyenda</h2><p>Todo diagrama eUML lleva su recuadro «Key». El editor lo genera solo, con únicamente los elementos que aparecen en el lienzo.</p></header>
+        <header class="sh"><span class="clause">{clause('legend')}</span><h2>Leyenda</h2><p>Todo diagrama eUML lleva su recuadro «Key». El editor lo genera solo, con únicamente los elementos que aparecen en el lienzo.</p></header>
         <div class="keywrap">
           <div class="prose">
             <p><b>Por qué es obligatoria.</b> Un diagrama por capas mezcla protocolos, colas y llamadas a modelos en el mismo plano. Sin leyenda, un punteado puede significar cualquier cosa.</p>
@@ -391,9 +391,9 @@ import { breadcrumbs } from '../../lib/seo';
       </div>
     </section>
 
-    <section class="s" id="diagramas">
+    <section class="s" id="diagrams">
       <div class="wrap">
-        <header class="sh"><span class="clause">{clause('diagramas')}</span><h2>Tipos de diagrama</h2><p>El tipo de diagrama solo filtra la biblioteca para que tengas a la mano lo que usas: el lienzo acepta cualquier elemento en cualquier diagrama. La secuencia es la única con un lienzo propio, con los participantes en fila y los mensajes en orden.</p></header>
+        <header class="sh"><span class="clause">{clause('diagrams')}</span><h2>Tipos de diagrama</h2><p>El tipo de diagrama solo filtra la biblioteca para que tengas a la mano lo que usas: el lienzo acepta cualquier elemento en cualquier diagrama. La secuencia es la única con un lienzo propio, con los participantes en fila y los mensajes en orden.</p></header>
         <div class="tbl">
           <table class="dtab">
             <thead><tr><th>Diagrama</th><th>Elementos</th><th>Zonas</th></tr></thead>
@@ -416,9 +416,9 @@ import { breadcrumbs } from '../../lib/seo';
       </div>
     </section>
 
-    <section class="s" id="archivo">
+    <section class="s" id="file">
       <div class="wrap">
-        <header class="sh"><span class="clause">{clause('archivo')}</span><h2>El archivo .euml</h2><p>Un diagrama es un archivo JSON que separa el modelo de sus vistas. El modelo dice qué existe y cómo se relaciona; la vista dice dónde se dibuja. Así el mismo elemento puede aparecer en más de un diagrama, y la notación textual sale del modelo sin cargar posiciones.</p></header>
+        <header class="sh"><span class="clause">{clause('file')}</span><h2>El archivo .euml</h2><p>Un diagrama es un archivo JSON que separa el modelo de sus vistas. El modelo dice qué existe y cómo se relaciona; la vista dice dónde se dibuja. Así el mismo elemento puede aparecer en más de un diagrama, y la notación textual sale del modelo sin cargar posiciones.</p></header>
         <div class="filewrap">
           <div class="halves">
             <div class="half"><small>model</small><b>Qué existe</b><p>Elementos, conectores y zonas, con sus nombres y relaciones. De aquí sale la notación textual.</p></div>
@@ -439,9 +439,9 @@ import { breadcrumbs } from '../../lib/seo';
       </div>
     </section>
 
-    <section class="s" id="notacion">
+    <section class="s" id="notation">
       <div class="wrap">
-        <header class="sh"><span class="clause">{clause('notacion')}</span><h2>Notación textual</h2><p>La misma arquitectura en texto, para que un asistente de IA la lea o la modifique. El editor la usa para importar y exportar; no guarda posiciones.</p></header>
+        <header class="sh"><span class="clause">{clause('notation')}</span><h2>Notación textual</h2><p>La misma arquitectura en texto, para que un asistente de IA la lea o la modifique. El editor la usa para importar y exportar; no guarda posiciones.</p></header>
         <div class="keywrap">
           <div class="prose">
             <p><b>Elementos.</b> Una línea por elemento: su estereotipo y su id.</p>
@@ -453,16 +453,16 @@ import { breadcrumbs } from '../../lib/seo';
       </div>
     </section>
 
-    <section class="s" id="movimiento">
+    <section class="s" id="motion">
       <div class="wrap">
-        <header class="sh"><span class="clause">{clause('movimiento')}</span><h2>Movimiento</h2><p>El movimiento sale del mismo trazo, sin color ni brillos, y siempre es opcional: se activa por capas y respeta la preferencia de reducir movimiento.</p></header>
+        <header class="sh"><span class="clause">{clause('motion')}</span><h2>Movimiento</h2><p>El movimiento sale del mismo trazo, sin color ni brillos, y siempre es opcional: se activa por capas y respeta la preferencia de reducir movimiento.</p></header>
         <MotionGrammar client:visible lang={langOf(Astro.url.pathname)} />
       </div>
     </section>
 
-    <section class="s" id="perfil">
+    <section class="s" id="profile">
       <div class="wrap">
-        <header class="sh"><span class="clause">{clause('perfil')}</span><h2>Perfil y metaclases</h2><p>eUML no es un lenguaje nuevo. Es un perfil de UML 2.5: cada símbolo es un estereotipo que extiende una metaclase existente, y una herramienta que no conoce el perfil lee cada elemento como su metaclase base. Esta tabla es la definición del perfil.</p></header>
+        <header class="sh"><span class="clause">{clause('profile')}</span><h2>Perfil y metaclases</h2><p>eUML no es un lenguaje nuevo. Es un perfil de UML 2.5: cada símbolo es un estereotipo que extiende una metaclase existente, y una herramienta que no conoce el perfil lee cada elemento como su metaclase base. Esta tabla es la definición del perfil.</p></header>
         <div class="tbl">
           <table class="mtab">
             <thead><tr><th>Metaclase de UML 2.5</th><th>Estereotipos y elementos que la usan</th></tr></thead>

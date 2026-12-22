@@ -5,6 +5,7 @@
 //   a x1 y1 x2 y2 z    flecha plana                t x y z tam texto  letra sobre una cara de arriba
 //   g x y z w n        renglones impresos          r x0 x1 z0 z1 y    hueco en la cara izquierda
 //   o x y z r          disco en la cara izquierda  h x y z r n        hueco en la cara de arriba
+//   cuatro x y z h     un 4 acostado               cero x y z h       un 0 acostado de lado (ceroh es su hueco punteado)
 //   arc x1 y1 x2 y2 h  arco en el aire             n x y z            punto
 // Al final: k en oscuro, d fantasma punteado, ! se dibuja después de lo demás.
 import * as k from "./iso-kit.mjs";
@@ -32,8 +33,16 @@ export const torre = (m, P, x, y, lados, h = 62, activa = false) => {
 export const hueco = (P, x, y, z, r, lados) => `<path class="rc-floor" d="${k.onTop(k.circleRing(x, y, r, lados), z, P, true)}"/><path class="iso-line" data-tone="hi" d="${k.onTop(k.circleRing(x, y, r, lados), z, P, true)}"/>`;
 export const buzon = (m, P, x, y, on) => { const B = { x: x - 18, y: y - 18, w: 36, d: 36, r: 4 }; return m.halo(B, 0, 2, 4) + `<g class="${on ? "dk" : ""}">${m.S(k.slabOf(B, 0, 58, P, 4, 1), { tone: "hi" })}</g>` + m.S(k.slabOf({ x: x - 22, y: y - 22, w: 44, d: 44, r: 4 }, 58, 8, P, 4, 1), { tone: "hi", lit: true }) + nicho(P, x - 12, x + 12, 38, 44, y + 18) + m.S(k.slabOf({ x: x - 12, y: y + 18, w: 24, d: 2, r: 0.5 }, 14, 14, P, 2), { tone: "hi" }); };
 
+// Números acostados de la 404: el 4 es una sola silueta; el 0, una losa con las dos paredes que se ven por el hueco
+const QUATRO = [[0, 0], [36, 0], [36, 68], [74, 68], [74, 0], [110, 0], [110, 160], [74, 160], [74, 104], [0, 104]];
+const cuatro = (m, P, x, y, z = 0, h = 30) => { const an = QUATRO.map(([a, b]) => [x - 55 + a, y - 80 + b]); return m.halo({ x: x - 55, y: y - 80, w: 110, d: 160, r: 4 }, 0, 2, 4) + m.S(k.extrude(an, z, h, P, { convex: false }), { tone: "hi", lit: true }); };
+const cero = (m, P, x, y, z = 0, h = 30) => { const T = z + h, [a, b, c, d] = [x - 44, y - 19, x + 44, y + 19], q = (...l) => "M" + l.map((p) => k.iso(p, P).map(f).join(",")).join("L") + "Z";
+  return `<g class="dk">${m.S(k.slabOf({ x: x - 80, y: y - 55, w: 160, d: 110, r: 22 }, z, h, P, 8, 0.8), { tone: "hi" })}</g><path class="cero-f" d="${q([a, b, T], [c, b, T], [c, d, T], [a, d, T])}"/><path class="rc-wall" d="${q([a, b, T], [c, b, T], [c, b, z], [a, b, z])}"/><path class="rc-wall2" d="${q([a, b, T], [a, d, T], [a, d, z], [a, b, z])}"/>` + `<path class="iso-line" data-tone="hi" d="${q([a, b, T], [c, b, T], [c, d, T], [a, d, T])}"/>`; };
+const ceroh = (m, P, x, y) => m.L(k.planOutline({ x: x - 55, y: y - 80, w: 110, d: 160, r: 22 }, 0.3, P, 8), { tone: "mid", dashed: true });
+
 // Piezas con nombre: [función, medio ancho, medio fondo, alto]
 const PIEZAS = {
+  cuatro: [(m, P, x, y, z = 0, h = 30) => cuatro(m, P, x, y, +z, +h), 55, 80, 30], cero: [(m, P, x, y, z = 0, h = 30) => cero(m, P, x, y, +z, +h), 80, 55, 30], ceroh: [ceroh, 55, 80, 1],
   robot: [(m, P, x, y, s = 1) => m.robot(x, y, { s: +s }), 30, 30, 134], jenga: [(m, P, x, y, r) => jenga(m, P, x, y, +r), 38, 60, 122],
   doc: [(m, P, x, y, mood = "ok", s = 1.2) => m.critter(x, y, { kind: "doc", mood, s: +s }), 18, 8, 56], msg: [(m, P, x, y, mood = "ok", s = 1.2) => m.critter(x, y, { kind: "msg", mood, s: +s }), 20, 8, 42], box: [(m, P, x, y, mood = "ok", s = 1.2) => m.critter(x, y, { kind: "box", mood, s: +s }), 16, 14, 40],
   db: [(m, P, x, y, r = 24) => m.db(x, y, +r), 26, 26, 58], server: [(m, P, x, y, h = 90) => m.server(x - 20, y - 18, +h), 22, 20, 92], chip: [(m, P, x, y, w = 40) => m.chip(x - w / 2, y - w / 2, +w), 24, 24, 9],
@@ -52,6 +61,7 @@ const cajaDe = ({ id, a }) => { const v = a.map(Number);
   if (id === "arc") return [[Math.min(v[0], v[2]), Math.min(v[1], v[3]), 0], [Math.max(v[0], v[2]), Math.max(v[1], v[3]), v[4] * 0.75]];
   if (id[0] === "l" && id.length < 3) return [[Math.min(...v.filter((_, i) => i % 3 === 0)), Math.min(...v.filter((_, i) => i % 3 === 1)), Math.min(...v.filter((_, i) => i % 3 === 2))], [Math.max(...v.filter((_, i) => i % 3 === 0)), Math.max(...v.filter((_, i) => i % 3 === 1)), Math.max(...v.filter((_, i) => i % 3 === 2))]];
   const z = id === "cinta" ? cinta : PIEZAS[id]; if (!z) return null; const w = id === "cinta" && a[2] ? v[2] / 2 : z[1], q = id === "robot" && a[2] ? v[2] : 1;
+  if (id === "cero") return [[v[0] - 80, v[1] - 55, v[2]], [v[0] + 80, v[1] + 55, v[2] + v[3]]];
   return [[v[0] - w * q, v[1] - z[2] * q, 0], [v[0] + w * q, v[1] + z[2] * q, z[3] * q]]; };
 export const limites = (txt, dx = 0, dy = 0) => leer(txt).flatMap((q) => { const c = cajaDe(q); if (!c) return []; const [[a, b, z0], [e, g, z1]] = c; return [[a, b, z0], [a, g, z0], [e, b, z0], [e, g, z0], [a, b, z1], [a, g, z1], [e, b, z1], [e, g, z1]].map(([x, y, z]) => [x + dx, y + dy, z]); });
 
