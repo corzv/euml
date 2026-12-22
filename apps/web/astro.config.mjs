@@ -8,6 +8,8 @@ import sentry from '@sentry/astro';
 export default defineConfig({
   site: 'https://euml.dev',
   output: 'static',
+  // El hub de patrones ahora es parte del catálogo. En producción lo resuelve vercel.json (301); esto es para verlo en local.
+  redirects: { '/patterns': '/library/ai-patterns', '/es/patterns': '/es/library/ai-patterns' },
   // Sentry solo en el navegador (sentry.client.config.ts): el sitio es estático.
   // Con SENTRY_AUTH_TOKEN en el build, sube los source maps al proyecto euml-web.
   integrations: [react(), mdx(), sentry({ org: 'euml', project: 'euml-web', authToken: process.env.SENTRY_AUTH_TOKEN, telemetry: false, enabled: { client: true, server: false } })],

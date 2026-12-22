@@ -1,0 +1,38 @@
+---
+// Las áreas (/library/networking) y las fichas (/library/tcp). Las dos salen armadas de src/library/engine.mjs.
+import Base from '../../../layouts/Base.astro';
+import '@fontsource/bangers/latin-400.css';
+import '../../../library/library.css';
+import { langOf, pathIn, withLangs } from '../../../i18n';
+import { library } from '../../../library/engine.mjs';
+import { AREA_META, TOPIC_META, areaPath, topicPath } from '../../../library/meta.mjs';
+import { breadcrumbs, collectionPage, libraryArticle } from '../../../lib/seo';
+
+export function getStaticPaths() {
+  const built = new Set(library('es').topics.map((t) => t.slug));
+  return withLangs([...AREA_META.map((a) => a.slug), ...TOPIC_META.map((t) => t.slug).filter((s) => built.has(s))].map((slug) => ({ params: { slug } })));
+}
+
+const { slug } = Astro.params;
+const lang = langOf(Astro.url.pathname);
+const lib = library(lang);
+const home: [string, string] = [lang === 'es' ? 'Catálogo' : 'Library', '/library'];
+const topicMeta = TOPIC_META.find((t) => t.slug === slug);
+const areaMeta = AREA_META.find((a) => (topicMeta ? a.id === topicMeta.area : a.slug === slug))!;
+const area = lib.areas.find((a) => a.id === areaMeta.id)!;
+const topic = topicMeta && lib.topics.find((t) => t.slug === slug)!;
+const meta = topicMeta ?? areaMeta;
+const title = meta.title[lang], description = meta.description[lang];
+const crumbs: [string, string][] = [home, [area.name, areaPath(areaMeta)]];
+const jsonLd = topic
+  ? [libraryArticle({ title, description, path: topicPath(topicMeta!), section: area.name, minutes: topic.minutes, lang }), breadcrumbs([...crumbs, [topic.name, topicPath(topicMeta!)]])]
+  : [collectionPage(area.name, description, areaPath(areaMeta), area.topics), breadcrumbs(crumbs)];
+---
+
+<Base title={`${title} | eUML`} description={description} full={!!topic} jsonLd={jsonLd} markdown={topic ? pathIn(lang, `/library/${slug}.md`) : undefined}>
+  <main class="lib iso" set:html={topic ? topic.html : area.html} />
+</Base>
+
+<script>
+  import '../../../library/client.mjs';
+</script>

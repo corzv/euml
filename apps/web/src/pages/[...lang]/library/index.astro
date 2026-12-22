@@ -1,0 +1,26 @@
+---
+// Portada del catálogo: las siete áreas, los recorridos y el índice de todas las fichas.
+import Base from '../../../layouts/Base.astro';
+import '@fontsource/bangers/latin-400.css';
+import '../../../library/library.css';
+import { langOf, langPaths } from '../../../i18n';
+import { library } from '../../../library/engine.mjs';
+import { AREA_META, HOME_META, areaPath } from '../../../library/meta.mjs';
+import { breadcrumbs, collectionPage } from '../../../lib/seo';
+export const getStaticPaths = langPaths;
+const lang = langOf(Astro.url.pathname);
+const lib = library(lang);
+const name = lang === 'es' ? 'Catálogo' : 'Library';
+// El buscador vive en JSON: el prefijo /es de sus enlaces se pone aquí, porque el middleware solo ve atributos.
+const temas = lib.search.map((x) => ({ ...x, h: (lang === 'es' ? '/es' : '') + x.h }));
+const areas = lib.areas.map((a) => ({ name: a.name, path: areaPath(AREA_META.find((m) => m.id === a.id)!) }));
+---
+
+<Base title={`${HOME_META.title[lang]} | eUML`} description={HOME_META.description[lang]} jsonLd={[collectionPage(name, HOME_META.description[lang], '/library', areas), breadcrumbs([[name, '/library']])]}>
+  <main class="lib iso" set:html={lib.home} />
+  <script type="application/json" id="temas" is:inline set:html={JSON.stringify(temas).replace(/</g, '\\u003c')} />
+</Base>
+
+<script>
+  import '../../../library/client.mjs';
+</script>

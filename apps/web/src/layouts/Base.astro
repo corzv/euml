@@ -4,7 +4,7 @@ import Logo from '../components/Logo.astro';
 import Footer from '../components/Footer.astro';
 import { DIAGRAM_CSS } from '@euml/svg';
 import { editorUrl } from '../editor-link';
-import type { JsonLd } from '../lib/seo';
+import { localizeJsonLd, type JsonLd } from '../lib/seo';
 import { ogImageFor } from '../lib/og';
 import { ClientRouter } from 'astro:transitions';
 import { langOf, pathIn, stripLang } from '../i18n';
@@ -28,8 +28,8 @@ const lang = langOf(path);
 const bare = stripLang(path).replace(/\/$/, '') || '/';
 const urlIn = (l: 'en' | 'es') => new URL(pathIn(l, bare), site).href;
 const canonical = urlIn(lang);
-// Imagen para compartir de la página (public/og, generada con scripts/og.mjs); la misma en los dos idiomas.
-const ogImage = new URL(ogImageFor(bare), site).href;
+// Imagen para compartir de la página (public/og, generada con scripts/og.mjs): la misma en los dos idiomas, salvo las del catálogo (tienen una por idioma).
+const ogImage = new URL(ogImageFor(bare, lang), site).href;
 const current = (prefix: string) => (bare === prefix || bare.startsWith(prefix + '/') ? 'page' : undefined);
 ---
 
@@ -57,7 +57,7 @@ const current = (prefix: string) => (bare === prefix || bare.startsWith(prefix +
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     {markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
-    {jsonLd.map((d) => <script type="application/ld+json" is:inline set:html={JSON.stringify(d)} />)}
+    {jsonLd.map((d) => <script type="application/ld+json" is:inline set:html={JSON.stringify(localizeJsonLd(d, lang)).replace(/</g, '\\u003c')} />)}
     <!-- Estilos del diagrama una sola vez para toda la página (leyendas y muestras fuera de un <Diagram>). -->
     <style is:inline set:html={DIAGRAM_CSS}></style>
     <script is:inline>
@@ -81,7 +81,7 @@ const current = (prefix: string) => (bare === prefix || bare.startsWith(prefix +
         <a class="brand" href="/" aria-label="eUML, inicio"><Logo /><span class="wm"><span>e</span>UML</span></a>
         <nav aria-label="Principal">
           <a href="/specification" aria-current={current('/specification')}>Especificación</a>
-          <a href="/patterns" aria-current={current('/patterns')}>Patrones</a>
+          <a href="/library" aria-current={current('/library') ?? current('/patterns')}>Catálogo</a>
           <a href="/tools" aria-current={current('/tools')}>Herramientas</a>
           <a href="/pricing" aria-current={current('/pricing')}>Precios</a>
           <span class="nsep" aria-hidden="true"></span>

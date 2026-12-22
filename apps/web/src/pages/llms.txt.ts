@@ -8,6 +8,8 @@ import { connectorHref, symbolHref } from '../lib/spec';
 import { TOOLS, toolHref } from '../lib/tools';
 import { SITE } from '../lib/seo';
 import { tx } from '../i18n/html';
+import { library } from '../library/engine.mjs';
+import { AREA_META, TOPIC_META, areaPath, topicPath } from '../library/meta.mjs';
 
 export const GET: APIRoute = () => {
   const md = (name: string, path: string, note: string) => `- [${name}](${SITE}${path}.md): ${note}`;
@@ -22,7 +24,11 @@ export const GET: APIRoute = () => {
     ...SYMBOLS.map((s) => md(`${s.name} («${s.stereotype}»)`, symbolHref(s), s.description)),
     '', '### Connectors', '',
     ...CONNECTORS.map((c) => md(`${c.name} (${c.op})`, connectorHref(c), c.description)),
-    '', '## Patterns', '',
+    '', '## Library', '',
+    `Guides to architecture, patterns, networking, databases, security and AI. Each one is also Markdown, and its diagram is JSON at the same address with .json.`,
+    ...AREA_META.flatMap((a) => ['', `### [${library('en').areas.find((x) => x.id === a.id)!.name}](${SITE}${areaPath(a)})`, '',
+      ...library('en').topics.filter((t) => t.area === a.id).map((t) => md(t.name, topicPath(t), TOPIC_META.find((m) => m.id === t.id)!.description.en))]),
+    '', '## AI patterns', '',
     ...PATTERNS.map((p) => md(`${p.id.toUpperCase()} ${tx(p.title)}`, `/patterns/${p.id}`, `${tx(p.category)} pattern; the diagram as JSON is at ${SITE}/patterns/${p.id}.json`)),
     '', '## Tools', '',
     ...TOOLS.map((t) => md(`${tx(t.name)} (${tx(t.status)})`, toolHref(t), tx(t.tagline))),

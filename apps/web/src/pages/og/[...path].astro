@@ -7,6 +7,8 @@ import { EXAMPLES, patternById } from '@euml/patterns';
 import ToolVisual from '../../components/ToolVisual.astro';
 import logoRaw from '../../components/logo-grid.svg?raw';
 import { OG_CARDS, type OgCard } from '../../lib/og';
+import { library } from '../../library/engine.mjs';
+import '../../library/library.css';
 import type { ToolVisual as TV } from '../../lib/tools';
 
 export const getStaticPaths = () => OG_CARDS.map((card) => ({ params: { path: card.path === '/' ? 'index' : card.path.slice(1) }, props: { card } }));
@@ -17,7 +19,7 @@ const logo = logoRaw.replace(/<!--[\s\S]*?-->\s*/, '').replace(/<title>[\s\S]*?<
 ---
 
 <!doctype html>
-<html lang="es" data-theme="light">
+<html lang={card.lang ?? 'es'} data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="robots" content="noindex" />
@@ -39,6 +41,7 @@ const logo = logoRaw.replace(/<!--[\s\S]*?-->\s*/, '').replace(/<title>[\s\S]*?<
         {doc && <Diagram doc={doc} embedStyles={false} />}
         {v.kind === 'icon' && <Icon id={v.icon} className="glyph" />}
         {v.kind === 'edge' && <svg class="euml" viewBox="0 0 300 60"><EdgePath type={v.type as never} points={[[10, 30], [290, 30]]} /></svg>}
+        {v.kind === 'library' && <div class="lib iso" set:html={library(card.lang ?? 'es').topics.find((t) => t.id === v.id)?.hero} />}
         {v.kind === 'tool' && <ToolVisual kind={v.visual as TV} />}
       </figure>
     </main>
@@ -63,6 +66,10 @@ const logo = logoRaw.replace(/<!--[\s\S]*?-->\s*/, '').replace(/<title>[\s\S]*?<
   .v-icon, .v-edge { padding: 40px; }
   .v-icon :global(svg.glyph) { width: 58%; height: 58%; }
   .v-edge > :global(svg) { height: auto; }
+  /* El catálogo muestra su escena sobre papel liso, como en la ficha. */
+  .v-library { background-image: none; background-color: var(--paper); }
+  .v-library > div { width: 100%; height: 100%; display: grid; place-items: center; }
+  .v-library > div > :global(svg) { width: 100%; height: 100%; max-height: 490px; }
   .v-tool { padding: 0; }
   .v-tool > :global(.tv) { width: 100%; height: 100%; }
 </style>
