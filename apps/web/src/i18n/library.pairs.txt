@@ -1,0 +1,22 @@
+# Catálogo (Library): menú, pie y enlaces que salen en todo el sitio. El contenido de las fichas vive en src/library/en.
+
+Catálogo
+Library
+
+Ver el catálogo
+Browse the library
+
+Diseño de código
+Code design
+
+Redes y web
+Networking and web
+
+Sistemas
+Systems
+
+Todo el catálogo
+The whole library
+
+Patrones de IA
+AI patterns

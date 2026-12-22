@@ -1087,7 +1087,14 @@ export const EN: Record<string, string> = {
  "Modelo (LLM)": "Model (LLM)",
  "+ exportar: solo .euml": "+ export: .euml only",
  "operaciones": "operations",
- "web y móvil": "web and mobile"
+ "web y móvil": "web and mobile",
+ "Catálogo": "Library",
+ "Ver el catálogo": "Browse the library",
+ "Diseño de código": "Code design",
+ "Redes y web": "Networking and web",
+ "Sistemas": "Systems",
+ "Todo el catálogo": "The whole library",
+ "Patrones de IA": "AI patterns"
 };
 
 // Lo que dibuja public/landing/landing.js en el navegador: la portada en inglés lo traduce ahí mismo.

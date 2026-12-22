@@ -25,7 +25,7 @@ export function t(es) {
 export function th(html) {
   if (lang === 'es' || typeof html !== 'string' || !letters(html)) return html;
   if (!html.includes('<')) return t(html);
-  const m = new Set(), o = translateHtml(html, words, m);
+  const m = new Set(), o = translateHtml(`<div>${html}</div>`, words, m).slice(5, -6); // el contenedor cubre los textos sueltos del primer nivel
   for (const k of m) if (!done.has(k)) missing.text.add(k);
   return o;
 }
