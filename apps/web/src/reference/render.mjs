@@ -224,15 +224,25 @@ const hub = ({ lang, id, migas, h1, p, nav, cabeza, filtro, grupos, unidad, cier
 };
 const cuenta = (l) => `<dl class="cuen">${l.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
 
-// Un 404 sin su 0: dos personajes se lo llevan y el robot lo busca en el hueco.
-const escena404 = () => escena('b 0 50 -14 470 380 14;cuatro -145 -40;ceroh 0 -40;robot 0 -44 .8;cuatro 145 -40;msg -92 212 feliz 1.6;cero 26 180 22 26;doc 128 194 worry 1.4;ld -8 58 .3 -8 116 .3;ld 28 58 .3 28 116 .3;tree -196 176 .55', 900, 540, { pad: 14 });
+// El 404 de cubos apilados, un renglón por piso y de abajo hacia arriba: los dos 4 enteros y el 0 a medio armar, con lo que
+// falta en punteado. Todo lleva "!" para dibujarse en el orden de la lista: el muro primero y los personajes al frente.
+const CUATRO = [[4], [4], [0, 1, 2, 3, 4], [0, 4], [0, 4], [0, 4]], CERO = [[0, 1, 2, 3, 4], [0, 4], [0, 4], [0, 4], [0, 4], [0, 1, 2, 3, 4]];
+const escena404 = () => {
+  const u = 26, y = -50, cubo = (x, yy, z, m = '') => `b ${x} ${yy} ${z} ${u - 1} ${u - 1} ${u - 1} ${m} !`;
+  const muro = CUATRO.flatMap((_, z) => [[CUATRO, -260], [CERO, -52], [CUATRO, 156]].flatMap(([n, x0]) => n[z].map((k) => {
+    if (n === CERO && z === 2 && k === 0) return cubo(x0, y, z * u + 10, 'k');
+    return cubo(x0 + k * u, y, z * u, n === CERO && (z > 2 || (z === 2 && k === 0)) ? 'd' : '');
+  })));
+  return escena(['b 0 30 -14 590 270 14', ...muro, cubo(-226, 104, 0), 'msg -168 92 feliz 1.6 !', cubo(-112, 122, 0),
+    cubo(0, 62, 0), cubo(28, 50, 0), cubo(14, 56, u), cubo(10, 108, 0), 'doc 96 96 worry 1.5 !', 'robot 222 96 .75 !'].join(';'), 900, 560, { pad: 14 });
+};
 
 /** Lo que muestra la 404: el número en obra, la dirección que se pidió (la pone el script de la página) y a dónde seguir. */
 export function notFound(lang) {
   setCatalogLang(lang);
   const { L } = kit(lang), en = lang === 'es' ? '/es' : '', de = (slug) => library(lang).topics.find((q) => q.slug === slug)?.thumb;
   const a = (href, t, s, ob) => `<a href="${en}${href}"><span class="ob" aria-hidden="true">${ob}</span><span><b>${t}</b><small>${s}</small></span></a>`;
-  return ligero(limpio(`<div class="w falta"><div class="falta-e" aria-hidden="true">${escena404()}<p class="glo arr">${L('Juro que el 0 estaba aquí', 'I swear the 0 was right here')}</p></div>
+  return ligero(limpio(`<div class="w falta"><div class="falta-e" aria-hidden="true">${escena404()}<p class="glo">${L('Juro que el 0 estaba aquí', 'I swear the 0 was right here')}</p></div>
   <h1>${L('Esta página no existe', 'This page does not exist')}</h1><p class="def">${L('No encontramos <code data-ruta>esa dirección</code>. Puede que haya cambiado o que tenga una letra de más.', 'We could not find <code data-ruta>that address</code>. It may have moved, or it may have a typo.')}</p>
   <nav class="rel" aria-label="${L('Sigue por aquí', 'Keep going')}"><div>${a('/library', L('Catálogo', 'Library'), L('Guías de software, redes e IA', 'Guides on software, networks and AI'), de('rag'))}${a('/specification/symbols', L('Símbolos', 'Symbols'), L('Qué representa cada pieza', 'What each piece stands for'), glifo('agent'))}${a('/tools', L('Herramientas', 'Tools'), L('Editor, componentes y MCP', 'Editor, components and MCP'), escena(TOOL_PAGES[0].s.replace(/;+\s*$/, ''), 230, 170))}</div></nav></div>`));
 }
