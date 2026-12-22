@@ -49,8 +49,10 @@ if (hub) { const q = $(".bq input", hub), ahora = () => $('[data-cat][aria-press
   $$("[data-cat]", hub).forEach((b) => b.addEventListener("click", () => pone(b.dataset.cat))); q.addEventListener("input", () => pone(ahora())); $(".lim", hub).addEventListener("click", () => { q.value = ""; pone(""); });
   addEventListener("resize", () => pone(ahora()), vivo1); addEventListener("hashchange", porAncla, vivo1); document.fonts.ready.then(() => pone(ahora())); porAncla(); }
 document.addEventListener("keydown", (e) => { const q = $(".bq input"); if (e.key !== "/" || !q || e.target.closest("input,textarea")) return; e.preventDefault(); q.focus(); }, vivo1);
-$$("[data-dest]").forEach((d) => { const bs = $$("[data-ir]", d), es = $$("[data-esc]", d), pon = (i) => { press(bs, bs[i]); es.forEach((x, j) => x.classList.toggle("on", j === i)); }; if (bs.length > 1 && !quieto && innerWidth > 700) d.classList.add("gira");
-  bs.forEach((b, i) => { b.addEventListener("click", () => { d.classList.remove("gira"); pon(i); }); b.addEventListener("animationend", (e) => { if (e.animationName === "llena") pon((i + 1) % bs.length); }); }); });
+/* carrusel: cada tarjeta es un enlace a su página; al pasar el cursor o enfocarla con el teclado muestra su escena */
+$$("[data-dest]").forEach((d) => { const bs = $$("[data-ir]", d), es = $$("[data-esc]", d), pon = (i) => { bs.forEach((x, j) => x.classList.toggle("on", j === i)); es.forEach((x, j) => x.classList.toggle("on", j === i)); }; if (bs.length > 1 && !quieto && innerWidth > 700) d.classList.add("gira");
+  let espera; const ver = (i) => { clearTimeout(espera); if (!bs[i].classList.contains("on")) pon(i); };
+  bs.forEach((b, i) => { b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { clearTimeout(espera); espera = setTimeout(ver, 120, i); } }); b.addEventListener("pointerleave", () => clearTimeout(espera)); b.addEventListener("focus", () => { if (b.matches(":focus-visible")) ver(i); }); b.addEventListener("animationend", (e) => { if (e.animationName === "llena") pon((i + 1) % bs.length); }); }); });
 $$("[data-elige]").forEach((x) => { const bs = $$(":scope>.tabs button", x), ps = $$(":scope>.eli-p", x); bs.forEach((b, i) => b.addEventListener("click", () => { press(bs, b); ps.forEach((p, j) => (p.hidden = j !== i)); })); });
 
 /* buscador de la portada */
