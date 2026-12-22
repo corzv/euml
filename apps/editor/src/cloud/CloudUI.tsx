@@ -4,7 +4,7 @@
 // (?invite=, ?upgrade=, ?billing=).
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { authError, cloudEnabled, supabase } from './client';
-import { messageOf } from './errors';
+import { isUnconfirmed, messageOf } from './errors';
 import { api, lastSignIn, PLAN_NAMES, ROLE_NAMES, useSession, type Role } from './session';
 import { useWorkspace, type CloudNotice } from '../hub/workspace';
 import './cloud.css';
@@ -179,7 +179,16 @@ function AuthDialog({ onClose, email: initial = '', note, gate, solid }: { onClo
   const submit = run(async () => {
     if (mode === 'code') { await s.verifySignupCode(email, code); return; }
     if (mode === 'reset') { await s.resetPassword(email); setOk(t('Te enviamos un enlace para crear una contraseña nueva.')); return; }
-    if (mode === 'in') { await s.signInEmail(email, password); return; }
+    if (mode === 'in') {
+      try { await s.signInEmail(email, password); } catch (x) {
+        if (!isUnconfirmed(x)) throw x;
+        // Se registró y no confirmó: pasa a escribir el código y se le manda otro (si ya salió uno hace poco, se dice).
+        setCode(''); setMode('code');
+        await s.resendSignup(email);
+        setOk(t('Falta confirmar tu correo. Te enviamos otro código a {0}.', email));
+      }
+      return;
+    }
     if (password.length < 8) throw new Error(t('La contraseña debe tener al menos 8 caracteres.'));
     const r = await s.signUpEmail(email, password, name);
     if (r === 'confirm-email') { setMode('code'); setOk(t('Te enviamos un correo a {0}. Abre el enlace o escribe aquí el código.', email)); }
@@ -343,14 +352,21 @@ function TeamDialog({ onClose, solid }: { onClose: () => void; solid?: boolean }
   // De vuelta de entrar, el nombre y los asientos que ya se habían escrito.
   const [draft] = useState(() => { const i = peek(); return i?.kind === 'team' ? i : null; });
   const [name, setName] = useState(draft?.name ?? ''), [seats, setSeats] = useState(draft?.seats ?? 2), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  // El equipo que ya se creó aquí: si falla abrir el pago, al reintentar se usa ese y no se crea otro.
+  const made = useRef<{ id: string; name: string } | null>(null);
   const create = async (e: FormEvent) => {
     e.preventDefault();
     // Sin onClose: cerrar a mano olvida lo pendiente, y aquí el diálogo de entrar toma el lugar de este.
     if (!s.user) { remember({ kind: 'team', name, seats }); openAuth(t('Entra para crear tu equipo.')); return; }
     setBusy(true); setErr('');
     try {
-      const id = await s.createTeam(name);
-      await startCheckout('team', id, seats);
+      if (!made.current) made.current = { id: await s.createTeam(name), name };
+      else if (made.current.name !== name) {
+        const { error } = await supabase!.from('workspaces').update({ name: name.trim() }).eq('id', made.current.id);
+        if (error) throw error;
+        made.current.name = name;
+      }
+      await startCheckout('team', made.current.id, seats);
     } catch (x) { setErr(messageOf(x)); setBusy(false); }
   };
   return (
