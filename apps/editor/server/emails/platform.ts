@@ -106,10 +106,10 @@ export function planActiveEmail(o: { to: string; plan: 'pro' | 'team'; workspace
   const perks: [string, string][] = team
     ? [[w('Shared workspace', 'Espacio compartido'), w('Projects and diagrams for the whole team.', 'Proyectos y diagramas para todo el equipo.')],
       [w('Invitations and roles', 'Invitaciones y roles'), w(`Up to ${o.seats} people, as admins, editors or viewers.`, `Hasta ${o.seats} personas, como administradores, editores o lectores.`)],
-      [w('Everything in Pro', 'Todo lo de Pro'), w('Unlimited diagrams, PNG, SVG and PDF export, generated docs.', 'Diagramas sin límite, exportar a PNG, SVG y PDF, documentación generada.')]]
+      [w('Everything in Pro', 'Todo lo de Pro'), w('Unlimited diagrams and PNG, SVG and PDF export.', 'Diagramas sin límite y exportar a PNG, SVG y PDF.')]]
     : [[w('Unlimited diagrams in the cloud', 'Diagramas sin límite en la nube'), w('Open them from any computer.', 'Ábrelos desde cualquier computadora.')],
       [w('Export to PNG, SVG and PDF', 'Exportar a PNG, SVG y PDF'), w('Straight from the editor’s export menu.', 'Desde el menú de exportar del editor.')],
-      [w('Generated documentation', 'Documentación generada'), w('Markdown, HTML and PDF from any diagram.', 'Markdown, HTML y PDF de cualquier diagrama.')]];
+      [w('Generated documentation, coming soon', 'Documentación generada, pronto'), w('Your plan will include it as soon as it’s out.', 'Tu plan la incluirá en cuanto salga.')]];
   const next = o.nextCharge ? day(o.nextCharge, lang).replace(/,? \d{4}$/, '') : w('Monthly', 'Mensual');
   const per = w(`${o.currency} / month`, `${o.currency} / mes`);
   return done(team ? w(`${o.workspace} is on eUML Team`, `${o.workspace} ya tiene eUML Team`) : w('You’re on eUML Pro', 'Ya tienes eUML Pro'), layout({
@@ -162,10 +162,10 @@ export function planGrantedEmail(o: { to: string; plan: 'pro' | 'team'; workspac
   const perks: [string, string][] = team
     ? [[w('Shared workspace', 'Espacio compartido'), w('Projects and diagrams for the whole team.', 'Proyectos y diagramas para todo el equipo.')],
       [w('Invitations and roles', 'Invitaciones y roles'), w(`Up to ${o.seats} people, as admins, editors or viewers.`, `Hasta ${o.seats} personas, como administradores, editores o lectores.`)],
-      [w('Everything in Pro', 'Todo lo de Pro'), w('Unlimited diagrams, PNG, SVG and PDF export, generated docs.', 'Diagramas sin límite, exportar a PNG, SVG y PDF, documentación generada.')]]
+      [w('Everything in Pro', 'Todo lo de Pro'), w('Unlimited diagrams and PNG, SVG and PDF export.', 'Diagramas sin límite y exportar a PNG, SVG y PDF.')]]
     : [[w('Unlimited diagrams in the cloud', 'Diagramas sin límite en la nube'), w('Open them from any computer.', 'Ábrelos desde cualquier computadora.')],
       [w('Export to PNG, SVG and PDF', 'Exportar a PNG, SVG y PDF'), w('Straight from the editor’s export menu.', 'Desde el menú de exportar del editor.')],
-      [w('Generated documentation', 'Documentación generada'), w('Markdown, HTML and PDF from any diagram.', 'Markdown, HTML y PDF de cualquier diagrama.')]];
+      [w('Generated documentation, coming soon', 'Documentación generada, pronto'), w('Your plan will include it as soon as it’s out.', 'Tu plan la incluirá en cuanto salga.')]];
   return done(team ? w(`${o.workspace} now has eUML Team, on us`, `${o.workspace} ya tiene eUML Team, de regalo`) : w('You now have eUML Pro, on us', 'Ya tienes eUML Pro, de regalo'), layout({
     preheader: o.until ? w(`${name} is on until ${until}. No card needed.`, `${name} está activo hasta el ${until}. Sin tarjeta.`) : w(`${name} is on with no end date. No card needed.`, `${name} está activo sin fecha de fin. Sin tarjeta.`),
     stamp: w('Plan', 'Plan'), ref: ws, hero: [team ? 'plan-team' : 'plan-pro', `${name} was turned on for your workspace`],

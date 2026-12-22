@@ -218,6 +218,20 @@ export function App() {
     canvas.toBlob((b) => b && download(`${fileName(ed().doc.title)}.png`, b), 'image/png');
   };
 
+  const exportPdf = async () => {
+    if (!imagesAllowed()) return;
+    const { doc } = ed();
+    ed().notify(t('Preparando el PDF…'));
+    try {
+      const { svgToPdf } = await import('./pdf');
+      download(`${fileName(doc.title)}.pdf`, await svgToPdf(exportSvg(doc), doc.title));
+      ed().notify(t('PDF listo.'));
+    } catch (e) {
+      console.error(e);
+      ed().notify(t('No se pudo crear el PDF. Revisa tu conexión e inténtalo de nuevo.'));
+    }
+  };
+
   const exportJson = () =>
     download(`${fileName(ed().doc.title)}.euml.json`, new Blob([JSON.stringify(ed().doc, null, 2)], { type: 'application/json' }));
 
@@ -537,6 +551,7 @@ export function App() {
             <>
               {prow('svg', <Ic k="download" />, <span>{t('Imagen SVG')}<small>{proTag}{t('Limpia, sin cuadrícula y con su leyenda.')}</small></span>, () => { closePop(); saveSvg(); })}
               {prow('png', <Ic k="download" />, <span>{t('Imagen PNG')}<small>{proTag}{t('Al doble de resolución, fondo blanco.')}</small></span>, () => { closePop(); exportPng(); })}
+              {prow('pdf', <Ic k="download" />, <span>{t('Documento PDF')}<small>{proTag}{t('Vectorial, para imprimir o adjuntar.')}</small></span>, () => { closePop(); void exportPdf(); })}
               {prow('json', <Ic k="file" />, <span>{t('Archivo eUML')}<small>{t('Para volver a abrirlo en el editor.')}</small></span>, () => { closePop(); exportJson(); })}
               <hr />
               {prow('notation', <Ic k="code" />, <span>{t('Copiar notación eUML')}<small>{t('Texto para tu asistente de IA.')}</small></span>, () => { closePop(); copyNotation(); })}

@@ -278,8 +278,8 @@ Compare the plans
 Diagramas en la nube
 Cloud diagrams
 
-Markdown, HTML y PDF
-Markdown, HTML and PDF
+Pronto
+Coming soon
 
 eUML, México
 eUML, Mexico

@@ -15,7 +15,7 @@ const webhookUrl = process.argv.includes('--webhook') ? process.argv[process.arg
 
 // Los precios están en la página de precios (apps/web/src/pages/pricing.astro): Pro $8 USD al mes, Team $12 USD por persona.
 const PLANS = [
-  { lookup: 'euml_pro_monthly', product: 'euml_pro', name: 'eUML Pro Personal', description: 'Diagramas ilimitados en la nube, exportar PNG, SVG y PDF y documentación generada.', amount: 800, seat: false },
+  { lookup: 'euml_pro_monthly', product: 'euml_pro', name: 'eUML Pro Personal', description: 'Diagramas ilimitados en la nube y exportar PNG, SVG y PDF.', amount: 800, seat: false },
   { lookup: 'euml_team_seat_monthly', product: 'euml_team', name: 'eUML Team', description: 'Todo lo de Pro, con espacios compartidos, invitaciones y permisos. Por persona, desde 2.', amount: 1200, seat: true },
 ];
 

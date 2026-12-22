@@ -16,7 +16,7 @@ const p01 = patternById('p-01')!.doc;
   {kind === 'icons' && <div class="ig">{ICONS.map((id) => <span><Icon id={id} className="glyph" /><code>{id}</code></span>)}</div>}
   {kind === 'files' && (
     <div class="fl">
-      {[['.euml', 'modelo'], ['.svg', 'vector'], ['.png', '2x'], ['.pdf', 'pronto']].map(([e, s], i) => (
+      {[['.euml', 'modelo'], ['.svg', 'vector'], ['.png', '2x'], ['.pdf', 'vector']].map(([e, s], i) => (
         <span class:list={['f', { dk: i === 0 }]}><i /><b>{e}</b><em>{s}</em></span>
       ))}
     </div>

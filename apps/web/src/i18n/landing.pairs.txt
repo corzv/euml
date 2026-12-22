@@ -244,8 +244,8 @@ USD a month
 + exportar: PNG, SVG, PDF
 + export: PNG, SVG, PDF
 
-+ documentación: MD, HTML, PDF
-+ docs: MD, HTML, PDF
++ documentación: pronto
++ docs: coming soon
 
 + MCP: sin límite
 + MCP: unlimited
