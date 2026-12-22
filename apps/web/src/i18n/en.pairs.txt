@@ -1379,11 +1379,11 @@ The 49 eUML symbols
 Cada uno es un estereotipo que extiende una metaclase de UML 2.5.
 Each one is a stereotype that extends a UML 2.5 metaclass.
 
-Especificación | eUML
-Specification | eUML
+Especificación de eUML: símbolos, conectores y zonas
+eUML specification: symbols, connectors and zones
 
-La notación eUML completa: símbolos clásicos, de IA y de UML 2.5, zonas, conectores, leyenda, tipos de diagrama, el archivo .euml, notación textual, movimiento y las metaclases del perfil.
-The complete eUML notation: classic, AI and UML 2.5 symbols, zones, connectors, legend, diagram types, the .euml file, text notation, motion and the profile's metaclasses.
+La notación eUML completa: símbolos clásicos, de IA y de UML 2.5, conectores, zonas, tipos de diagrama, el archivo .euml y la notación textual.
+The complete eUML notation: classic, AI and UML 2.5 symbols, connectors, zones, diagram types, the .euml file and the text notation.
 
 El estándar eUML
 The eUML standard
@@ -2756,3 +2756,9 @@ Other tools
 
 Leyenda incluida
 Legend included
+
+Editor eUML
+eUML editor
+
+Editor online para dibujar sistemas por capas y arquitecturas de IA con la notación eUML, una extensión de UML 2.5.
+Online editor for drawing layered systems and AI architectures with the eUML notation, an extension of UML 2.5.

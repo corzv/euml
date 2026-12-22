@@ -3,7 +3,7 @@
 import { CONNECTORS, SYMBOLS } from '@euml/core';
 import { PATTERNS } from '@euml/patterns';
 import { connectorHref, KIND_NAMES, symbolHref } from './spec';
-import { TOOLS, toolHref } from './tools';
+import { TOOLS, say, statusName, toolHref } from './tools';
 import { AREA_META, HOME_META, TOPIC_META, areaPath, topicPath } from '../library/meta.mjs';
 import type { Lang } from '../i18n';
 
@@ -27,7 +27,7 @@ export const OG_CARDS: OgCard[] = [
   ...SYMBOLS.map((s) => ({ path: symbolHref(s), kicker: `Símbolo, ${KIND_NAMES[s.kind]}`, title: s.name, subtitle: `«${s.stereotype}» ${s.description}`, visual: { kind: 'icon', icon: s.icon } as OgVisual })),
   ...CONNECTORS.map((c) => ({ path: connectorHref(c), kicker: 'Conector', title: c.name, subtitle: `${c.op}  ${c.description}`, visual: { kind: 'edge', type: c.type } as OgVisual })),
   ...PATTERNS.map((p) => ({ path: `/patterns/${p.id}`, kicker: `${p.id.toUpperCase()} / ${p.category}`, title: p.title, subtitle: 'Patrón de arquitectura de IA dibujado con eUML.', visual: { kind: 'diagram', doc: p.id } as OgVisual })),
-  ...TOOLS.map((t) => ({ path: toolHref(t), kicker: `Herramienta, ${t.status}`, title: t.name, subtitle: t.tagline, visual: { kind: 'tool', visual: t.visual } as OgVisual })),
+  ...TOOLS.map((t) => ({ path: toolHref(t), kicker: `Herramienta, ${statusName(t.status, 'es').toLowerCase()}`, title: say(t.name, 'es'), subtitle: say(t.tag, 'es'), visual: { kind: 'tool', visual: t.visual } as OgVisual })),
 ];
 
 // El catálogo tiene una imagen por idioma: /og/library/tcp.png y /og/es/library/tcp.png.

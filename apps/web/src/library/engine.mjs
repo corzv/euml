@@ -26,6 +26,7 @@ import { SENSES } from './en/senses.mjs';
 import { AREA_META, TOPIC_META, areaPath, topicPath } from './meta.mjs';
 import { WORDS } from './en/words.mjs';
 import { CODES } from './en/codes.mjs';
+import { FLECHA, esc, ligero, limpio, pinta, riel } from './parts.mjs';
 
 // El código y los diagramas ya salen en su idioma: viajan como marcador para que el traductor no los toque.
 const STASH = [];
@@ -33,11 +34,7 @@ const stash = (h) => `\u0002${STASH.push(h) - 1}\u0003`;
 const back = (h) => (typeof h === "string" ? h.replace(/\u0002(\d+)\u0003/g, (_, i) => back(STASH[+i])) : h);
 const ready = (v) => (typeof v === "string" ? back(v) : Array.isArray(v) ? v.map(ready) : v && v.constructor === Object ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ready(x)])) : v);
 const slug = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-/* ---------- código con resaltado de editor, sin color: peso, cursiva y tono ---------- */
-const RE = /((?<!:)\/\/.*)|("(?:[^"\\]|\\.)*"|'[^'\n]*')(\s*:)?|\b(const|let|new|function|throw|try|catch|while|static|implements|begin|commit|update|select|where|and|class|return|for|of|in|if|else|await|async|interface|type|import|export|from|this|POST|GET)\b|\b(boolean|string|number|unknown)\b|\b([A-Z][A-Za-z]+)\b|([A-Za-z_$#][\w$#-]*)(?=\s*\()|([A-Za-z_$#][\w$#-]*)(?=\??\s*:)|\b(\d[\d.]*)\b|(=>|[{}()[\];,.:=<>|?])/g;
-const pinta = (t) => { let o = "", u = 0; for (const m of t.matchAll(RE)) { o += esc(t.slice(u, m.index)); u = m.index + m[0].length; const [x, co, st, dp, kw, ba, ty, fn, pr, nu] = m;
-  o += co ? `<i class="h-c">${esc(co)}</i>` : st ? (dp ? `<i class="h-p">${esc(st)}</i><i class="h-u">${dp}</i>` : `<i class="h-s">${esc(st)}</i>`) : `<i class="${kw ? "h-k" : ba ? "h-b" : ty ? "h-t" : fn ? "h-f" : pr ? "h-p" : nu ? "h-n" : "h-u"}">${esc(x)}</i>`; } return o + esc(t.slice(u)); };
+/* ---------- código: el resaltado vive en parts.mjs ---------- */
 // marcas: { concepto: [renglones] } señala el mismo dato en dos archivos.
 // notas: [[primer renglón, último, título, texto]]. Van dentro del código, como un globo que apunta a sus renglones. En una
 // terminal van debajo, como la respuesta de cada orden, igual que en la landing. Un renglón que solo nombra un archivo es una pestaña.
@@ -266,13 +263,16 @@ for (const q of FICHAS) {
 /* ---------- datos derivados: a partir de aquí el contenido ya está en el idioma de la página ---------- */
 for (const q of FICHAS) { q.i = CATS[q.cat].temas.findIndex((t) => t[0] === q.tema); if (q.i < 0) throw new Error("La ficha no está en su categoría: " + q.id); if (!HEROES[q.hero[0]]) throw new Error("Falta la escena de " + q.id); q.nota = stash(NOTACION.get(q.como.dg)?.join("\n") ?? ""); if (back(q.nota) === "") throw new Error("Falta la notación de " + q.id); q.fig = q.hero[0]; q.meta = TOPIC_META.find((m) => m.id === q.id); if (!q.meta) throw new Error("Falta la dirección de " + q.id); }
 const ANCLA = new Map();
+// Las anclas van en inglés en los dos idiomas, igual que las rutas: la versión inglesa se arma primero y anota las suyas.
+const ancla = (clave, id) => { if (lang === "en") IDS.set(clave, id); return IDS.get(clave); };
 FICHAS = FICHAS.map((q) => { const { comic, id, cat, fig, meta, rel, hero, cap, i, ...x } = q; return within(SENSES[meta.slug], () => ({ ...ready(deep({ ...x, num: hero[1] })), cap: cap.map((c) => ({ es: c.es, t: th(c.t), ps: c.ps.map((p) => (typeof p === "string" ? p : ready(deep(p)))) })), comic, id, cat, fig, meta, rel, i, area: areaDe(cat) })); });
-for (const q of FICHAS) for (const c of q.cap) { c.id = slug(c.t); ANCLA.set(c.es, `${topicPath(q.meta)}#${c.id}`); }
+for (const q of FICHAS) for (const c of q.cap) { c.id = ancla(`${q.id}/${c.es}`, slug(c.t)); ANCLA.set(c.es, `${topicPath(q.meta)}#${c.id}`); }
 for (const m of TOPIC_META) if (!FICHAS.some((q) => q.id === m.id) && !WIP) throw new Error("Falta la ficha " + m.id);
 const FI = Object.fromEntries(FICHAS.map((q) => [q.id, q])), FICHA = Object.fromEntries(FICHAS.map((q) => [q.cat + "/" + q.i, q]));
 for (const q of FICHAS) { q.rel = q.rel.filter((r) => FI[r]); }
 const plano = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/ ([.,;:])/g, "$1").trim();
 const fichasDe = (a) => FICHAS.filter((q) => q.area.id === a), temasDe = (a) => a.cats.flatMap((c) => CATS[c].temas.map((x, i) => ({ c, i, n: t(x[0]), e: t(x[1]), pub: x[2] ? PATRON[x[0]] : null, q: FICHA[c + "/" + i] })));
+const catId = (c) => { const n = WORDS[CATS[c].nombre]; if (!n) throw new Error("Categoría sin nombre en inglés: " + c); return "cat-" + slug(n); };
 const nombre = (c) => t(CATS[c].nombre), corto = (c) => (CORTO[c] ? t(CORTO[c]) : nombre(c)), escena = (q) => t(CATS[q.cat].temas[q.i][1]);
 const AR = AREAS.map((a) => ({ ...a, nombre: t(a.nombre), texto: t(a.texto), href: areaPath(AREA_META.find((m) => m.id === a.id)) }));
 const TODOS = AR.flatMap((a) => temasDe(a).map((t) => ({ ...t, a })));
@@ -297,14 +297,10 @@ const ico = (id) => `<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><pa
 for (const c of Object.keys(CATS)) if (!ICO[c]) throw new Error("Falta el icono de " + c);
 
 /* ---------- piezas compartidas por las páginas ---------- */
-const FLECHA = '<svg class="fl" viewBox="0 0 18 12" aria-hidden="true"><path d="M1 6h15M11 1l5 5-5 5"/></svg>';
 const thumb = (x, W = 250, H = 180) => th(obj(x.c, x.i, W, H, { pad: 8 }));
 const escenaGrande = (q) => (q.svg ??= th(HEROES[q.fig]()));
 const abrir = (href, txt) => `<a class="abre-ed" href="${esc(href)}">${txt}${FLECHA}</a>`;
 const editorDe = (name) => `${editor}/?library=${name}`;
-const LOGO = '<svg viewBox="0 0 48 48" width="24" height="24" aria-hidden="true"><rect width="48" height="48" rx="12" fill="var(--ink)"/><g fill="none" stroke="var(--sheet)" stroke-width="2.4"><rect x="10" y="10" width="12" height="12" rx="3.4"/><rect x="26" y="10" width="12" height="12" rx="3.4"/><rect x="10" y="26" width="12" height="12" rx="3.4"/></g><circle cx="32" cy="32" r="6.4" fill="var(--sheet)"/></svg>';
-// Nav flotante, la de la Especificación: números cerrada, nombres al abrir
-const riel = (nombre, chico, ir, grupos, sel) => { let k = 0; const act = grupos.flat().findIndex(([h]) => h === sel); return `<nav class="drail${act < 0 ? "" : " has-active"}" aria-label="${nombre}"><a class="dr-head" href="${ir}"><span class="dr-ico">${LOGO}</span><span class="dr-lab"><small>${chico}</small><b>${nombre}</b></span></a><ol class="dr-list">${grupos.map((g, j) => g.map(([h, x], i) => { const n = k++; return `<li style="--i:${n}"${j && !i && grupos.flat().length >= grupos.length * 2 ? ' class="sep"' : ""}><a href="${h}"${h === sel ? ' aria-current="page"' : ""}><small>${String(n + 1).padStart(2, "0")}</small><span class="dr-lab">${x}</span></a></li>`; }).join("")).join("")}<li class="dr-mark" aria-hidden="true"></li></ol><button class="dr-pill" type="button" aria-expanded="false"><span class="dr-ico">${LOGO}</span><small>${act < 0 ? "" : String(act + 1).padStart(2, "0")}</small><b>${act < 0 ? nombre : grupos.flat()[act][1]}</b><i aria-hidden="true"></i></button></nav>`; };
 const CAT = L("Catálogo", "Library"), LEER = L("Leer la ficha", "Read the guide"), COPIA = L("Copiar para IA", "Copy for AI");
 const copiaIA = (q) => `<button class="sec" type="button" data-md="${L("/es", "")}${topicPath(q.meta)}.md">${COPIA}</button>`;
 const buscador = (id, txt) => `<label class="bq"><span class="oc">${txt}</span><input id="${id}" type="search" placeholder="${txt}" autocomplete="off"><kbd>/</kbd></label>`;
@@ -312,14 +308,14 @@ const buscador = (id, txt) => `<label class="bq"><span class="oc">${txt}</span><
 /* ---------- área: la misma estructura que Patrones ---------- */
 const escenaDe = (q, i) => `<article class="esc${i ? "" : " on"}" data-esc="${i}"><div class="esc-t"><small>${nombre(q.cat)}</small><h2>${q.tema}</h2><p>${plano(q.def)}</p><div class="bts"><a class="pri" href="${topicPath(q.meta)}">${LEER}</a>${copiaIA(q)}</div></div><div class="esc-d" aria-hidden="true">${escenaGrande(q)}</div><div class="esc-p"><ol class="nums">${q.num.slice(0, 3).map(([a, p]) => `<li><b>${a}.</b> ${p}</li>`).join("")}</ol><div class="nota-e"><div><span>${q.meta.slug}.euml</span><span>${L("notación eUML", "eUML notation")}</span></div><pre>${esc([`${L("catálogo", "library")} "${q.tema}" {`, ...q.nota.split("\n").slice(0, 6), "}"].join("\n"))}</pre></div></div></article>`;
 const vistaArea = (a) => { const fs = fichasDe(a.id), ts = temasDe(a), listo = (x) => x.q || x.pub, cie = ts.filter((x) => !listo(x)), des = fs.slice(0, fs.length > 6 ? 8 : 6), col = des.length === 6 || des.length === 3 ? 3 : 4, hueco = (col - des.length % col) % col, fan = cie.slice(0, hueco), pub = ts.filter((x) => x.pub).length;
-  return `<div class="hub" data-area="${a.id}">${riel(NAV[a.id], CAT, "/library", [a.cats.map((c) => ["#cat-" + c, nombre(c)])], "")}<div class="w">
+  return `<div class="hub" data-area="${a.id}">${riel(NAV[a.id], CAT, "/library", [a.cats.map((c) => ["#" + catId(c), nombre(c)])], "")}<div class="w">
   <nav class="migas" aria-label="${L("Ruta", "Breadcrumb")}"><a href="/library">${CAT}</a><span aria-current="page">${a.nombre}</span></nav>
   <header class="hub-h"><h1>${a.nombre}</h1><p>${a.texto} ${L("Cada tema tiene su escena, su diagrama y un ejemplo para mover.", "Every topic has its scene, its diagram and an example to play with.")}</p></header>
   <div class="dest" data-dest><div class="escs">${des.map(escenaDe).join("")}</div>
   <div class="sel" style="--n:${col}">${des.map((q, i) => `<a href="${topicPath(q.meta)}" data-ir${i ? "" : ' class="on"'}><span class="ob" aria-hidden="true">${thumb({ c: q.cat, i: q.i })}</span><span class="sel-t"><small>${corto(q.cat)}</small><b>${q.tema}</b><span>${escena(q)}</span><i class="av"><i></i></i></span></a>`).join("")}${fan.map((x) => `<div class="fan"><span class="ob" aria-hidden="true">${thumb(x)}</span><span class="sel-t"><small>${corto(x.c)}, ${L("por venir", "coming soon")}</small><b>${x.n}</b><span>${x.e}</span></span></div>`).join("")}</div></div>
   <div class="todo"><div class="todo-h"><div><h2>${L("Todos los temas", "All topics")}</h2><p>${L(`${ts.length} temas en ${a.cats.length} categorías. Los de lámina clara ya se pueden leer; los punteados vienen después.`, `${ts.length} topics in ${a.cats.length} categories. The ones on a light sheet are ready to read; the dashed ones come next.`)}</p></div><dl class="cuen"><div><dt>${L("Fichas", "Guides")}</dt><dd>${fs.length}</dd></div>${pub ? `<div><dt>${L("Patrones", "Patterns")}</dt><dd>${pub}</dd></div>` : ""}<div><dt>${L("Categorías", "Categories")}</dt><dd>${a.cats.length}</dd></div><div class="ve"><dt>${L("Por venir", "Coming soon")}</dt><dd>${cie.length}</dd></div></dl></div>
   <div class="filtro"><div class="bar-s"><div class="cats" role="group" aria-label="${L("Categorías", "Categories")}"><i class="tinta" aria-hidden="true"></i><button type="button" data-cat="" aria-pressed="true">${ico("todos")}${L("Todos", "All")}<em>${ts.length}</em></button>${a.cats.map((c) => `<button type="button" data-cat="${c}" aria-pressed="false">${ico(c)}${corto(c)}<em>${CATS[c].temas.length}</em></button>`).join("")}</div></div><span class="cuan" aria-live="polite">${ts.length} ${L("temas", "topics")}</span>${buscador("q-area", L("Buscar en esta área", "Search this area"))}</div>
-  ${a.cats.map((c) => `<section class="gru" data-gru="${c}" id="cat-${c}"><h3>${ico(c)}${nombre(c)}</h3><ul class="lam">${ts.filter((x) => x.c === c).sort((x, y) => !!y.q - !!x.q || !!y.pub - !!x.pub).map((x) => { const href = x.q ? topicPath(x.q.meta) : x.pub ? `/patterns/${x.pub}` : ""; return `<li class="tj${href ? " hay" : ""}" data-b="${esc((x.n + " " + x.e).toLowerCase())}"><div class="ob" aria-hidden="true">${thumb(x)}</div><div class="tj-t"><b>${href ? `<a class="va" href="${href}">${x.n}</a>` : x.n}</b><span>${x.e}</span></div>${href ? `<span class="leer" aria-hidden="true">${x.q ? LEER : L("Ver el patrón", "See the pattern")} ${FLECHA}</span>` : `<span class="leer q">${L("Por venir", "Coming soon")}</span>`}</li>`; }).join("")}</ul></section>`).join("")}
+  ${a.cats.map((c) => `<section class="gru" data-gru="${c}" id="${catId(c)}"><h3>${ico(c)}${nombre(c)}</h3><ul class="lam">${ts.filter((x) => x.c === c).sort((x, y) => !!y.q - !!x.q || !!y.pub - !!x.pub).map((x) => { const href = x.q ? topicPath(x.q.meta) : x.pub ? `/patterns/${x.pub}` : ""; return `<li class="tj${href ? " hay" : ""}" data-b="${esc((x.n + " " + x.e).toLowerCase())}"><div class="ob" aria-hidden="true">${thumb(x)}</div><div class="tj-t"><b>${href ? `<a class="va" href="${href}">${x.n}</a>` : x.n}</b><span>${x.e}</span></div>${href ? `<span class="leer" aria-hidden="true">${x.q ? LEER : L("Ver el patrón", "See the pattern")} ${FLECHA}</span>` : `<span class="leer q">${L("Por venir", "Coming soon")}</span>`}</li>`; }).join("")}</ul></section>`).join("")}
   <p class="nada" hidden>${L("Ningún tema con esas letras.", "No topic matches those letters.")} <button type="button" class="lim">${L("Ver todos", "See all")}</button></p></div>
   ${cierreEditor(L("Dibuja el tuyo", "Draw your own"), L("Los diagramas de estas fichas se abren en el editor de eUML, listos para cambiarlos por tu sistema.", "The diagrams in these guides open in the eUML editor, ready to turn into your own system."))}</div></div>`; };
 const cierreEditor = (h, p, href = editor) => `<section class="tuyo"><div><h2>${h}</h2><p>${p}</p></div><a class="sec" href="${esc(href)}">${L("Abrir el editor", "Open the editor")}</a></section>`;
@@ -330,9 +326,10 @@ const barras = (niv) => niv.map(([x, v]) => `<div><dt>${x}</dt><dd class="niv" r
 const aLado = (h) => { const a = /^(?:<p>(?:(?!<\/p>).)*<\/p>)+/s.exec(h), z = /(?:<p>(?:(?!<\/p>).)*<\/p>)+$/s.exec(h); if (!a || a[0].length === h.length) return h; const med = h.slice(a[0].length, z ? h.length - z[0].length : h.length); return !/<div class="fml"><div class="scroll"><p>(?:<[^>]+>|[^<]){31,}<\/p>/.test(med) && /^(<div class="fml">|<figure class="fmasc">)/.test(med) && !/<table class="stack"|<svg|class="ed|<details|<p>.*<\/p>\s*<(div|figure)/s.test(med.replace(/<div class="scroll"><p>.*?<\/p><\/div>/gs, "")) ? `<div class="par"><div>${a[0]}${z ? z[0] : ""}</div><div>${med}</div></div>` : h; };
 let nd = 0;
 const vistaFicha = (q) => { const a = AR.find((x) => x.id === q.area.id), hs = fichasDe(a.id), k = hs.indexOf(q), ant = hs[k - 1], sig = hs[k + 1], atq = q.cat === "ataques", yo = topicPath(q.meta);
-  const usados = new Set(["q", "bin", "cos", "ate", "tz", "tzd", "tab", "ang", "lar", "clave", "corte"]), uid = (x) => { const b = slug(plano(x)); let id = b, n = 2; while (usados.has(id)) id = `${b}-${n++}`; usados.add(id); return id; };
+  let cuenta = 0;
+  const usados = new Set(["q", "bin", "cos", "ate", "tz", "tzd", "tab", "ang", "lar", "clave", "corte"]), uid = (x) => { const clave = `${q.id}/${++cuenta}`; if (lang !== "en") { const id = IDS.get(clave); usados.add(id); return id; } const b = slug(plano(x)); let id = b, n = 2; while (usados.has(id)) id = `${b}-${n++}`; usados.add(id); return ancla(clave, id); };
   for (const c of q.cap) { if (usados.has(c.id)) throw new Error(`Capítulo repetido en ${q.id}: ${c.id}`); usados.add(c.id); }
-  const EJ = L("ejemplo", "example"); usados.add(EJ);
+  const EJ = "example"; usados.add(EJ);
   let subs = []; const una = { mas: () => `<p class="ini-p">${q.mas}</p>`, ana: () => `<div class="ana"><span class="ob" aria-hidden="true">${thumb({ c: q.cat, i: q.i }, 200, 150)}</span><div><b>${L("Es como", "It is like")}</b><p>${q.ana}</p></div></div>`,
     sc: () => q.comic ? `<p class="pie-c"><b>${atq ? L("Sin protección.", "Unprotected.") : L("Sin esto.", "Without it.")}</b> ${q.sin}</p><p class="pie-c"><b>${atq ? L("Con protección.", "Protected.") : L("Con esto.", "With it.")}</b> ${q.con}</p>` : `<div class="sc"><div class="sin-l"><b>${atq ? L("Sin protección", "Unprotected") : L("Sin esto", "Without it")}</b><p>${q.sin}</p></div><div class="con-l"><b>${atq ? L("Con protección", "Protected") : L("Con esto", "With it")}</b><p>${q.con}</p></div></div>`,
     comic: () => `<figure class="manga">${th(q.comic())}</figure>`, pasos: () => `<ol class="pasos-l" style="--n:${q.como.pasos.length}">${q.como.pasos.map(([t, p]) => `<li><b>${t}</b><p>${p}</p></li>`).join("")}</ol>`, dg: () => q.como.suelto ? q.como.dg : `<figure class="lam-dg">${q.como.dg}</figure>`, extra: () => q.como.extra.replace(/^<h3>.*?<\/h3>/, ""),
@@ -356,7 +353,7 @@ const vistaFicha = (q) => { const a = AR.find((x) => x.id === q.area.id), hs = f
   if (Number.isNaN(main)) throw new Error("Sin diagrama principal: " + q.id);
   const cuerpo = caps.map((c) => `<section id="${c.id}" data-cap><h2>${c.t}</h2>${c.h}</section>`).join("").replace(/\u0004(\d+)\u0005/g, (_, n) => abrir(editorDe(nombreDoc(+n)), L("Abrir en el editor", "Open in the editor"))).replace(/href="#([\w-]+)"/g, (m, h) => { const d = ANCLA.get(h) ?? (FI[h] && topicPath(FI[h].meta)); return d ? `href="${d.startsWith(yo + "#") ? d.slice(yo.length) : d}"` : m; });
   const html = `<article class="fic">
-  <header class="hero"><div class="w"><nav class="migas" aria-label="${L("Ruta", "Breadcrumb")}"><a href="/library">${CAT}</a><a href="${a.href}">${a.nombre}</a><a href="${a.href}#cat-${q.cat}">${nombre(q.cat)}</a></nav>
+  <header class="hero"><div class="w"><nav class="migas" aria-label="${L("Ruta", "Breadcrumb")}"><a href="/library">${CAT}</a><a href="${a.href}">${a.nombre}</a><a href="${a.href}#${catId(q.cat)}">${nombre(q.cat)}</a></nav>
   <div class="hero-g"><div class="hero-t"><h1>${q.tema}</h1><p class="def">${q.def}</p><div class="bts"><a class="pri" href="#${EJ}">${L("Ir al ejemplo", "Jump to the example")}</a>${copiaIA(q)}</div></div><figure class="hero-d">${escenaGrande(q)}</figure></div>
   <ol class="nums hero-n" style="--n:${q.num.length === 6 ? 3 : Math.min(4, q.num.length)}">${q.num.map(([x, p]) => `<li><b>${x}</b><span>${p}</span></li>`).join("")}</ol>
   <dl class="meta">${barras(q.niv)}<div><dt>${L("Lectura", "Reading time")}</dt><dd>${todo} min</dd></div></dl></div></header>
@@ -377,40 +374,24 @@ const PUERTA = { codigo: "acoplamiento", computacion: "tabla-hash", redes: "http
 const INDICE = [["codigo", 3, 1, 2], ["computacion", 3, 1, 2], ["redes", 6, 3, 4], ["datos", 2, 1, 2], ["seguridad", 4, 2, 2], ["sistemas", 6, 3, 2], ["ia", 6, 3, 3]].map(([id, ...r]) => [AR.find((a) => a.id === id), ...r]);
 if (INDICE.length !== AR.length || INDICE.some(([a, , c, f]) => !a || fichasDe(a.id).length + (a.id === "ia") !== c * f)) throw new Error("El índice de la portada no cubre todas las áreas o deja huecos: ajusta INDICE");
 const vistaInicio = () => `<div class="hub" id="inicio">${riel(CAT, "eUML", "/library", [AR.map((a) => [a.href, a.nombre])], "")}<div class="w"><header class="hub-h"><h1>${L("Todo lo que sostiene un sistema, explicado con dibujos", "Everything that holds a system up, explained with drawings")}</h1><div><p>${L(`${FICHAS.length} fichas en siete áreas, de un paquete de red a un agente de IA. Con historietas, diagramas y ejemplos para mover.`, `${FICHAS.length} guides in seven areas, from a network packet to an AI agent. With comics, diagrams and examples to play with.`)}</p><div class="bus">${buscador("q-todo", L("Buscar un tema", "Search a topic"))}<ul id="ql" hidden></ul></div></div></header>
-  <div class="dest areas" data-dest><div class="escs">${AR.map((a, i) => { const { svg } = A.portada(a.cats, { W: 760, H: a.cats.length > 3 ? 330 : 390, paso: a.cats.length > 3 ? 200 : 190, onda: a.cats.length > 3 ? 46 : a.cats.length > 2 ? 34 : 0 }); const p = FI[PUERTA[a.id]]; return `<article class="esc${i ? "" : " on"}" data-esc="${i}"><div class="esc-t"><small>${fichasDe(a.id).length} ${fichasDe(a.id).length === 1 ? L("ficha", "guide") : L("fichas", "guides")}</small><h2>${a.nombre}</h2><p>${a.texto}</p><div class="bts"><a class="pri" href="${a.href}">${L("Entrar", "Explore")}</a><a class="sec" href="${topicPath(p.meta)}">${p.tema}</a></div></div><div class="esc-d" aria-hidden="true">${svg}</div><ul class="esc-c">${a.cats.map((c) => `<li><a href="${a.href}#cat-${c}">${ico(c)}<span>${nombre(c)}</span><em>${CATS[c].temas.length}</em></a></li>`).join("")}</ul></article>`; }).join("")}</div>
+  <div class="dest areas" data-dest><div class="escs">${AR.map((a, i) => { const { svg } = A.portada(a.cats, { W: 760, H: a.cats.length > 3 ? 330 : 390, paso: a.cats.length > 3 ? 200 : 190, onda: a.cats.length > 3 ? 46 : a.cats.length > 2 ? 34 : 0 }); const p = FI[PUERTA[a.id]]; return `<article class="esc${i ? "" : " on"}" data-esc="${i}"><div class="esc-t"><small>${fichasDe(a.id).length} ${fichasDe(a.id).length === 1 ? L("ficha", "guide") : L("fichas", "guides")}</small><h2>${a.nombre}</h2><p>${a.texto}</p><div class="bts"><a class="pri" href="${a.href}">${L("Entrar", "Explore")}</a><a class="sec" href="${topicPath(p.meta)}">${p.tema}</a></div></div><div class="esc-d" aria-hidden="true">${svg}</div><ul class="esc-c">${a.cats.map((c) => `<li><a href="${a.href}#${catId(c)}">${ico(c)}<span>${nombre(c)}</span><em>${CATS[c].temas.length}</em></a></li>`).join("")}</ul></article>`; }).join("")}</div>
   <div class="sel mini" style="--n:7">${AR.map((a, i) => { const q = FI[PUERTA[a.id]]; return `<a href="${a.href}" data-ir${i ? "" : ' class="on"'}><span class="ob" aria-hidden="true">${thumb({ c: q.cat, i: q.i }, 150, 110)}</span><span class="sel-t"><b>${a.nombre}</b><i class="av"><i></i></i></span></a>`; }).join("")}</div></div>
   <section class="blo"><div class="blo-h"><h2>${L("¿Por dónde empiezo?", "Where do I start?")}</h2><p>${L("Cinco recorridos de cuatro fichas cada uno.", "Five paths of four guides each.")}</p></div><div class="rutas">${RUTAS.map(([x, l]) => `<section><h3>${x}</h3><ol>${l.filter((r) => FI[r]).map((r) => `<li><a href="${topicPath(FI[r].meta)}">${FI[r].tema}</a></li>`).join("")}</ol></section>`).join("")}</div></section>
   <section class="blo"><div class="blo-h"><h2>${L("Todas las fichas", "All guides")}</h2><p>${L("Ordenadas por área. Los patrones de IA tienen además su escena animada.", "Sorted by area. The AI patterns also have their own animated scene.")}</p></div><div class="indice">${INDICE.map(([a, ancho, cols, filas]) => `<section style="--a:${ancho};--c:${cols};--f:${filas}"><h3><a href="${a.href}">${a.nombre}</a></h3><ul>${fichasDe(a.id).map((q) => `<li><a href="${topicPath(q.meta)}"><b>${q.tema}</b><span>${escena(q)}</span></a></li>`).join("")}${a.id === "ia" ? `<li><a href="/library/ai-patterns"><b>${L("Patrones de IA", "AI patterns")}</b><span>${L("Ocho arquitecturas contadas como una escena", "Eight architectures told as a scene")}</span></a></li>` : ""}</ul></section>`).join("")}</div></section>
   ${cierreEditor(L("Dibuja el tuyo", "Draw your own"), L("Todos los diagramas de estas fichas están hechos con eUML y se abren en el editor.", "Every diagram in these guides is made with eUML and opens in the editor."))}</div></div>`;
 const buscar = TODOS.filter((x) => x.q || x.pub).map((x) => ({ n: x.n, e: x.e, c: x.a.nombre, h: x.q ? topicPath(x.q.meta) : `/patterns/${x.pub}` }));
 
-const limpio = (h, donde) => { const m = h.match(new RegExp(".{0,40}[" + String.fromCharCode(0xb7, 0x2014, 0xa7) + "].{0,20}")); if (m) throw new Error(`Signo prohibido en ${donde}: ${m[0]}`); return h; };
-const topics = FICHAS.map((q) => { const v = vistaFicha(q); return { id: q.id, slug: q.meta.slug, area: q.area.id, name: q.tema, scene: escena(q), summary: plano(q.def), hero: escenaGrande(q), ...v, html: limpio(v.html, q.id), md: paraIA(q) }; });
+const topics = FICHAS.map((q) => { const v = vistaFicha(q); return { id: q.id, slug: q.meta.slug, area: q.area.id, name: q.tema, scene: escena(q), summary: plano(q.def), hero: escenaGrande(q), thumb: thumb({ c: q.cat, i: q.i }, 230, 170), ...v, html: limpio(v.html, q.id), md: paraIA(q) }; });
 const areas = AR.map((a) => ({ id: a.id, slug: AREA_META.find((m) => m.id === a.id).slug, name: a.nombre, text: a.texto, html: limpio(vistaArea(a), a.id), topics: fichasDe(a.id).map((q) => ({ name: q.tema, path: topicPath(q.meta) })) }));
 for (const x of [...topics, ...areas]) x.html = ligero(x.html);
-return { home: ligero(vistaInicio()), search: buscar, areas, topics };
+const patterns = TODOS.filter((x) => x.pub).map((x) => ({ id: x.pub, name: x.n, scene: x.e, thumb: thumb(x, 230, 170) }));
+return { home: ligero(vistaInicio()), search: buscar, areas, topics, patterns };
 }
-
-/** Trazos de los dibujos con coordenadas relativas: el mismo dibujo con cerca de la mitad de letras. Cuenta en décimas,
- *  que es la precisión con la que se dibujan, para no acumular redondeos. */
-const corto = (n) => { const v = String(n / 10).replace(/^(-?)0\./, '$1.'); return v; };
-const ligero = (html) => html.replace(/ d="(M[-\d. MLZ]+)"/g, (todo, d) => {
-  let x = 0, y = 0, o = '', previa = '', ok = true;
-  for (const [, c, a, b] of d.matchAll(/([MLZ])\s*(?:(-?[\d.]+)\s+(-?[\d.]+))?/g)) {
-    if (c === 'Z') { o += 'Z'; previa = c; continue; }
-    const X = Math.round(a * 10), Y = Math.round(b * 10);
-    if (Math.abs(X - a * 10) > 1e-6 || Math.abs(Y - b * 10) > 1e-6) { ok = false; break; }
-    const abs = c === 'M', u = corto(abs ? X : X - x), v = corto(abs ? Y : Y - y);
-    o += (abs ? 'M' : previa === 'L' ? (u[0] === '-' ? '' : ' ') : 'l') + u + (v[0] === '-' ? '' : ' ') + v;
-    x = X; y = Y; previa = c;
-  }
-  return ok && o.length < d.length ? ` d="${o}"` : todo;
-});
 
 /** Temas que ya tienen página como patrón de IA. */
 const PATRON = { 'Agente con tools': 'p-01', 'Supervisor multiagente': 'p-03', 'Aprobación humana': 'p-04', 'Router de intención': 'p-05', 'Memoria a largo plazo': 'p-06', 'Evaluación con LLM-judge': 'p-07', 'Guardrails de entrada y salida': 'p-08' };
 const editor = import.meta.env?.PUBLIC_EDITOR_URL ?? 'https://app.euml.dev';
 const WIP = globalThis.process?.env?.LIBRARY_WIP === '1';
-const listas = new Map();
+const listas = new Map(), IDS = new Map();
 /** El catálogo en un idioma; se arma una vez por proceso. */
-export const library = (lang) => { if (!listas.has(lang)) listas.set(lang, make(lang)); return listas.get(lang); };
+export const library = (lang) => { if (lang !== "en") library("en"); if (!listas.has(lang)) listas.set(lang, make(lang)); return listas.get(lang); };

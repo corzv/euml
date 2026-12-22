@@ -19,7 +19,7 @@ $$(".stack").forEach((t) => { const h = $$("th", t).map((x) => x.textContent); $
 // Lo que no cabe a lo ancho se desvanece del lado por el que sigue, para que se note que se desliza.
 const orilla = (e) => { const q = e.scrollWidth - e.clientWidth; e.classList.toggle("mas", q > 4 && e.scrollLeft < q - 4); e.classList.toggle("menos", q > 4 && e.scrollLeft > 4); };
 const mide = new ResizeObserver((l) => l.forEach((x) => orilla(x.target)));
-$$(".scroll").forEach((e) => { mide.observe(e); e.addEventListener("scroll", () => orilla(e), { passive: true }); });
+$$(".scroll, .bar-s").forEach((e) => { mide.observe(e); e.addEventListener("scroll", () => orilla(e), { passive: true }); });
 vivo1.signal.addEventListener("abort", () => mide.disconnect());
 const copia = async (txt, b, ok) => { const antes = b.textContent; try { await navigator.clipboard.writeText(txt); b.textContent = ok; } catch { b.textContent = L("No se pudo copiar", "Could not copy"); } setTimeout(() => (b.textContent = antes), 1800); };
 $$("[data-copia]").forEach((b) => b.addEventListener("click", () => copia($$(".ln", $("#" + b.dataset.copia)).map((l) => l.textContent).join("\n"), b, L("Copiado", "Copied"))));
@@ -43,8 +43,8 @@ $$(".drail").forEach(marca);
 /* área: escena destacada, filtros y búsqueda */
 const hub = $(".hub[data-area]");
 if (hub) { const q = $(".bq input", hub), ahora = () => $('[data-cat][aria-pressed="true"]', hub).dataset.cat;
-  const filtra = (cat, t) => { let n = 0; $$(".gru", hub).forEach((g) => { let m = 0; $$(".tj", g).forEach((x) => { const ok = (!cat || g.dataset.gru === cat) && lim(x.dataset.b).includes(t); x.hidden = !ok; m += ok; }); g.hidden = !m; n += m; }); $(".cuan", hub).textContent = n + (n === 1 ? L(" tema", " topic") : L(" temas", " topics")); $(".nada", hub).hidden = n > 0; };
-  const pone = (cat) => { const b = $('[data-cat="' + cat + '"]', hub), t = $(".tinta", hub); press($$("[data-cat]", hub), b); t.style.width = b.offsetWidth + "px"; t.style.transform = "translateX(" + b.offsetLeft + "px)"; $$(".dr-list a", hub).forEach((a) => { if (a.hash === "#cat-" + cat) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); }); marca($(".drail", hub)); filtra(cat, lim(q.value.trim())); };
+  const filtra = (cat, t) => { let n = 0; $$(".gru", hub).forEach((g) => { let m = 0; $$(".tj:not(.fan)", g).forEach((x) => { const ok = (!cat || g.dataset.gru === cat) && lim(x.dataset.b).includes(t); x.hidden = !ok; m += ok; }); g.hidden = !m; $$(".tj.fan", g).forEach((x) => (x.hidden = !!t)); n += m; }); const [uno, mas] = $(".cuan", hub).dataset.u?.split(",") ?? [L("tema", "topic"), L("temas", "topics")]; $(".cuan", hub).textContent = `${n} ${n === 1 ? uno : mas}`; $(".nada", hub).hidden = n > 0; };
+  const pone = (cat) => { const b = $('[data-cat="' + cat + '"]', hub), t = $(".tinta", hub); press($$("[data-cat]", hub), b); t.style.width = b.offsetWidth + "px"; t.style.transform = "translateX(" + b.offsetLeft + "px)"; $$(".dr-list a", hub).forEach((a) => { if (cat && a.hash === "#" + $('.gru[data-gru="' + cat + '"]', hub).id) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); }); marca($(".drail", hub)); filtra(cat, lim(q.value.trim())); };
   const porAncla = () => { const g = location.hash.startsWith("#cat-") && document.getElementById(location.hash.slice(1)); if (g) q.value = ""; pone(g ? g.dataset.gru : ""); if (g) g.scrollIntoView({ block: "start" }); };
   $$("[data-cat]", hub).forEach((b) => b.addEventListener("click", () => pone(b.dataset.cat))); q.addEventListener("input", () => pone(ahora())); $(".lim", hub).addEventListener("click", () => { q.value = ""; pone(""); });
   addEventListener("resize", () => pone(ahora()), vivo1); addEventListener("hashchange", porAncla, vivo1); document.fonts.ready.then(() => pone(ahora())); porAncla(); }

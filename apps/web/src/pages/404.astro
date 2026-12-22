@@ -1,0 +1,23 @@
+---
+// Página de error. Vercel sirve un solo 404.html para todo el sitio, así que sale en inglés y, si la dirección o la
+// preferencia de la persona es español, el script cambia el contenido.
+import Base from '../layouts/Base.astro';
+import '../library/library.css';
+import '../reference/reference.css';
+import { notFound } from '../reference/render.mjs';
+---
+
+<Base title="Page not found | eUML" description="This page does not exist." noindex>
+  <main class="lib iso ref" data-falta set:html={notFound('en')} />
+  <script is:inline define:vars={{ es: notFound('es') }}>
+    if (/^\/es(\/|$)/.test(location.pathname) || /(?:^|;\s*)euml_lang=es/.test(document.cookie)) {
+      document.documentElement.lang = 'es';
+      document.title = 'Página no encontrada | eUML';
+      document.querySelector('[data-falta]').innerHTML = es;
+    }
+    // La dirección pedida, como texto y recortada si es muy larga.
+    let ruta = location.pathname;
+    try { ruta = decodeURI(ruta); } catch {}
+    document.querySelector('[data-ruta]').textContent = ruta.length > 60 ? `${ruta.slice(0, 59)}…` : ruta;
+  </script>
+</Base>

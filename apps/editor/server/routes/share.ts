@@ -199,7 +199,7 @@ export async function sharePage(req: Request) {
       .replace('</head>', `    ${meta}\n  </head>`);
   } catch {
     // Sin el index.html no hay editor que servir; al menos las redes ven la tarjeta y la persona llega al editor.
-    html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8" />${meta}<meta http-equiv="refresh" content="0;url=/" /></head><body></body></html>`;
+    html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8" /><meta name="robots" content="noindex" />${meta}<meta http-equiv="refresh" content="0;url=/" /></head><body></body></html>`;
   }
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, s-maxage=60' } });
 }

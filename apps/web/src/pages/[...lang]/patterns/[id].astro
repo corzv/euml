@@ -38,9 +38,11 @@ const SECTIONS = [
   ['d-flow', 'Flujo'], ['d-src', 'Notación eUML'], ['d-rel', 'Relacionados'],
 ];
 import { breadcrumbs, techArticle } from '../../../lib/seo';
+// Un resumen muy corto deja vacío el resultado de búsqueda: se completa con lo que trae la página.
+const descripcion = t.summary.length < 90 ? `${t.summary} Con diagrama eUML para abrir en el editor.` : t.summary;
 ---
 
-<Base title={`${p.title} | Patrones eUML`} description={t.summary} full markdown={`/patterns/${p.id}.md`} jsonLd={[techArticle(p.title, t.summary, `/patterns/${p.id}`), breadcrumbs([['Catálogo', '/library'], ['Patrones de IA', '/library/ai-patterns'], [p.title, `/patterns/${p.id}`]])]}>
+<Base title={`${p.title} | Patrones eUML`} description={descripcion} full markdown={`/patterns/${p.id}.md`} jsonLd={[techArticle(p.title, t.summary, `/patterns/${p.id}`), breadcrumbs([['Catálogo', '/library'], ['Patrones de IA', '/library/ai-patterns'], [p.title, `/patterns/${p.id}`]])]}>
   <div class="doc2">
     <nav class="doc-nav" aria-label="Patrones">
       <div>

@@ -6,7 +6,8 @@ import { PATTERNS } from '@euml/patterns';
 import { CONNECTORS, SYMBOLS } from '@euml/core';
 import { connectorHref, symbolHref } from '../lib/spec';
 import { TOOLS, toolHref } from '../lib/tools';
-import { LIBRARY_PATHS, UPDATED } from '../library/meta.mjs';
+import { LIBRARY_PATHS } from '../library/meta.mjs';
+import { lastmod } from '../lib/updated';
 import { LANGS, pathIn } from '../i18n';
 
 const STATIC = ['/', '/specification', '/specification/symbols', '/specification/connectors', '/tools', '/pricing', '/privacy', '/terms'];
@@ -21,7 +22,7 @@ export const GET: APIRoute = ({ site }) => {
     `<xhtml:link rel="alternate" hreflang="x-default" href="${base}${pathIn('en', u)}"/>`;
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${urls.flatMap((u) => LANGS.map((l) => `  <url><loc>${base}${pathIn(l, u)}</loc>${u.startsWith('/library') ? `<lastmod>${UPDATED}</lastmod>` : ''}${alt(u)}</url>`)).join('\n')}
+${urls.flatMap((u) => LANGS.map((l) => `  <url><loc>${base}${pathIn(l, u)}</loc><lastmod>${lastmod(u)}</lastmod>${alt(u)}</url>`)).join('\n')}
 </urlset>
 `;
   return new Response(body, { headers: { 'Content-Type': 'application/xml' } });

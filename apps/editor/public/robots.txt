@@ -1,0 +1,3 @@
+# El editor no se indexa: cada página lleva la etiqueta noindex. Se deja leer para que los buscadores la vean.
+User-agent: *
+Allow: /
