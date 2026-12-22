@@ -64,5 +64,11 @@ export function messageOf(e: unknown): string {
   return raw || t('Algo salió mal.');
 }
 
+/** ¿La cuenta existe pero falta confirmar el correo? */
+export const isUnconfirmed = (e: unknown) => {
+  const { code, message } = (e ?? {}) as { code?: string; message?: string };
+  return code === 'email_not_confirmed' || message === 'Email not confirmed';
+};
+
 /** ¿Es el límite del plan Gratis? */
 export const isFreeLimit = (e: unknown) => messageOf(e) === MESSAGES.free_limit;

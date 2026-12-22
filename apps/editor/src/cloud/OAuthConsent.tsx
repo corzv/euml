@@ -41,7 +41,7 @@ export function OAuthConsent() {
     location.href = data.redirect_url;
   };
 
-  const switchAccount = async () => { await supabase!.auth.signOut(); location.reload(); };
+  const switchAccount = async () => { await supabase!.auth.signOut({ scope: 'local' }); location.reload(); };
   const app = details?.client.name || t('Una aplicación');
 
   return (
