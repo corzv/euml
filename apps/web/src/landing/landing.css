@@ -803,7 +803,6 @@ svg.euml [data-node]{cursor:pointer}
 @media (max-width:900px){#tools .dev2,.dev3{grid-template-columns:minmax(0,1fr)}#tools .flow{display:none}}
 
 /* 05 Planes: cada plan es una clase UML con su escena isométrica arriba; las flechas de generalización dicen qué hereda de qué. */
-.draft-i{display:block;margin-top:10px;font:400 12.5px var(--mono);color:var(--ink-3)}
 .plans3{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:76px;align-items:start;margin:8px 0 134px}
 .plan{position:relative;z-index:1;background:var(--sheet);border:1.5px solid var(--ink);border-radius:4px;overflow:hidden}
 .plan.rec{box-shadow:6px 6px 0 var(--f2)}

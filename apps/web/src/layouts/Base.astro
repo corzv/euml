@@ -108,9 +108,19 @@ const current = (prefix: string) => (bare === prefix || bare.startsWith(prefix +
         if (!a) return;
         const l = a.getAttribute('data-lang-switch');
         if (!l) { a.setAttribute('data-astro-reload', ''); return; }
+        saveLang(l);
+      }, true);
+      const saveLang = (l: string) => {
         const domain = /(^|\.)euml\.dev$/.test(location.hostname) ? '; domain=.euml.dev' : '';
         document.cookie = `euml_lang=${l}; path=/; max-age=31536000; samesite=lax${domain}`;
         try { localStorage.setItem('euml.lang', l); } catch {}
+      };
+      // Quien lee el sitio en español y nunca eligió idioma llega al editor también en español (la cookie es de .euml.dev).
+      // auxclick: abrir en otra pestaña con el botón de en medio.
+      const editorHost = new URL(document.querySelector<HTMLAnchorElement>('a.nbtn')!.href).host;
+      for (const type of ['click', 'auxclick'] as const) document.addEventListener(type, (e) => {
+        const a = (e.target as Element).closest?.('a');
+        if (a?.host === editorHost && document.documentElement.lang === 'es' && !/(?:^|;\s*)euml_lang=/.test(document.cookie)) saveLang('es');
       }, true);
       // El router copia los atributos del <html> nuevo: el tema elegido se vuelve a poner.
       document.addEventListener('astro:after-swap', () => {
