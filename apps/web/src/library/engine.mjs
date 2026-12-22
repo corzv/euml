@@ -21,7 +21,8 @@ import masIa from './content/more-security-ai.mjs';
 import recorridoCodigo from './content/path-code.mjs';
 import recorridoRedes from './content/path-networks.mjs';
 import recorridoIa from './content/path-ai.mjs';
-import { L, deep, setLang, t, tcode, th } from './i18n.mjs';
+import { L, deep, setLang, t, tcode, th, within } from './i18n.mjs';
+import { SENSES } from './en/senses.mjs';
 import { AREA_META, TOPIC_META, areaPath, topicPath } from './meta.mjs';
 import { WORDS } from './en/words.mjs';
 import { CODES } from './en/codes.mjs';
@@ -265,7 +266,7 @@ for (const q of FICHAS) {
 /* ---------- datos derivados: a partir de aquí el contenido ya está en el idioma de la página ---------- */
 for (const q of FICHAS) { q.i = CATS[q.cat].temas.findIndex((t) => t[0] === q.tema); if (q.i < 0) throw new Error("La ficha no está en su categoría: " + q.id); if (!HEROES[q.hero[0]]) throw new Error("Falta la escena de " + q.id); q.nota = stash(NOTACION.get(q.como.dg)?.join("\n") ?? ""); if (back(q.nota) === "") throw new Error("Falta la notación de " + q.id); q.fig = q.hero[0]; q.meta = TOPIC_META.find((m) => m.id === q.id); if (!q.meta) throw new Error("Falta la dirección de " + q.id); }
 const ANCLA = new Map();
-FICHAS = FICHAS.map((q) => { const { comic, id, cat, fig, meta, rel, hero, cap, i, ...x } = q; return { ...ready(deep({ ...x, num: hero[1] })), cap: cap.map((c) => ({ es: c.es, t: th(c.t), ps: c.ps.map((p) => (typeof p === "string" ? p : ready(deep(p)))) })), comic, id, cat, fig, meta, rel, i, area: areaDe(cat) }; });
+FICHAS = FICHAS.map((q) => { const { comic, id, cat, fig, meta, rel, hero, cap, i, ...x } = q; return within(SENSES[meta.slug], () => ({ ...ready(deep({ ...x, num: hero[1] })), cap: cap.map((c) => ({ es: c.es, t: th(c.t), ps: c.ps.map((p) => (typeof p === "string" ? p : ready(deep(p)))) })), comic, id, cat, fig, meta, rel, i, area: areaDe(cat) })); });
 for (const q of FICHAS) for (const c of q.cap) { c.id = slug(c.t); ANCLA.set(c.es, `${topicPath(q.meta)}#${c.id}`); }
 for (const m of TOPIC_META) if (!FICHAS.some((q) => q.id === m.id) && !WIP) throw new Error("Falta la ficha " + m.id);
 const FI = Object.fromEntries(FICHAS.map((q) => [q.id, q])), FICHA = Object.fromEntries(FICHAS.map((q) => [q.cat + "/" + q.i, q]));
@@ -383,8 +384,25 @@ const buscar = TODOS.filter((x) => x.q || x.pub).map((x) => ({ n: x.n, e: x.e, c
 const limpio = (h, donde) => { const m = h.match(new RegExp(".{0,40}[" + String.fromCharCode(0xb7, 0x2014, 0xa7) + "].{0,20}")); if (m) throw new Error(`Signo prohibido en ${donde}: ${m[0]}`); return h; };
 const topics = FICHAS.map((q) => { const v = vistaFicha(q); return { id: q.id, slug: q.meta.slug, area: q.area.id, name: q.tema, scene: escena(q), summary: plano(q.def), hero: escenaGrande(q), ...v, html: limpio(v.html, q.id), md: paraIA(q) }; });
 const areas = AR.map((a) => ({ id: a.id, slug: AREA_META.find((m) => m.id === a.id).slug, name: a.nombre, text: a.texto, html: limpio(vistaArea(a), a.id), topics: fichasDe(a.id).map((q) => ({ name: q.tema, path: topicPath(q.meta) })) }));
-return { home: vistaInicio(), search: buscar, areas, topics };
+for (const x of [...topics, ...areas]) x.html = ligero(x.html);
+return { home: ligero(vistaInicio()), search: buscar, areas, topics };
 }
+
+/** Trazos de los dibujos con coordenadas relativas: el mismo dibujo con cerca de la mitad de letras. Cuenta en décimas,
+ *  que es la precisión con la que se dibujan, para no acumular redondeos. */
+const corto = (n) => { const v = String(n / 10).replace(/^(-?)0\./, '$1.'); return v; };
+const ligero = (html) => html.replace(/ d="(M[-\d. MLZ]+)"/g, (todo, d) => {
+  let x = 0, y = 0, o = '', previa = '', ok = true;
+  for (const [, c, a, b] of d.matchAll(/([MLZ])\s*(?:(-?[\d.]+)\s+(-?[\d.]+))?/g)) {
+    if (c === 'Z') { o += 'Z'; previa = c; continue; }
+    const X = Math.round(a * 10), Y = Math.round(b * 10);
+    if (Math.abs(X - a * 10) > 1e-6 || Math.abs(Y - b * 10) > 1e-6) { ok = false; break; }
+    const abs = c === 'M', u = corto(abs ? X : X - x), v = corto(abs ? Y : Y - y);
+    o += (abs ? 'M' : previa === 'L' ? (u[0] === '-' ? '' : ' ') : 'l') + u + (v[0] === '-' ? '' : ' ') + v;
+    x = X; y = Y; previa = c;
+  }
+  return ok && o.length < d.length ? ` d="${o}"` : todo;
+});
 
 /** Temas que ya tienen página como patrón de IA. */
 const PATRON = { 'Agente con tools': 'p-01', 'Supervisor multiagente': 'p-03', 'Aprobación humana': 'p-04', 'Router de intención': 'p-05', 'Memoria a largo plazo': 'p-06', 'Evaluación con LLM-judge': 'p-07', 'Guardrails de entrada y salida': 'p-08' };

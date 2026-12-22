@@ -8,26 +8,33 @@ let lang = 'es', words = {}, codes = {};
 export const missing = { text: new Set(), balloon: new Map(), code: new Map() };
 const done = new Set();
 export function setLang(l, dict = {}, code = {}) { lang = l; words = dict; codes = code; }
+/** Traduce con las palabras propias de una ficha por encima de las generales. */
+export function within(own, fn) { if (lang === 'es' || !own) return fn(); const all = words; words = Object.create(all); for (const [k, v] of Object.entries(own)) { words[k] = v; words[`<b>${k}</b>`] = `<b>${v}</b>`; } try { return fn(); } finally { words = all; } }
 export const isEn = () => lang === 'en';
 /** Texto de la interfaz, escrito aquí mismo en los dos idiomas. */
 export const L = (es, en) => (lang === 'en' ? en : es);
 
 const letters = (s) => /[A-Za-zÁÉÍÓÚáéíóúñÑ]{2}/.test(s);
+/** Rangos sin palabras ("1 a 3 s", "401 o 403"): no llegan al diccionario, así que su enlace se cambia aquí. */
+const nums = (s) => (letters(s) ? s : s.replace(/(\d\S*) ([ayo]) (?=\d)/g, (_, n, c) => `${n} ${{ a: 'to', y: 'and', o: 'or' }[c]} `));
 /** Un texto suelto. */
 export function t(es) {
   if (lang === 'es' || typeof es !== 'string') return es;
   const k = keyOf(es);
   if (words[k] !== undefined) { done.add(words[k]); return words[k]; }
-  if (letters(k) && !done.has(k)) missing.text.add(k);
+  if (!letters(k)) return nums(es);
+  if (!done.has(k)) missing.text.add(k);
   return es;
 }
 /** Un trozo de HTML o SVG: traduce cada tramo de texto y los atributos que se leen. */
 export function th(html) {
-  if (lang === 'es' || typeof html !== 'string' || !letters(html)) return html;
+  if (lang === 'es' || typeof html !== 'string') return html;
+  if (!letters(html)) return nums(html);
   if (!html.includes('<')) return t(html);
   const m = new Set(), o = translateHtml(`<div>${html}</div>`, words, m).slice(5, -6); // el contenedor cubre los textos sueltos del primer nivel
   for (const k of m) if (!done.has(k)) missing.text.add(k);
-  return o;
+  // Las preguntas guardan su respuesta y su explicación en atributos: también se leen, y la respuesta se compara con el botón.
+  return o.replace(/>([^<>]*\d[^<>]*)</g, (_, x) => `>${nums(x)}<`).replace(/ data-(qz|si)="([^"]*)"/g, (_, a, v) => ` data-${a}="${t(v.replace(/&lt;/g, '<').replace(/&gt;/g, '>')).replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}"`);
 }
 /** Todas las cadenas de un objeto, en copia. */
 export const deep = (v) => (typeof v === 'string' ? th(v) : Array.isArray(v) ? v.map(deep) : v && v.constructor === Object ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])) : v);

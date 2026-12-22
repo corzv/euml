@@ -77,7 +77,7 @@ http2: [
 ["El freno escondido", "f2* P2", n("Una pérdida detiene a todos", `<p>TCP entrega en orden. Si falta un paquete, los que ya llegaron esperan, aunque sean de otro flujo. Con muchos archivos en una sola conexión, la probabilidad de tropezar crece rápido.</p>${formula("P(al menos una) = 1 − (1 − p)<sup>n</sup>", [["1% de pérdida, 100 paquetes", "63%"], ["0.1% de pérdida, 100 paquetes", "10%"]])}<p>HTTP/3 lo resuelve al mover los flujos al transporte: QUIC sabe a cuál le falta algo y solo detiene ese.</p>`)],
 ["Encenderlo", "f4 cod P5 E1 E2 E3"],
 ["Detrás de un balanceador", "P3 P4 P1 M1 M2 f5 M3"],
-["¿1.1, 2 o 3?", "tip si"]],
+["¿HTTP/1.1, 2 o 3?", "tip si"]],
 
 sse: [
 ["El servidor avisa", "mas ana sc t1 t2 t3 t4"],

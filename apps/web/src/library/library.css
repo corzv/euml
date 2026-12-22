@@ -403,3 +403,9 @@ html:has(.lib) { scroll-padding-top: 72px; }
 .lib .cb-e{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.lib .cb-e li{display:grid;gap:2px;padding:14px 18px;border:1.5px solid var(--line);border-radius:10px;background:var(--sheet);transition:background-color .25s,color .25s,border-color .25s}.lib .cb-e b{font:700 21px var(--cond)}.lib .cb-e span{font-size:14.5px}.lib .cb-e .si{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .lib .cb-l{list-style:none;margin:14px 0 0;padding:0;min-height:135px}.lib .cb-l li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:11px 4px;border-bottom:1.5px solid var(--line);font-size:15.5px}.lib .cb-l b,.lib .cb-l em{font:400 14px var(--mono)}.lib .cb-l .ok span{font-weight:600}.lib .cb-l .mal span{text-decoration:underline wavy 1px;text-underline-offset:4px}.lib .cbk button:disabled{opacity:.4;cursor:default}
 @media(max-width:560px){.lib .cb-e li{padding:10px 12px}.lib .cb-e b{font-size:17px}.lib .cb-e span{font-size:13px}}
+/* Lo ancho que se desliza: se desvanece del lado por el que sigue */
+.lib .scroll.mas{-webkit-mask-image:linear-gradient(to left,transparent,#000 44px);mask-image:linear-gradient(to left,transparent,#000 44px)}
+.lib .scroll.menos{-webkit-mask-image:linear-gradient(to right,transparent,#000 44px);mask-image:linear-gradient(to right,transparent,#000 44px)}
+.lib .scroll.mas.menos{-webkit-mask-image:linear-gradient(to right,transparent,#000 44px calc(100% - 44px),transparent);mask-image:linear-gradient(to right,transparent,#000 44px calc(100% - 44px),transparent)}
+@media(max-width:700px){.lib .stack td.num::before{content:attr(data-l)!important;display:block;color:var(--ink-2);font-size:13px}}
+@media(max-width:700px){.lib .apt>p+.serie{margin-top:14px}}

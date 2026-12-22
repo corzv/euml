@@ -15,7 +15,12 @@ oido?.abort(); oido = new AbortController(); const vivo1 = { signal: oido.signal
 
 const con = (c) => $$("[data-c]").forEach((l) => l.classList.toggle("on", l.dataset.c === c));
 $$("[data-con]").forEach((b, _, l) => b.addEventListener("click", () => { press(l, b); con(b.dataset.con); })); if ($("[data-con]")) con("sistema");
-$$(".stack").forEach((t) => { const h = $$("th", t).map((x) => x.textContent); $$("tbody tr", t).forEach((r) => $$("td", r).forEach((c, i) => c.dataset.l = h[i])); });
+$$(".stack").forEach((t) => { const h = $$("th", t).map((x) => x.textContent); $$("tbody tr", t).forEach((r) => $$("td", r).forEach((c, i) => { c.dataset.l = h[i]; if (!i && /^[\d\s.,%]+$/.test(c.textContent)) c.classList.add("num"); })); });
+// Lo que no cabe a lo ancho se desvanece del lado por el que sigue, para que se note que se desliza.
+const orilla = (e) => { const q = e.scrollWidth - e.clientWidth; e.classList.toggle("mas", q > 4 && e.scrollLeft < q - 4); e.classList.toggle("menos", q > 4 && e.scrollLeft > 4); };
+const mide = new ResizeObserver((l) => l.forEach((x) => orilla(x.target)));
+$$(".scroll").forEach((e) => { mide.observe(e); e.addEventListener("scroll", () => orilla(e), { passive: true }); });
+vivo1.signal.addEventListener("abort", () => mide.disconnect());
 const copia = async (txt, b, ok) => { const antes = b.textContent; try { await navigator.clipboard.writeText(txt); b.textContent = ok; } catch { b.textContent = L("No se pudo copiar", "Could not copy"); } setTimeout(() => (b.textContent = antes), 1800); };
 $$("[data-copia]").forEach((b) => b.addEventListener("click", () => copia($$(".ln", $("#" + b.dataset.copia)).map((l) => l.textContent).join("\n"), b, L("Copiado", "Copied"))));
 // Copiar para IA: el Markdown se pide al pulsar, dentro de la misma pulsación (Safari no deja copiar después)
@@ -59,7 +64,7 @@ caja.addEventListener("input", busca); caja.addEventListener("keydown", (e) => {
 $$("[data-explora]").forEach((x) => { const bs = $$("[data-pz]", x), gs = $$("[data-p]", x), abre = (i) => { bs.forEach((b, j) => { b.setAttribute("aria-expanded", String(j === i)); b.nextElementSibling.hidden = j !== i; }); gs.forEach((g) => { g.classList.toggle("si", +g.dataset.p === i); g.classList.toggle("no", +g.dataset.p !== i); }); }; bs.forEach((b, i) => b.addEventListener("click", () => abre(i))); gs.forEach((g) => g.addEventListener("click", () => abre(+g.dataset.p))); abre(0); });
 
 /* preguntas con opciones */
-$$("[data-qz]").forEach((q) => { const bs = $$("button", q), r = $(".qz-r", q); bs.forEach((b) => b.addEventListener("click", () => { const si = b.textContent === q.dataset.qz; if (si) bs.forEach((x) => x.classList.remove("mal")); b.classList.add(si ? "bien" : "mal"); b.setAttribute("aria-pressed", "true"); r.textContent = si ? r.dataset.si : L("Esa no. Prueba con otra.", "Not that one. Try another."); })); });
+$$("[data-qz]").forEach((q) => { const bs = $$("button", q), r = $(".qz-r", q), c = q.dataset.qz, buena = bs.find((b) => b.textContent === c) ?? bs[+c]; bs.forEach((b) => b.addEventListener("click", () => { const si = b === buena; if (si) bs.forEach((x) => x.classList.remove("mal")); b.classList.add(si ? "bien" : "mal"); b.setAttribute("aria-pressed", "true"); r.innerHTML = si ? r.dataset.si : L("Esa no. Prueba con otra.", "Not that one. Try another."); })); });
 
 /* módulos acoplados */
 if ($("#mtz")) {
