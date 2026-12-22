@@ -145,7 +145,9 @@ async function fetchDoc(base: string, id: string): Promise<EumlDocument | null> 
 /** Al pulsar Guardar sin cuenta: deja el diagrama abierto guardado en este navegador aunque no se haya cambiado nada
  *  (el ejemplo o la demo todavía no son un diagrama propio), para que al entrar haya algo que subir. */
 export function keepForSignIn(doc: EumlDocument) {
-  if (currentId) { useWorkspace.getState().saveDoc(currentId, doc); return; }
+  const ws = useWorkspace.getState();
+  // Si el abierto ya no está en la lista (la sesión se cerró con un diagrama de la nube abierto), se guarda como nuevo.
+  if (currentId && ws.diagrams.some((m) => m.id === currentId)) { ws.saveDoc(currentId, doc); return; }
   adopt(doc);
   if (currentId) history.replaceState(null, '', editorHref(currentId));
 }

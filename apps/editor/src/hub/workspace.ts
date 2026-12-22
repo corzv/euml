@@ -271,9 +271,11 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
       // actualiza en su copia de la nube si sigue ahí; si ya no está, sube como nuevo.
       const items = local.diagrams.filter(pendingUpload);
       const inCloud = (m: DiagramMeta) => (m.uploadedAt && cloudIds[m.id] && get().diagrams.some((d) => d.id === cloudIds[m.id]) ? cloudIds[m.id]! : null);
-      const updates = items.filter((m) => inCloud(m)), creates = items.filter((m) => !inCloud(m));
+      const updates = items.filter((m) => inCloud(m)), creates = items.filter((m) => !inCloud(m)).sort((a, b) => b.updatedAt - a.updatedAt);
       const room = c.plan === 'free' ? Math.max(0, FREE_LIMIT - live()) : Infinity;
-      const take = creates.slice(0, room === Infinity ? creates.length : room);
+      // Si no caben todos, entran los más recientes; y suben del más viejo al más nuevo, para que lo que se acaba de
+      // guardar quede primero en el gestor (la nube les pone la fecha en que llegan).
+      const take = creates.slice(0, room === Infinity ? creates.length : room).reverse();
       const save = () => { try { localStorage.setItem('euml.workspace', JSON.stringify({ ...local, cloudProjects: Object.fromEntries(ids) })); } catch { /* nada */ } };
       for (const [old, id] of Object.entries(cloudIds)) if (get().diagrams.some((d) => d.id === id)) ids.set(old, id);
       let updated = 0;
