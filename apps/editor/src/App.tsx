@@ -10,7 +10,7 @@ import { Library, ZoneGlyph } from './Library';
 import { ContextMenu } from './ContextMenu';
 import { Properties } from './Properties';
 import { track } from './track';
-import { currentId, editorHref, example, guestTouched, hubHref, isDemo, isGuest, keepForSignIn, leave, loadInitial, save } from './load';
+import { currentId, editorHref, example, guestTouched, hubHref, isDemo, isGuest, keepForSignIn, leave, loadInitial, save, signInFor } from './load';
 import { BlockedError, flushSync, pullDoc, useWorkspace } from './hub/workspace';
 import { cloudEnabled } from './cloud/client';
 import { CloudLayer, GuestSaveDialog, openAuth, openUpgrade } from './cloud/CloudUI';
@@ -123,6 +123,7 @@ export function App() {
       }
       if (isCompact()) ed().set({ panels: { library: false, properties: false, legend: false } });
       if (note) ed().notify(note);
+      if (signInFor) openAuth(t('Este diagrama es privado. Entra con la cuenta que lo tiene para abrirlo.'));
       setReady(true);
     });
   }, []);
@@ -131,7 +132,9 @@ export function App() {
     if (!ready) return;
     requestAnimationFrame(fit);
     // La URL queda con el diagrama abierto (?d=), así recargar vuelve a él y no a un patrón o link de origen.
-    history.replaceState(null, '', currentId ? editorHref(currentId) : isDemo ? `${location.pathname}?demo=acme` : location.pathname);
+    // Un ?d= privado abierto sin sesión se queda en la URL: entrar vuelve a esta misma URL y lo abre.
+    const id = currentId ?? signInFor;
+    history.replaceState(null, '', id ? editorHref(id) : isDemo ? `${location.pathname}?demo=acme` : location.pathname);
   }, [ready]);
 
   // En la demo de la landing no se guarda: el diagrama propio de este navegador queda intacto.

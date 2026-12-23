@@ -210,6 +210,8 @@ export const EN: Record<string, string> = {
   "Comportamiento": "Behavior",
   "Notas": "Notes",
   "Flujo": "Flow",
+  "Este diagrama es privado. Entra con tu cuenta para abrirlo.": "This diagram is private. Sign in to open it.",
+  "Este diagrama es privado. Entra con la cuenta que lo tiene para abrirlo.": "This diagram is private. Sign in with the account that owns it to open it.",
   "IA": "AI",
   "Relaciones de UML": "UML relationships",
   "Secuencia, actividad y estados": "Sequence, activity and states",
