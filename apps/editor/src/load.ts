@@ -30,6 +30,8 @@ export const leave = (href: string) => { away = true; location.href = href; };
 
 /** El diagrama del hub que está abierto; el editor guarda ahí. Sin valor (la demo), no se guarda. */
 export let currentId: string | null = new URLSearchParams(location.search).get('d');
+/** `?d=` que no se pudo abrir sin sesión: el editor pide entrar y deja ese id en la URL para abrirlo al volver. */
+export let signInFor: string | null = null;
 /** Raíz de la app: un link compartido vive en /s/<id>, pero el editor y el hub van en la raíz. */
 export const APP_BASE = import.meta.env.BASE_URL;
 /** URL del editor para un diagrama del hub, y del hub mismo. */
@@ -53,6 +55,7 @@ function adopt(doc: EumlDocument) {
   try {
     const meta = useWorkspace.getState().createDiagram({ title: doc.title, doc });
     currentId = meta.id;
+    signInFor = null;
   } catch (e) {
     // Sin lugar en el plan (o sin permiso): se abre igual, pero sin guardar; el aviso ya salió.
     if (!(e instanceof BlockedError)) throw e;
@@ -93,7 +96,14 @@ export async function loadInitial(): Promise<{ doc: EumlDocument; origin: Origin
     if (!loadDoc(currentId) && currentScope().kind === 'cloud') await useWorkspace.getState().pull().catch(() => {});
     const doc = loadDoc(currentId);
     if (doc) { useWorkspace.getState().opened(currentId); return { doc, origin: 'own' }; }
+    const id = currentId;
     currentId = null;
+    // Sin sesión, `?d=` es el link privado de un diagrama de la nube (el del conector, el del hub): no es que se haya
+    // borrado, es que hay que entrar. La URL lo conserva para que al volver de entrar se abra solo.
+    if (isGuest()) {
+      signInFor = id;
+      return { ...fallback(), note: t('Este diagrama es privado. Entra con tu cuenta para abrirlo.') };
+    }
     return { ...fallback(), note: t('Ese diagrama ya no está en este navegador.') };
   }
   const hash = new URLSearchParams(location.hash.slice(1)).get('d');
