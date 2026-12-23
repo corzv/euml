@@ -1223,8 +1223,8 @@ By creating an account or using <a href="https://euml.dev">euml.dev</a>, the edi
 eUML es una notación visual que extiende UML, con un editor en el navegador para dibujar diagramas. El editor se puede usar sin cuenta; con una cuenta puedes guardar diagramas en la nube y, según tu plan, exportarlos, compartirlos y trabajar en equipo.
 eUML is a visual notation that extends UML, with an in-browser editor for drawing diagrams. You can use the editor without an account; with an account you can save diagrams in the cloud and, depending on your plan, export them, share them and work as a team.
 
-La notación está en borrador y el servicio sigue creciendo: podemos agregar, cambiar o retirar funciones. Si retiramos algo incluido en un plan de pago, te avisaremos con anticipación.
-The notation is a draft and the service keeps growing: we may add, change or remove features. If we remove something included in a paid plan, we'll let you know in advance.
+La notación se publica por versiones y el servicio evoluciona de forma continua: podemos agregar, cambiar o retirar funciones. Si retiramos algo incluido en un plan de pago, te avisaremos con anticipación.
+The notation is published in versions and the service evolves continuously: we may add, change or remove features. If we remove something included in a paid plan, we'll let you know in advance.
 
 Debes tener al menos 13 años y, si eres menor de edad en tu país, el permiso de tu madre, padre o tutor.
 You must be at least 13 and, if you're a minor in your country, have permission from a parent or guardian.
@@ -1718,8 +1718,8 @@ AI stereotypes carry the <code>ai:</code> prefix; client and user ones, <code>cl
 Versión
 Version
 
-Esta es la versión 0.3, un borrador. Cada archivo declara su versión en el campo <code>euml</code>; los cambios que rompan archivos existentes subirán la versión.
-This is version 0.3, a draft. Each file declares its version in the <code>euml</code> field; changes that break existing files will bump the version.
+Esta es la versión 0.3 de la especificación. Cada archivo declara su versión en el campo <code>euml</code>; los cambios que rompan archivos existentes subirán la versión.
+This is version 0.3 of the specification. Each file declares its version in the <code>euml</code> field; changes that break existing files will bump the version.
 
 La especificación se publica con licencia CC BY 4.0 y las librerías <code>@euml/*</code> con MIT. El nombre y el logo de eUML no están cubiertos por esas licencias.
 The specification is published under CC BY 4.0 and the <code>@euml/*</code> libraries under MIT. The eUML name and logo aren't covered by those licenses.
@@ -2359,8 +2359,8 @@ charges
 pedidos
 orders
 
-borrador 0.3
-draft 0.3
+Versión 0.3
+Version 0.3
 
 pieza
 piece
