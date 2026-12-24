@@ -8,3 +8,5 @@ export const LIBRARY_PATHS: string[];
 export const PUBLISHED: string;
 export function topicPath(t: { slug: string }): string;
 export function areaPath(a: { slug: string }): string;
+export const PATTERN_TOPIC: Record<string, string>;
+export function patternPath(id: string): string;

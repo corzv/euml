@@ -7,7 +7,23 @@
   "redirects": [
     { "source": "/oauth/consent", "destination": "https://app.euml.dev/oauth/consent", "permanent": false },
     { "source": "/patterns", "destination": "/library/ai-patterns", "permanent": true },
-    { "source": "/es/patterns", "destination": "/es/library/ai-patterns", "permanent": true }
+    { "source": "/es/patterns", "destination": "/es/library/ai-patterns", "permanent": true },
+    { "source": "/patterns/p-01", "destination": "/library/agent-harness", "permanent": true },
+    { "source": "/es/patterns/p-01", "destination": "/es/library/agent-harness", "permanent": true },
+    { "source": "/patterns/p-02", "destination": "/library/rag", "permanent": true },
+    { "source": "/es/patterns/p-02", "destination": "/es/library/rag", "permanent": true },
+    { "source": "/patterns/p-03", "destination": "/library/multi-agent-supervisor", "permanent": true },
+    { "source": "/es/patterns/p-03", "destination": "/es/library/multi-agent-supervisor", "permanent": true },
+    { "source": "/patterns/p-04", "destination": "/library/agent-harness", "permanent": true },
+    { "source": "/es/patterns/p-04", "destination": "/es/library/agent-harness", "permanent": true },
+    { "source": "/patterns/p-05", "destination": "/library/intent-router", "permanent": true },
+    { "source": "/es/patterns/p-05", "destination": "/es/library/intent-router", "permanent": true },
+    { "source": "/patterns/p-06", "destination": "/library/agent-long-term-memory", "permanent": true },
+    { "source": "/es/patterns/p-06", "destination": "/es/library/agent-long-term-memory", "permanent": true },
+    { "source": "/patterns/p-07", "destination": "/library/llm-as-a-judge", "permanent": true },
+    { "source": "/es/patterns/p-07", "destination": "/es/library/llm-as-a-judge", "permanent": true },
+    { "source": "/patterns/p-08", "destination": "/library/llm-guardrails", "permanent": true },
+    { "source": "/es/patterns/p-08", "destination": "/es/library/llm-guardrails", "permanent": true }
   ],
   "headers": [
     {

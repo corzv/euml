@@ -153,7 +153,7 @@ DPoP: eyJ0eXAiOiJkcG9wK2p3dCIs…`, "peticion", { notas: [[3, 3, "El token", "Di
     src: [["Retrieval-Augmented Generation, Lewis y otros", "El artículo original, 2020", "https://arxiv.org/abs/2005.11401"], ["Contextual Retrieval, Anthropic", "Agregar contexto a cada fragmento, con medidas", "https://www.anthropic.com/engineering/contextual-retrieval"], ["Reciprocal Rank Fusion, Cormack y otros", "Combinar listas, 2009", "https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf"], ["Lost in the Middle, Liu y otros", "Por qué importa el orden de los textos, 2023", "https://arxiv.org/abs/2307.03172"], ["pgvector", "Vectores dentro de PostgreSQL", "https://github.com/pgvector/pgvector"]] },
   camino: [
 ["Un examen a libro abierto", "mas ana comic sc"],
-["De la pregunta a la cita", "pasos dg t2 t3", n("Verlo en escena", `<p>El patrón <a href="/patterns/p-02">RAG básico</a> muestra este mismo recorrido como lámina animada, con el archivero y el carro de fichas.</p>`)],
+["De la pregunta a la cita", "pasos dg t2 t3", n("Verlo en escena", `<p>La <a href="/library/ai-patterns">lámina de patrones</a> muestra este mismo recorrido animado, con el archivero y el carro de fichas.</p>`)],
 ["Cortar bien", "t1 f1* P1 E2"],
 ["Buscar de dos formas", "f2 E1 P2 P3"],
 ["En código", "cod t4 P4"],

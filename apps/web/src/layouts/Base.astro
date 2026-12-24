@@ -87,7 +87,7 @@ const current = (prefix: string) => (bare === prefix || bare.startsWith(prefix +
         <a class="brand" href="/" aria-label="eUML, inicio"><Logo /><span class="wm"><span>e</span>UML</span></a>
         <nav aria-label="Principal">
           <a href="/specification" aria-current={current('/specification')}>Especificación</a>
-          <a href="/library" aria-current={current('/library') ?? current('/patterns')}>Catálogo</a>
+          <a href="/library" aria-current={current('/library')}>Catálogo</a>
           <a href="/tools" aria-current={current('/tools')}>Herramientas</a>
           <a href="/pricing" aria-current={current('/pricing')}>Precios</a>
           <span class="nsep" aria-hidden="true"></span>

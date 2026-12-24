@@ -165,7 +165,7 @@ export default {
     n: ['Los dos caminos corren a la vez: usa «fork». | Both paths run at once: use «fork».', 'La ruta la elige un modelo: usa «ai:orchestrator». | A model picks the route: use «ai:orchestrator».'],
     e: ['Con 18 años exactos no pasa nada | At exactly 18 nothing happens', 'Las condiciones dicen mayor que 18 y menor que 18. | The conditions say over 18 and under 18.', 'Cubre todos los casos o deja una salida [si no]. | Cover every case or leave an [else] exit.'],
     d: { k: 1.6, els: { a: ['action', 'revisar monto | check amount', 0, 80], d: ['decision', '', 190, 80], b: ['action', 'aprobar | approve', 390, 0], c: ['action', 'pedir firma | ask for sign-off', 390, 160] }, cs: [['flow', 'a', 'd'], ['flow', 'd', 'b', '[hasta 5000] | [up to 5000]'], ['flow', 'd', 'c', '[si no] | [else]']], cap: 'Hasta 5000 se aprueba solo; todo lo demás pide una firma. | Up to 5000 it is approved automatically; everything else asks for a sign-off.' },
-    g: ['circuit-breaker', 'p-05'],
+    g: ['circuit-breaker', 'intent-router'],
   },
   fork: {
     w: ['La barra gruesa abre un camino en varios que corren a la vez, o junta varios y espera a que lleguen todos. Al abrir se llama fork y al cerrar se llama join. | The thick bar opens one path into several that run at once, or joins several and waits for all of them. When it opens it is called fork, and when it closes, join.'],
@@ -175,7 +175,7 @@ export default {
     n: ['Solo se toma uno de los caminos: usa «decision». | Only one path is taken: use «decision».', 'Un camino no se vuelve a juntar: ciérralo con «flowfinal». | A path never rejoins: close it with «flowfinal».'],
     e: ['El proceso se quedó esperando para siempre | The process waited forever', 'Uno de los caminos falló y el join lo sigue esperando. | One path failed and the join is still waiting for it.', 'Dale a cada camino un tiempo límite y una salida de error. | Give each path a timeout and an error exit.'],
     d: { els: { k: ['fork', '', 0, 80], a: ['action', 'cobrar | charge', 170, 0], b: ['action', 'apartar pieza | reserve item', 170, 160], j: ['fork', '', 340, 80], c: ['action', 'enviar | ship', 500, 80] }, cs: [['flow', 'k', 'a'], ['flow', 'k', 'b'], ['flow', 'a', 'j'], ['flow', 'b', 'j'], ['flow', 'j', 'c']], cap: 'Cobrar y apartar corren juntos; enviar espera a los dos. | Charging and reserving run together; shipping waits for both.' },
-    g: ['saga-pattern', 'p-03'],
+    g: ['saga-pattern', 'multi-agent-supervisor'],
   },
   history: {
     w: ['La H en un círculo recuerda en qué estado interno se estaba. Al volver, se entra justo ahí y no desde el principio. | The H in a circle remembers which inner state was active. On returning, you enter right there instead of from the beginning.'],

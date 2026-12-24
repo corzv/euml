@@ -244,7 +244,6 @@ export const EN: Record<string, string> = {
  "por venir": "coming",
  "Filtrar por categoría": "Filter by category",
  "Todos": "All",
- "Ver el patrón<i aria-hidden=\"true\">→</i>": "See the pattern<i aria-hidden=\"true\">→</i>",
  "Cola de trabajos, patrón clásico por venir": "Job queue, classic pattern coming",
  "Clásico": "Classic",
  "Cola de trabajos": "Job queue",
@@ -1095,7 +1094,9 @@ export const EN: Record<string, string> = {
  "Redes y web": "Networking and web",
  "Sistemas": "Systems",
  "Todo el catálogo": "The whole library",
- "Patrones de IA": "AI patterns"
+ "Patrones de IA": "AI patterns",
+ "Leer la ficha": "Read the guide",
+ "Inteligencia artificial": "Artificial intelligence"
 };
 
 // Lo que dibuja public/landing/landing.js en el navegador: la portada en inglés lo traduce ahí mismo.

@@ -734,9 +734,6 @@ Filter by category
 Todos
 All
 
-Ver el patrón<i aria-hidden="true">→</i>
-See the pattern<i aria-hidden="true">→</i>
-
 Cola de trabajos, patrón clásico por venir
 Job queue, classic pattern coming
 

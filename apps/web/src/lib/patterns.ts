@@ -5,6 +5,7 @@ import { toNotation } from '@euml/core';
 import { CATEGORY_NAMES, PATTERNS, type Pattern } from '@euml/patterns';
 import type { Lang } from '../i18n';
 import { tx } from '../i18n/html';
+import { patternPath } from '../library/meta.mjs';
 
 export type PatternText = CollectionEntry<'patrones'>['data'];
 export interface FullPattern extends Pattern {
@@ -61,7 +62,7 @@ export function toMarkdown(p: FullPattern, site: string, lang: Lang = 'es'): str
   const w = (a: string, b: string) => (es ? a : b);
   const x = (s: string) => (es ? s : tx(s));
   const level = (n: number) => (es ? LEVEL : LEVEL_EN)[n];
-  const path = es ? `/es/patterns/${p.id}` : `/patterns/${p.id}`;
+  const path = (es ? '/es' : '') + patternPath(p.id);
   return [
     `# ${x(p.title)}`, '',
     `> ${x(t.summary)}`, '',

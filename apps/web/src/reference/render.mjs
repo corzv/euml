@@ -108,12 +108,11 @@ function marco({ lang, migas, titulo, def, botones, md, escena: dib, num, meta, 
 const glifo = (id) => stringify(iconSvg(id, { class: 'euml glyph' }));
 /** El trazo solo, grande: en una tarjeta importa la línea y no las piezas que une. */
 const muestra = (c) => stringify(h('svg', { class: 'euml', viewBox: '0 0 240 56', role: 'img', 'aria-label': c.name }, h('text', { class: 'el', x: 120, y: 18, style: 'text-anchor:middle' }, c.keyword ?? c.sample), ...edgePath(c.type, [[10, 34], [230, 34]])));
-/** Tarjeta de una página enlazada: una ficha del catálogo, un patrón, un símbolo, un conector o una herramienta. */
+/** Tarjeta de una página enlazada: una ficha del catálogo, un símbolo, un conector o una herramienta. */
 function tarjeta(ruta, lang) {
   const t = de(lang), L = (es, en) => (lang === 'es' ? recuerda(es, en) : en), lib = library(lang);
-  const ruta2 = /^p-\d+$/.test(ruta) ? `/patterns/${ruta}` : ruta[0] === '/' ? ruta : `/library/${ruta}`, fin = ruta2.split('/').pop();
+  const ruta2 = ruta[0] === '/' ? ruta : `/library/${ruta}`, fin = ruta2.split('/').pop();
   if (ruta2.startsWith('/library/')) { const x = lib.topics.find((q) => q.slug === fin); if (!x) throw new Error(`No existe la ficha ${fin}`); return { href: ruta2, name: x.name, text: x.scene, ob: x.thumb }; }
-  if (ruta2.startsWith('/patterns/')) { const x = lib.patterns.find((q) => q.id === fin); return x ? { href: ruta2, name: x.name, text: x.scene, ob: x.thumb } : { href: ruta2, name: L('Patrón RAG', 'RAG pattern'), text: L('El recorrido completo, listo para abrir en el editor', 'The full path, ready to open in the editor'), ob: glifo('rag') }; }
   if (ruta2.startsWith('/specification/symbols/')) { const s = SYMBOLS.find((q) => symbolSlug(q) === fin); return { href: ruta2, name: s.name, text: s.description, ob: glifo(s.icon) }; }
   if (ruta2.startsWith('/tools/')) { const x = TOOL_PAGES.find((q) => q.slug === fin); return { href: ruta2, name: t(x.name), text: t(x.tag), ob: miniatura(x) }; }
   const [name, text, icono] = { '/specification': [L('Especificación', 'Specification'), L('El archivo .euml, la notación y cada regla del perfil', 'The .euml file, the notation and every rule of the profile'), 'component'], '/specification/symbols': [L('Símbolos', 'Symbols'), L(`Los ${SYMBOLS.length}, con ejemplo y cuándo usarlos`, `All ${SYMBOLS.length}, with an example and when to use them`), 'agent'], '/specification/connectors': [L('Conectores', 'Connectors'), L('Qué dice cada tipo de línea', 'What each type of line says'), 'router'], '/pricing': [L('Precios', 'Pricing'), L('Qué incluye cada plan', 'What each plan includes'), 'package'] }[ruta2];
