@@ -74,7 +74,7 @@ export default {
     n: ['El código llama siempre: usa «sync». | Code always makes the call: use «sync».', 'Un agente le pasa trabajo a otro: usa «delegate». | One agent passes work to another: use «delegate».'],
     e: ['El modelo se conecta directo a la tool | The model connects straight to the tool', 'El modelo solo pide; quien ejecuta es el agente. | The model only asks; the agent is what runs it.', 'La flecha sale del agente, no del modelo. | The arrow leaves the agent, not the model.'],
     d: { els: { a: ['ai:agent', 'agente | agent', 0, 75], c: ['ai:tool', 'consultar-saldo | check-balance', 260, 0], t: ['ai:tool', 'transferir | transfer', 260, 150] }, cs: [['tool', 'a', 'c', 'lectura | read'], ['tool', 'a', 't', 'escritura | write']], cap: 'La etiqueta separa lo que solo lee de lo que cambia algo. | The label separates what only reads from what changes something.' },
-    g: ['agent-harness', 'model-context-protocol', 'p-01'],
+    g: ['agent-harness', 'model-context-protocol'],
   },
   retrieve: {
     t: 'Recuperación (RAG) en un diagrama: notación y ejemplo | Retrieval (RAG) arrow in a diagram: notation and example',
@@ -106,7 +106,7 @@ export default {
     n: ['Es una función con entrada y salida fijas: usa «tool». | It is a function with fixed input and output: use «tool».', 'Son dos servicios sin modelo: usa «sync». | They are two services with no model: use «sync».'],
     e: ['El segundo agente resolvió otra cosa | The second agent solved something else', 'Recibió una frase y le faltó el contexto. | It got one sentence and lacked the context.', 'Manda objetivo, datos necesarios y cómo se ve un buen resultado. | Send the goal, the data needed and what a good result looks like.'],
     d: { k: 1.35, els: { s: ['ai:orchestrator', 'supervisor | supervisor', 0, 75], i: ['ai:agent', 'investigador | researcher', 260, 0], r: ['ai:agent', 'redactor | writer', 260, 150] }, cs: [['delegate', 's', 'i', 'buscar fuentes | find sources'], ['delegate', 's', 'r', 'escribir | write']], cap: 'Cada agente recibe su encargo y regresa al supervisor. | Each agent gets its assignment and reports to the supervisor.' },
-    g: ['p-03', 'p-05', 'agent-harness'],
+    g: ['multi-agent-supervisor', 'intent-router', 'agent-harness'],
   },
   association: {
     t: 'Asociación en UML: línea, multiplicidad y ejemplo | UML association: line, multiplicity and example',

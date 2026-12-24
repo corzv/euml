@@ -20,3 +20,9 @@ The whole library
 
 Patrones de IA
 AI patterns
+
+Leer la ficha
+Read the guide
+
+Inteligencia artificial
+Artificial intelligence

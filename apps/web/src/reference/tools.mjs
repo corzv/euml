@@ -22,7 +22,7 @@ export const TOOL_PAGES = [
     n: ['Necesitas generar código o validar modelos UML completos. | You need code generation or validation of full UML models.', 'Buscas una pizarra libre para lluvia de ideas. | You want a free-form whiteboard for brainstorming.'],
     e: [['El diagrama tiene cuarenta piezas y nadie lo entiende | The diagram has forty pieces and nobody gets it', 'Mezcla la vista general con el detalle. | It mixes the overview with the detail.', 'Haz un diagrama general de unas diez piezas y otro por cada parte importante. | Make an overview of about ten pieces and another one for each important part.']],
     cap: [['Dibujar un modelo, no una imagen | Draw a model, not a picture', ['w', 'vis']], ['Tu primer diagrama | Your first diagram', ['pasos', 'e']], ['Qué trae el editor | What the editor includes', ['f']], ['Para quién es | Who it is for', ['sino']]],
-    g: ['/specification/symbols', '/library/layered-architecture', '/tools/export', '/patterns/p-01'],
+    g: ['/specification/symbols', '/library/layered-architecture', '/tools/export', '/library/agent-harness'],
   },
   {
     slug: 'export', visual: 'files', status: 'ready', name: 'Exportar | Export', kind: 'Dibujar | Draw', plan: '.euml en todos los planes; imágenes en Pro Personal y Team | .euml on every plan; images on Pro Personal and Team',

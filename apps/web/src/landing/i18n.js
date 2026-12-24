@@ -6,7 +6,9 @@
   const D = window.EUML_EN;
   // Palabras de los ids en la notación de ejemplo (patrón "…" { … }).
   const CODE = { patrón: 'pattern', agente: 'agent', modelo: 'model', buscar: 'search', calcular: 'calculate', escribir: 'write', documentos: 'documents', índice: 'index', investigador: 'researcher', redactor: 'writer', borrador: 'draft', revisor: 'reviewer', pagos: 'payments', propuesta: 'proposal', aprobado: 'approved' };
+  const CATS = { agentes: 'agents', recuperación: 'retrieval', 'multi-agente': 'multi-agent', control: 'control', memoria: 'memory', calidad: 'quality' };
   const RULES = [
+    [/^(P-\d+ \/ )(.+)$/, (m) => { const c = CATS[m[2].toLowerCase()] ?? m[2]; return m[1] + (m[2] === m[2].toUpperCase() ? c.toUpperCase() : c); }],
     [/^(.*?)extiende (\S+?)( de UML 2\.5)?$/, (m) => `${tr1(m[1].trim()) ?? m[1].trim()}${m[1] ? ' ' : ''}extends ${m[2]}${m[3] ? ' from UML 2.5' : ''}`],
     [/^Ver el símbolo (.+)$/, (m) => `See the ${D[m[1]] ?? m[1]} symbol`],
     [/^Plan (.+)$/, (m) => `${D[m[1]] ?? m[1]} plan`],
@@ -22,7 +24,8 @@
     const s = n.nodeValue;
     if (!s || !/[A-Za-zÁÉÍÓÚáéíóúñ]/.test(s)) return;
     const k = s.replace(/\s+/g, ' ').trim();
-    const v = tr1(k);
+    // la notación conserva sus saltos de línea
+    const v = tr1(/^patrón "/.test(k) ? s.trim() : k);
     if (v !== undefined && v !== k) n.nodeValue = s.match(/^\s*/)[0] + v + s.match(/\s*$/)[0];
   };
   const ATTRS = ['aria-label', 'title', 'placeholder'];

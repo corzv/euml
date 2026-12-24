@@ -15,7 +15,7 @@ export default {
     n: ['El orden de los pasos está escrito en código: es un «component». | The order of the steps is written in code: that is a «component».', 'Solo hay una llamada al modelo, sin herramientas: basta con «ai:llm». | There is a single model call with no tools: «ai:llm» is enough.'],
     e: ['El agente y el modelo son la misma caja | The agent and the model are the same box', 'No se ve qué cambia al cambiar de proveedor ni quién tiene los permisos. | You cannot see what changes when you switch providers, or who holds the permissions.', 'Dibuja los dos y únelos con una llamada síncrona. | Draw both and join them with a synchronous call.'],
     d: { k: 1.35, els: { u: ['actor', 'cliente | customer', 0, 75], a: ['ai:agent', 'agente-soporte | support-agent', 230, 75], m: ['ai:llm', 'modelo | model', 460, 0], t: ['ai:tool', 'buscar-pedido | find-order', 460, 150] }, cs: [['sync', 'u', 'a', 'pregunta | asks'], ['stream', 'a', 'm', 'tokens | tokens'], ['tool', 'a', 't', 'tool_use | tool_use']], cap: 'El cliente pregunta, el agente consulta al modelo y decide llamar a buscar-pedido. | The customer asks, the agent consults the model and decides to call find-order.' },
-    g: ['agent-harness', 'p-01', 'model-context-protocol'],
+    g: ['agent-harness', 'model-context-protocol'],
   },
   'ai:llm': {
     t: 'Modelo de lenguaje (LLM) en un diagrama: símbolo y ejemplo | LLM in an architecture diagram: symbol and example',
@@ -37,7 +37,7 @@ export default {
     n: ['Tu servicio llama a la API siempre, sin que decida un modelo: usa una llamada síncrona. | Your service always calls the API without a model deciding: use a synchronous call.', 'Son muchas tools de un mismo servidor: dibuja un «ai:mcp» y nómbralas en su descripción. | Many tools come from one server: draw an «ai:mcp» and list them in its description.'],
     e: ['Hay una sola tool llamada api | There is a single tool called api', 'El modelo no sabe cuándo usarla y el permiso queda demasiado amplio. | The model cannot tell when to use it and the permission is too broad.', 'Una tool por acción, con verbo: buscar-pedido, reembolsar. | One tool per action, named with a verb: find-order, refund.'],
     d: { k: 1.35, els: { a: ['ai:agent', 'agente | agent', 0, 75], b: ['ai:tool', 'buscar-pedido | find-order', 230, 0], r: ['ai:tool', 'reembolsar | refund', 230, 150], db: ['datastore', 'pedidos | orders', 460, 0], p: ['external', 'pagos | payments', 460, 150] }, cs: [['tool', 'a', 'b', 'id | id'], ['tool', 'a', 'r', 'id, monto | id, amount'], ['data', 'b', 'db', 'SQL | SQL'], ['external', 'r', 'p', 'HTTPS | HTTPS']], cap: 'Leer un pedido y reembolsarlo son dos tools: cada una puede llevar su propio permiso. | Reading an order and refunding it are two tools: each can carry its own permission.' },
-    g: ['agent-harness', 'model-context-protocol', 'p-01'],
+    g: ['agent-harness', 'model-context-protocol'],
   },
   'ai:mcp': {
     t: 'Servidor MCP: símbolo, diagrama y ejemplo | MCP server diagram: symbol, notation and example',
@@ -59,7 +59,7 @@ export default {
     n: ['El siguiente paso siempre es el mismo: es un flujo en un «component». | The next step is always the same: that is a flow inside a «component».', 'Solo repartes carga entre copias iguales: es un balanceador, no un orquestador. | You only spread load across equal copies: that is a load balancer, not an orchestrator.'],
     e: ['Los especialistas también se hablan entre ellos | The specialists also talk to each other', 'Ya no se sabe quién tiene la última palabra y los ciclos son difíciles de cortar. | Nobody knows who has the final say, and loops become hard to stop.', 'Que todo regrese al orquestador, y ponle un límite de vueltas. | Send everything back to the orchestrator and give it a turn limit.'],
     d: { els: { u: ['actor', 'cliente | customer', 0, 150], o: ['ai:orchestrator', 'router | router', 230, 150], a: ['ai:agent', 'ventas | sales', 460, 0], b: ['ai:agent', 'soporte | support', 460, 150], c: ['ai:hitl', 'persona | person', 460, 300] }, cs: [['sync', 'u', 'o', 'mensaje | message'], ['delegate', 'o', 'a', 'cotizar | quote'], ['delegate', 'o', 'b', 'falla | issue'], ['delegate', 'o', 'c', 'duda | unsure']], cap: 'El router reparte por intención y, cuando no está seguro, pasa el caso a una persona. | The router splits by intent and hands the case to a person when it is unsure.' },
-    g: ['p-05', 'p-03', 'agent-harness'],
+    g: ['intent-router', 'multi-agent-supervisor', 'agent-harness'],
   },
   'ai:prompt': {
     t: 'Prompt de sistema en un diagrama: símbolo y ejemplo | System prompt in a diagram: symbol and example',
@@ -70,7 +70,7 @@ export default {
     n: ['Es el mensaje que escribe la persona: ese va en la etiqueta del conector. | It is the message the person types: that goes on the connector label.', 'Cada agente tiene un prompt sencillo: ponlo en su descripción y ahorra una pieza. | Every agent has a simple prompt: put it in its description and save a piece.'],
     e: ['La regla de seguridad solo está en el prompt | The security rule lives only in the prompt', 'Un prompt orienta al modelo, pero no impide nada. | A prompt guides the model but prevents nothing.', 'Deja la regla también en un guardrail o en los permisos de la tool. | Put the rule in a guardrail or in the tool permissions too.'],
     d: { els: { p: ['ai:prompt', 'sistema-v3 | system-v3', 0, 0], a: ['ai:agent', 'soporte | support', 230, 0], m: ['ai:llm', 'modelo | model', 460, 0], r: ['package', 'repositorio | repository', 0, 150] }, cs: [['publish', 'r', 'p', 'publica | releases'], ['dependency', 'a', 'p', '«use» | «use»'], ['sync', 'a', 'm', 'contexto | context']], cap: 'La plantilla se publica desde el repositorio y el agente depende de una versión concreta. | The template is released from the repository and the agent depends on a specific version.' },
-    g: ['agent-harness', 'llm-tracing', 'p-07'],
+    g: ['agent-harness', 'llm-tracing', 'llm-as-a-judge'],
   },
   'ai:memory': {
     t: 'Memoria de un agente: símbolo, diagrama y ejemplo | AI agent memory diagram: symbol and example',
@@ -81,7 +81,7 @@ export default {
     n: ['Son documentos de la empresa: usa «ai:knowledge» o «ai:vector-store». | They are company documents: use «ai:knowledge» or «ai:vector-store».', 'Son datos del negocio, como pedidos: usa «datastore». | It is business data, such as orders: use «datastore».'],
     e: ['Todas las personas comparten la misma memoria | Everyone shares the same memory', 'Lo que contó un cliente puede aparecer en la charla de otro. | What one customer said can surface in another conversation.', 'Separa por persona y filtra al leer, no después. | Partition by person and filter when reading, not afterwards.'],
     d: { els: { u: ['actor', 'persona | person', 0, 0], a: ['ai:agent', 'asistente | assistant', 230, 0], m: ['ai:memory', 'recuerdos | memories', 460, 0], l: ['ai:llm', 'modelo | model', 230, 150] }, cs: [['sync', 'u', 'a', 'mensaje | message'], ['retrieve', 'a', 'm', 'top-5 | top-5'], ['sync', 'a', 'l', 'contexto | context']], cap: 'Antes de llamar al modelo, el agente trae los cinco recuerdos más cercanos al mensaje. | Before calling the model, the agent fetches the five memories closest to the message.' },
-    g: ['p-06', 'agent-harness', 'cosine-similarity'],
+    g: ['agent-long-term-memory', 'agent-harness', 'cosine-similarity'],
   },
   'ai:rag': {
     t: 'Pipeline RAG con LLM: símbolo, diagrama y ejemplo | LLM RAG pipeline: diagram, symbol and example',
@@ -92,7 +92,7 @@ export default {
     n: ['Solo quieres mostrar dónde se guardan los vectores: usa «ai:vector-store». | You only want to show where vectors are stored: use «ai:vector-store».', 'La pregunta se contesta con una consulta exacta, como un total: usa una «ai:tool». | The question needs an exact query, such as a total: use an «ai:tool».'],
     e: ['El diagrama solo muestra la pregunta | The diagram only shows the question', 'Falta la mitad: cómo entran, se cortan y se actualizan los documentos. | Half is missing: how documents come in, get split and stay fresh.', 'Dibuja también la carga, con su «scheduler» y su «ai:knowledge». | Draw the ingestion too, with its «scheduler» and its «ai:knowledge».'],
     d: { k: 1.35, els: { k: ['ai:knowledge', 'manuales | manuals', 0, 0], e: ['ai:embedding', 'embeddings | embeddings', 230, 0], v: ['ai:vector-store', 'índice | index', 460, 0], u: ['actor', 'persona | person', 230, 170], r: ['ai:rag', 'pipeline-rag | rag-pipeline', 460, 170], m: ['ai:llm', 'modelo | model', 690, 170] }, cs: [['data', 'k', 'e', 'fragmentos | chunks'], ['data', 'e', 'v', 'vectores | vectors'], ['sync', 'u', 'r', 'pregunta | question'], ['retrieve', 'r', 'v', 'top-k | top-k'], ['sync', 'r', 'm', 'pregunta y textos | question and passages']], cap: 'Arriba, la carga de documentos. Abajo, lo que pasa con cada pregunta. | On top, how documents are loaded. Below, what happens with each question.' },
-    g: ['rag', 'reranking', 'p-02', 'cosine-similarity'],
+    g: ['rag', 'reranking', 'cosine-similarity'],
   },
   'ai:vector-store': {
     t: 'Base de datos vectorial: símbolo, diagrama y ejemplo | Vector database diagram: symbol and example',
@@ -125,7 +125,7 @@ export default {
     n: ['Son archivos que el sistema guarda, sin pasar por un modelo: usa «storage». | They are files the system stores, with no model involved: use «storage».', 'Son datos vivos que se consultan por id: usa «datastore» y una «ai:tool». | It is live data queried by id: use «datastore» and an «ai:tool».'],
     e: ['El asistente cita una política que ya no existe | The assistant cites a policy that no longer exists', 'El documento se borró en la fuente y su copia siguió en el índice. | The document was deleted at the source and its copy stayed in the index.', 'Propaga también los borrados y guarda la fecha de cada fragmento. | Propagate deletions as well and keep a date on every passage.'],
     d: { k: 1.35, els: { w: ['ai:knowledge', 'wiki | wiki', 0, 0], p: ['ai:knowledge', 'políticas | policies', 0, 150], j: ['scheduler', 'sincronizar | sync-job', 230, 75], r: ['ai:rag', 'pipeline-rag | rag-pipeline', 460, 75] }, cs: [['data', 'w', 'j', 'cambios | changes'], ['data', 'p', 'j', 'cambios | changes'], ['event', 'j', 'r', 'reindexar | reindex']], cap: 'Dos fuentes con dueños distintos alimentan al mismo pipeline. | Two sources with different owners feed the same pipeline.' },
-    g: ['rag', 'reranking', 'p-02'],
+    g: ['rag', 'reranking'],
   },
   'ai:guardrail': {
     t: 'Guardrails de IA: símbolo, diagrama y ejemplo | AI guardrails diagram: symbol and example',
@@ -136,7 +136,7 @@ export default {
     n: ['Mides la calidad después, sin detener nada: usa «ai:judge». | You measure quality afterwards without stopping anything: use «ai:judge».', 'Una persona decide si sigue: usa «ai:hitl». | A person decides whether to continue: use «ai:hitl».'],
     e: ['Solo hay guardrail en la entrada | There is only a guardrail at the input', 'Un documento recuperado o el resultado de una tool también traen instrucciones. | A retrieved document or a tool result can carry instructions too.', 'Revisa cada cruce desde fuera y también la salida. | Check every crossing from outside, and the output as well.'],
     d: { els: { u: ['actor', 'persona | person', 0, 0], i: ['ai:guardrail', 'entrada | input', 230, 0], a: ['ai:agent', 'agente | agent', 460, 0], o: ['ai:guardrail', 'salida | output', 460, 150], w: ['client:web', 'chat | chat', 230, 150] }, cs: [['sync', 'u', 'i', 'mensaje | message'], ['sync', 'i', 'a', 'limpio | clean'], ['sync', 'a', 'o', 'borrador | draft'], ['stream', 'o', 'w', 'respuesta | answer']], cap: 'Dos revisiones distintas: una quita datos personales al entrar y la otra valida la respuesta. | Two different checks: one removes personal data on the way in, the other validates the answer.' },
-    g: ['p-08', 'web-vulnerabilities', 'agent-harness'],
+    g: ['llm-guardrails', 'web-vulnerabilities', 'agent-harness'],
   },
   'ai:judge': {
     t: 'Evaluador LLM-as-judge: símbolo, diagrama y ejemplo | LLM-as-judge evaluator: symbol, diagram and example',
@@ -147,7 +147,7 @@ export default {
     n: ['Tiene que detener una respuesta mala en el momento: usa «ai:guardrail». | It must stop a bad answer on the spot: use «ai:guardrail».', 'Es una prueba normal, sin modelo: usa «component». | It is a regular test with no model: use «component».'],
     e: ['El juez siempre pone buena calificación | The judge always gives a good grade', 'Nadie comparó sus notas con las de una persona. | Nobody compared its grades with those of a person.', 'Califica a mano unas 50 respuestas y ajusta la rúbrica hasta que coincidan. | Grade about 50 answers by hand and tune the rubric until they agree.'],
     d: { els: { a: ['ai:agent', 'agente | agent', 0, 0], t: ['datastore', 'trazas | traces', 230, 0], j: ['ai:judge', 'evaluador | evaluator', 460, 0], h: ['ai:hitl', 'revisión | reviewer', 460, 150] }, cs: [['event', 'a', 't', 'respuesta | answer'], ['data', 't', 'j', 'muestra | sample'], ['delegate', 'j', 'h', 'dudosas | unclear']], cap: 'El evaluador lee trazas guardadas y manda a una persona solo las dudosas. | The evaluator reads stored traces and sends only the unclear ones to a person.' },
-    g: ['p-07', 'llm-tracing', 'agent-harness'],
+    g: ['llm-as-a-judge', 'llm-tracing', 'agent-harness'],
   },
   'ai:hitl': {
     t: 'Human in the loop: símbolo, diagrama y ejemplo | Human in the loop diagram: symbol and example',
@@ -158,6 +158,6 @@ export default {
     n: ['La persona solo usa el sistema: usa «actor». | The person just uses the system: use «actor».', 'La regla se puede escribir en código: usa «ai:guardrail». | The rule can be written in code: use «ai:guardrail».'],
     e: ['La persona aprueba todo sin leer | The person approves everything without reading', 'Recibe demasiadas solicitudes y cada una trae poco contexto. | Too many requests arrive and each carries little context.', 'Pide aprobación solo en lo irreversible y muestra qué va a cambiar. | Ask for approval only on irreversible steps and show what will change.'],
     d: { els: { a: ['ai:agent', 'agente | agent', 0, 0], h: ['ai:hitl', 'supervisor | supervisor', 230, 0], t: ['ai:tool', 'reembolsar | refund', 460, 0], q: ['queue', 'pendientes | pending', 230, 150] }, cs: [['delegate', 'a', 'h', 'pide permiso | asks'], ['tool', 'h', 't', 'aprobado | approved'], ['event', 'a', 'q', 'estado | state']], cap: 'El reembolso solo se ejecuta después de la aprobación, y el estado espera en una cola. | The refund only runs after approval, and the state waits in a queue.' },
-    g: ['p-04', 'agent-harness', 'llm-tracing'],
+    g: ['agent-harness', 'llm-tracing'],
   },
 };

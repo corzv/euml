@@ -9,7 +9,7 @@ import { TOOLS, say, statusName, toolHref } from '../lib/tools';
 import { SITE } from '../lib/seo';
 import { tx } from '../i18n/html';
 import { library } from '../library/engine.mjs';
-import { AREA_META, TOPIC_META, areaPath, topicPath } from '../library/meta.mjs';
+import { AREA_META, TOPIC_META, areaPath, patternPath, topicPath } from '../library/meta.mjs';
 
 export const GET: APIRoute = () => {
   const md = (name: string, path: string, note: string) => `- [${name}](${SITE}${path}.md): ${note}`;
@@ -29,7 +29,7 @@ export const GET: APIRoute = () => {
     ...AREA_META.flatMap((a) => ['', `### [${library('en').areas.find((x) => x.id === a.id)!.name}](${SITE}${areaPath(a)})`, '',
       ...library('en').topics.filter((t) => t.area === a.id).map((t) => md(t.name, topicPath(t), TOPIC_META.find((m) => m.id === t.id)!.description.en))]),
     '', '## AI patterns', '',
-    ...PATTERNS.map((p) => md(`${p.id.toUpperCase()} ${tx(p.title)}`, `/patterns/${p.id}`, `${tx(p.category)} pattern; the diagram as JSON is at ${SITE}/patterns/${p.id}.json`)),
+    ...PATTERNS.map((p) => md(`${p.id.toUpperCase()} ${tx(p.title)}`, `/patterns/${p.id}`, `${tx(p.category)} pattern, explained at ${SITE}${patternPath(p.id)}; the diagram as JSON is at ${SITE}/patterns/${p.id}.json`)),
     '', '## Tools', '',
     ...TOOLS.map((t) => md(`${say(t.name, 'en')} (${statusName(t.status, 'en')})`, toolHref(t), say(t.tag, 'en'))),
     '', '## Optional', '',

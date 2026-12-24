@@ -46,7 +46,20 @@ harness: [
   if (sesion.leyoContenidoAjeno && SALE_A_LA_RED.has(llamada.name)) return "preguntar";
   if (SOLO_LEE.has(llamada.name)) return "permitir";
   return sesion.aprobadas.has(huella(llamada)) ? "permitir" : "preguntar";
-}`, "permiso.js", { notas: [[2, 2, "Lo que nunca", "Va primero y ninguna otra regla lo puede levantar."], [3, 3, "Depende de lo leído", "Después de abrir un correo ajeno, mandar algo afuera necesita a una persona. También una búsqueda web puede sacar datos."], [4, 5, "Lo demás", "Leer pasa. Escribir pregunta una vez, y la aprobación vale para esa llamada con esos datos."]] })}`), "P1 E1 M4 M3"],
+}`, "permiso.js", { notas: [[2, 2, "Lo que nunca", "Va primero y ninguna otra regla lo puede levantar."], [3, 3, "Depende de lo leído", "Después de abrir un correo ajeno, mandar algo afuera necesita a una persona. También una búsqueda web puede sacar datos."], [4, 5, "Lo demás", "Leer pasa. Escribir pregunta una vez, y la aprobación vale para esa llamada con esos datos."]] })}`), n("Cuando nadie contesta", `<p>La persona puede tardar un minuto o irse a dormir. Mientras tanto la acción queda <b>pendiente</b>: escrita en una tabla, sin ejecutar y con hora de vencimiento. El agente no se queda detenido esperando; se guarda dónde iba y se retoma cuando llega la respuesta.</p>${code("n-har2", `async function pedirPermiso(llamada, sesion) {
+  const pendiente = await aprobaciones.crear({
+    llamada, huella: huella(llamada), sesion: sesion.id,
+    muestra: resumir(llamada), vence: dentroDe(plazo(llamada)),
+  });
+  await avisar(sesion.responsables, pendiente);
+  return pausar(sesion, pendiente.id);
+}
+
+async function decidir(id, persona, respuesta) {
+  const p = await aprobaciones.cerrar(id, { si: "pendiente", pasaA: respuesta, por: persona.id });
+  if (!p) return "Ya se decidió o venció.";
+  return continuar(p.sesion, respuesta === "aprobada" ? await ejecutar(p.llamada) : NO_AUTORIZADA);
+}`, "aprobaciones.js", { notas: [[2, 5, "Los datos exactos", "Se aprueba esa llamada con esos argumentos. Si el agente cambia el monto, es otra solicitud."], [6, 7, "Avisa y suelta", "Un mensaje a quien puede decidir, y el proceso se libera."], [11, 12, "Una sola vez", "Solo se cierra si seguía pendiente. Dos clics, o uno después del plazo, no la ejecutan."], [13, 13, "El agente se entera", "También del no: así propone otra cosa en vez de repetir."]] })}${tabla(["Si vence", "Qué hace el agente", "Ejemplo"], [["Se puede hacer después", "Cancela, avisa y deja el botón para pedirlo otra vez", "Un reembolso"], ["Hay una versión sin riesgo", "Hace esa y lo dice", "Deja el correo en borradores"], ["Alguien más puede decidir", "Sube la solicitud una vez, con otro plazo", "Un pago con hora límite"], ["Nadie contestó", "Nunca lo toma como un sí", "Borrar datos"]])}<p>Un plazo de 15 minutos sirve en una charla y uno de un día hábil en un proceso interno. Si casi todo se aprueba sin leer, pides permiso de más: sube a automático lo que se puede deshacer.</p>`), "P1 E1 M4 M3"],
 ["Que salga bien siempre", "f5* M1 M2"],
 ["¿Una cadena, un agente o varios?", "tip si"]],
 
