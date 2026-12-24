@@ -34,7 +34,14 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .top nav a:not(.btn)::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 7px; border: solid var(--ink); border-width: 0 1px; background: linear-gradient(var(--ink), var(--ink)) center / 100% 1px no-repeat; opacity: 0; transform: scaleX(.5); transition: opacity .15s, transform .25s cubic-bezier(.3, .7, .3, 1); }
 .top nav a:not(.btn):hover::after, .top nav a[aria-current="page"]::after { opacity: 1; transform: none; }
 .top .nsep { width: 1px; height: 20px; background: var(--line); }
-.top nav a.nbtn { padding: 6px 12px; font-size: 13px; box-shadow: 0 2px 0 var(--f3); color: var(--paper); }
+/* Controles de la barra: tema, idioma y repositorio van sueltos, a la misma altura que el editor; solo el editor lleva caja. */
+.top .tools { display: flex; align-items: center; gap: 4px; }
+.top .tools > *, .top nav a.nbtn { box-sizing: border-box; height: 32px; }
+.top nav a.nbtn { padding: 0 12px; font-size: 13px; box-shadow: none; color: var(--paper); }
+.top nav .ibtn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; padding: 0; border: 0; background: none; color: var(--ink-2); cursor: pointer; transition: color .15s; }
+.top nav .ibtn:hover { color: var(--ink); }
+.top nav a.ibtn::after { content: none; }
+.ibtn svg { width: 17px; height: 17px; }
 .tbtn { border: 1.5px solid var(--ink); background: var(--sheet); color: var(--ink); border-radius: 4px; font: 500 12.5px var(--mono); padding: 5px 10px; cursor: pointer; }
 .tbtn:hover { background: var(--f1); }
 @media (max-width: 760px) { .top nav a:not(.keep), .top .nsep { display: none; } }
@@ -158,19 +165,18 @@ html.theme-wipe::view-transition-new(theme-poly) { animation: none; }
 .theme-poly polygon { stroke: var(--tw-ink); }
 .theme-poly rect { fill: var(--tw-bg); stroke: var(--tw-ink); }
 
-/* Selector de idioma: dos opciones juntas, la del idioma de la página marcada. Sin la cota de los enlaces del menú. */
-.lsel { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 4px; overflow: hidden; }
-.top nav .lsel a { padding: 4px 7px; font: 500 12px var(--mono); color: var(--ink-2); text-decoration: none; }
+/* Selector de idioma: dos opciones juntas, la del idioma de la página en negritas. Sin la cota de los enlaces del menú. */
+.lsel { display: inline-flex; }
+.top nav .lsel a { display: flex; align-items: center; padding: 0 5px; font: 500 12px var(--mono); color: var(--ink-2); text-decoration: none; }
 .top nav .lsel a::after { content: none; }
-.top nav .lsel a + a { border-left: 1px solid var(--line); }
-.top nav .lsel a:hover { background: var(--f1); color: var(--ink); }
-.top nav .lsel a[aria-current] { background: var(--ink); color: var(--paper); }
+.top nav .lsel a:hover { color: var(--ink); }
+.top nav .lsel a[aria-current] { color: var(--ink); font-weight: 700; }
 /* En teléfonos el menú se queda con el tema, el idioma y el editor: todo más compacto para que quepa en una línea. */
 @media (max-width: 480px) {
   .top nav { gap: 8px; }
-  .top nav a.nbtn { padding: 6px 9px; font-size: 12px; white-space: nowrap; }
+  .top nav a.nbtn { padding: 0 9px; font-size: 12px; white-space: nowrap; }
   .tbtn { padding: 5px 7px; font-size: 11.5px; }
-  .top nav .lsel a { padding: 4px 5px; font-size: 11px; }
 }
-/* Teléfonos muy angostos: el nombre se queda en el logo para que el botón del editor no se salga. */
-@media (max-width: 350px) { .brand .wm { display: none; } .top .wrap { gap: 10px; } }
+/* Teléfonos angostos: el nombre se queda en el logo para que los botones del editor y de GitHub no se salgan. */
+@media (max-width: 380px) { .brand .wm { display: none; } }
+@media (max-width: 350px) { .top .wrap { gap: 10px; } .top nav { gap: 5px; } }
