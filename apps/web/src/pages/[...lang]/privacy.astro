@@ -20,8 +20,8 @@ const toc = [
   { id: 'cambios', title: 'Cambios a este aviso' },
 ];
 const points = [
-  { title: 'Sin cuenta, nada sale de tu navegador', text: 'El editor funciona completo sin registrarte. Tus diagramas se quedan en tu equipo.' },
-  { title: 'No vendemos tus datos', text: 'Tampoco usamos analítica ni publicidad.' },
+  { title: 'Sin cuenta, tus diagramas no salen de tu navegador', text: 'El editor funciona completo sin registrarte. Tus diagramas se quedan en tu equipo.' },
+  { title: 'No vendemos tus datos', text: 'Medimos el uso con una herramienta propia, sin publicidad ni rastreo entre sitios.' },
   { title: 'Tus diagramas no entrenan IA', text: 'Y nadie los ve sin tu permiso.' },
   { title: 'Tu tarjeta la maneja Stripe', text: 'Sus datos nunca pasan por nuestros servidores.' },
 ];
@@ -31,9 +31,9 @@ const points = [
   title="Aviso de privacidad"
   path="/privacy"
   description="Qué datos recaba eUML, para qué los usa, con quién los comparte y cómo ejercer tus derechos sobre ellos."
-  updated="6 de diciembre de 2026"
-  updatedIso="2026-12-06"
-  intro="El editor de eUML se puede usar completo sin cuenta: en ese caso tus diagramas viven solo en tu navegador y no recibimos nada. Este aviso explica qué pasa con tus datos cuando creas una cuenta, guardas diagramas en la nube o contratas un plan."
+  updated="24 de diciembre de 2026"
+  updatedIso="2026-12-24"
+  intro="El editor de eUML se puede usar completo sin cuenta: en ese caso tus diagramas viven solo en tu navegador. Este aviso explica qué medimos de cada visita y qué pasa con tus datos cuando creas una cuenta, guardas diagramas en la nube o contratas un plan."
   points={points}
   related={{ href: '/terms', title: 'Términos del servicio' }}
   toc={toc}
@@ -72,8 +72,25 @@ const points = [
         <h3>Datos técnicos</h3>
         <p>Nuestros proveedores de alojamiento registran la dirección IP, el navegador y la hora de cada petición, para operar el servicio y protegerlo de abusos.</p>
       </div>
+      <div>
+        <h3>Uso del sitio y del editor</h3>
+        <ul>
+          <li>Páginas que visitas, cuánto tiempo, desde qué sitio llegaste, y tu navegador, idioma y tamaño de pantalla.</li>
+          <li>Ciudad y tipo de red aproximados, a partir de la dirección IP. Guardamos la IP recortada y una huella cifrada, no la completa.</li>
+          <li>En el editor, qué funciones y símbolos usas, si exportas y con qué empiezas un diagrama. Nunca lo que escribes en él.</li>
+          <li>Las palabras que buscas en la biblioteca de símbolos y no dan resultados.</li>
+          <li>Si tienes cuenta, estos datos se asocian a ella, incluidas las visitas anteriores desde el mismo navegador.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Errores y correos</h3>
+        <ul>
+          <li>Cuando algo falla: el error, la página, los pasos previos y el identificador de tu cuenta. En el editor puede incluir una grabación de la pantalla con los textos ocultos.</li>
+          <li>Los correos del servicio que te enviamos y si llegaron o se abrieron.</li>
+        </ul>
+      </div>
     </div>
-    <div class="note"><small>Lo que no hacemos</small><p>No usamos herramientas de analítica ni de publicidad, no vendemos datos personales y no usamos tus diagramas para entrenar modelos de inteligencia artificial.</p></div>
+    <div class="note"><small>Lo que no hacemos</small><p>No mostramos publicidad ni usamos analítica de terceros, no te seguimos en otros sitios, no vendemos datos personales y no usamos tus diagramas para entrenar modelos de inteligencia artificial.</p></div>
   </section>
 
   <section id="google">
@@ -99,6 +116,7 @@ const points = [
       <li>Cobrar los planes de pago y administrar las suscripciones.</li>
       <li>Enviarte correos del servicio: confirmación de cuenta, restablecer contraseña, invitaciones, avisos de cobro y cambios importantes. No enviamos correos de promoción sin tu consentimiento.</li>
       <li>Responder tus solicitudes de soporte.</li>
+      <li>Entender cómo se usan el sitio y el editor, encontrar errores y decidir qué mejorar.</li>
       <li>Mantener el servicio seguro, prevenir abusos y cumplir obligaciones legales y fiscales.</li>
     </ul>
   </section>
@@ -112,6 +130,8 @@ const points = [
       <div><h3>Stripe</h3><p>Procesamiento de pagos.</p></div>
       <div><h3>Resend</h3><p>Envío de correos del servicio.</p></div>
       <div><h3>Cloudflare</h3><p>Dominio y recepción de tus correos.</p></div>
+      <div><h3>Sentry</h3><p>Registro de errores.</p></div>
+      <div><h3>IPinfo</h3><p>Nombre de la red a partir de la IP.</p></div>
       <div><h3>Google y GitHub</h3><p>Inicio de sesión, solo si las eliges.</p></div>
     </div>
     <p>Algunos de estos proveedores guardan datos fuera de México, principalmente en Estados Unidos. Al usar el servicio, esos datos se transfieren a ellos para las finalidades descritas aquí.</p>
@@ -121,18 +141,21 @@ const points = [
 
   <section id="almacenamiento">
     <h2>Almacenamiento local y cookies</h2>
-    <p>No usamos cookies de analítica ni de publicidad. El navegador guarda en su almacenamiento local:</p>
+    <p>No usamos cookies de publicidad ni de terceros. Guardamos en tu navegador, en cookies de euml.dev o en su almacenamiento local:</p>
     <ul>
       <li>Tu sesión, para que no tengas que entrar cada vez.</li>
       <li>El tema claro u oscuro que elegiste.</li>
       <li>Los diagramas que haces sin cuenta, que no salen de tu navegador.</li>
+      <li>El idioma que elegiste.</li>
+      <li>Un identificador al azar, por hasta 400 días, para saber que una visita es de la misma persona. Otro reconoce la visita en curso y vence a los 30 minutos sin actividad.</li>
     </ul>
-    <p>Puedes borrar todo esto desde la configuración de tu navegador.</p>
+    <p>Puedes borrar todo esto desde la configuración de tu navegador. Si activas Global Privacy Control, el identificador dura solo mientras la pestaña esté abierta.</p>
   </section>
 
   <section id="conservacion">
     <h2>Cuánto tiempo los conservamos</h2>
     <p>Conservamos tus datos mientras tu cuenta exista. Si nos pides borrarla, eliminamos tu cuenta y tus diagramas en un plazo máximo de 30 días. Los diagramas de un espacio de equipo pertenecen al espacio y se conservan para sus demás miembros.</p>
+    <p>Los datos de uso (visitas, eventos y peticiones) se borran a los 180 días, y la copia de los correos del servicio a los 90.</p>
     <p>Los registros de pagos se conservan el tiempo que exigen las leyes fiscales, aunque borres tu cuenta.</p>
   </section>
 
