@@ -3,12 +3,12 @@
    y las tarjetas de una fila se estiran a la misma altura, sin huecos. */
 :root {
   --rs: 8px; --rl: 14px;
-  --ok: #0a8a1f; --warn: #b77700; --crit: #dc3c3d;
+  --crit: #dc3c3d;
   --av1: #e9e7e2; --av2: #dfe2e4; --av3: #e6e1dc; --av4: #dde0dc; --av5: #e4e0e5; --av6: #d9d9d4;
   --ease: cubic-bezier(.3, .7, .2, 1);
 }
 :root[data-theme="dark"] {
-  --ok: #0aac23; --warn: #fbb315; --crit: #eb6263;
+  --crit: #eb6263;
   --av1: #34332f; --av2: #2f3336; --av3: #36322e; --av4: #2e322e; --av5: #343037; --av6: #3a3a36;
 }
 

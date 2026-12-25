@@ -31,7 +31,7 @@ const Trail = ({ s }: { s: Session }) => {
 };
 const Did = ({ s }: { s: Session }) => {
   const acts: ReactNode[] = [
-    s.signup && <Tag key="s" tone="ok">Creó su cuenta</Tag>,
+    s.signup && <Tag key="s">Creó su cuenta</Tag>,
     s.diagrams > 0 && <Tag key="d">{plural(s.diagrams, 'diagrama', 'diagramas')}</Tag>,
     s.exports > 0 && <Tag key="x">Exportó</Tag>,
     s.errors > 0 && <Tag key="e" tone="crit">{plural(s.errors, 'error', 'errores')}</Tag>,

@@ -16,6 +16,20 @@ export function useWidth<T extends HTMLElement>(initial = 600) {
   return [ref, w] as const;
 }
 
+/** Ancho y alto: para lo que llena el hueco que le deja su tarjeta. */
+export function useSize<T extends HTMLElement>(w0: number, h0: number) {
+  const ref = useRef<T>(null);
+  const [size, setSize] = useState<readonly [number, number]>([w0, h0]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setSize([Math.max(120, Math.round(e!.contentRect.width)), Math.max(80, Math.round(e!.contentRect.height))]));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, size[0], size[1]] as const;
+}
+
 /** Carga una lectura del panel y la vuelve a pedir cuando cambian sus argumentos (o cada `every` ms). */
 export function useLoad<T>(path: string, body: Record<string, unknown>, every?: number) {
   const [data, setData] = useState<T | null>(null);

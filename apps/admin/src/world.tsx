@@ -5,7 +5,7 @@ import { geoContains, geoMercator, geoNaturalEarth1, geoPath, type GeoProjection
 import { feature, mesh } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import type { Feature, FeatureCollection, Geometry, MultiLineString } from 'geojson';
-import { useWidth } from './ui';
+import { useSize } from './ui';
 
 // ISO numérico (world-atlas) → alfa-2, para sombrear los países con visitas.
 const NUM_TO_A2: Record<string, string> = {
@@ -79,8 +79,8 @@ export function viewOf(s: Shape): View {
 }
 
 /** Un lugar en su región, con su país resaltado. */
-export function PlaceMap({ lat, lon, label, height = 200 }: { lat: number; lon: number; label: string; height?: number }) {
-  const [ref, width] = useWidth<HTMLDivElement>(400), w = useWorld();
+export function PlaceMap({ lat, lon, label }: { lat: number; lon: number; label: string }) {
+  const [ref, width, height] = useSize<HTMLDivElement>(400, 220), w = useWorld();
   const drawn = useMemo(() => {
     if (!w) return null;
     const proj = geoMercator().fitExtent([[0, 0], [width, height]], { type: 'MultiPoint', coordinates: [[lon - 13, lat], [lon + 13, lat], [lon, Math.max(-80, lat - 5)], [lon, Math.min(80, lat + 5)]] }).clipExtent([[-1, -1], [width + 1, height + 1]]);
@@ -88,7 +88,7 @@ export function PlaceMap({ lat, lon, label, height = 200 }: { lat: number; lon: 
     return { land: path(w.land) ?? '', borders: path(w.borders) ?? '', here: here ? path(here) ?? '' : '', at: proj([lon, lat]) };
   }, [w, lat, lon, width, height]);
   return (
-    <div ref={ref} className="map" style={{ height }}>{drawn && <svg width={width} height={height} role="img" aria-label={label}>
+    <div ref={ref} className="map">{drawn && <svg width={width} height={height} role="img" aria-label={label}>
       <path d={drawn.land} className="map-land" /><path d={drawn.here} className="map-has" /><path d={drawn.borders} className="map-borders" />
       {drawn.at && <><circle cx={drawn.at[0]} cy={drawn.at[1]} r="13" className="map-halo" /><circle cx={drawn.at[0]} cy={drawn.at[1]} r="7" className="map-dot"><title>{label}</title></circle></>}</svg>}</div>
   );

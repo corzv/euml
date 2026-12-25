@@ -1,5 +1,5 @@
 // Ajustes: qué está conectado, interruptores y límites, quién administra y lo que se ha hecho desde el panel.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { api, date } from '../api';
 import { Empty } from '../art';
 import type { Me } from '../Auth';
@@ -30,9 +30,16 @@ const LINKS: Link[] = [
 ];
 const cookie = (k: string) => document.cookie.match(new RegExp(`(?:^|;\\s*)${k}=([^;]+)`))?.[1] ?? null;
 
+/** Lo que le falta a una conexión, o null si ya funciona. */
+const missing = (l: Link, on: Record<string, boolean>): ReactNode | null => {
+  const miss = l.vars.filter((_, i) => !on[l.needs[i]!]);
+  if (miss.length) return <>Falta {miss.map((v, i) => <span key={v}>{i ? ' y ' : ''}<code>{v}</code></span>)}</>;
+  return l.name === 'Search Console' && on.search_access === false ? 'La llave está lista, pero Google todavía no le da acceso' : null;
+};
+
 function Connections({ on }: { on: Record<string, boolean> }) {
   const [open, setOpen] = useState<Link | null>(null);
-  return <><div className="con">{LINKS.map((l) => { const miss = l.vars.filter((_, i) => !on[l.needs[i]!]), ok = !miss.length; return <div className={`cn${ok ? '' : ' off'}`} key={l.name}><h3>{l.name}<Tag tone={ok ? 'ok' : 'warn'}>{ok ? 'Conectado' : miss.length < l.vars.length ? 'A medias' : 'Pendiente'}</Tag></h3><p className="muted">{l.text}</p><small>{ok ? `${l.ready}${l.name === 'Stripe' && !on.stripe_live ? ', en modo de prueba' : ''}` : <>Falta {miss.map((v, i) => <span key={v}>{i ? ' y ' : ''}<code>{v}</code></span>)}</>}</small>{!ok && <button type="button" className="btn" onClick={() => setOpen(l)}>Cómo conectarlo</button>}</div>; })}</div>
+  return <><div className="con">{LINKS.map((l) => { const miss = missing(l, on), ok = !miss; return <div className={`cn${ok ? '' : ' off'}`} key={l.name}><h3>{l.name}<Tag tone={ok ? 'ok' : 'mut'}>{ok ? 'Conectado' : 'Pendiente'}</Tag></h3><p className="muted">{l.text}</p><div className="cnf"><small>{miss ?? `${l.ready}${l.name === 'Stripe' && !on.stripe_live ? ', en modo de prueba' : ''}`}</small>{!ok && <button type="button" className="lk" onClick={() => setOpen(l)}>Cómo conectarlo</button>}</div></div>; })}</div>
     {open && <Dialog title={`Conectar ${open.name}`} onClose={() => setOpen(null)} actions={<><button type="button" className="btn" onClick={() => setOpen(null)}>Cerrar</button><a className="btn p" href={open.url} target="_blank" rel="noreferrer">Abrir {open.name.startsWith('Privacidad') ? 'Vercel' : open.name}</a></>}><ol className="how"><li>{open.how}</li><li>En Vercel, en el proyecto del editor, guárdalo como {open.vars.map((v, i) => <span key={v}>{i ? ' y ' : ''}<code>{v}</code></span>)}.</li><li>Vuelve a publicar el editor. Esta tarjeta cambia a Conectado.</li></ol></Dialog>}</>;
 }
 
@@ -67,15 +74,15 @@ export function Settings({ me }: { me: Me }) {
   // La cookie es de .euml.dev: el sitio y el editor la leen y no cuentan este navegador.
   const skipMe = (on: boolean) => { document.cookie = `euml_nt=${on ? '1' : '0'}; path=/; max-age=${on ? 400 * 86400 : 0}; samesite=lax${/(^|\.)euml\.dev$/.test(location.hostname) ? '; domain=.euml.dev' : ''}`; setMine(on); };
   if (!d) return <><Header title="Ajustes" text="Lo que está conectado y los límites que protegen la plataforma." art={art} /><Wait error={error} retry={() => void reload()} /></>;
-  const h = d.health, left = LINKS.filter((l) => l.needs.some((n) => !h.integrations[n])).length, dirty = NUMBERS.filter(([k]) => nums[k] !== undefined && nums[k] !== String(d.settings[k] ?? '')).map(([k]) => k), mailed = mail !== String(d.settings.alert_email ?? '');
+  const h = d.health, left = LINKS.filter((l) => missing(l, h.integrations)).length, dirty = NUMBERS.filter(([k]) => nums[k] !== undefined && nums[k] !== String(d.settings[k] ?? '')).map(([k]) => k), mailed = mail !== String(d.settings.alert_email ?? '');
   return (
     <>
       <Header title="Ajustes" text={`${left ? `${plural(left, 'servicio por conectar', 'servicios por conectar')}. ` : 'Todo está conectado. '}Los cambios se aplican al momento, sin publicar de nuevo.`} art={art} />
       <Connections on={h.integrations} />
       <div className="g top18">
-        <Box span={7} title="Interruptores" note="Cada cambio queda anotado."><ul className="set">{TOGGLES.map(([k, t, s]) => <li key={k}><label htmlFor={k}><b>{t}</b><small>{s}</small></label><input id={k} type="checkbox" role="switch" checked={d.settings[k] !== false} onChange={(e) => save({ [k]: e.target.checked })} /></li>)}
+        <Box span={7} title="Interruptores" note="Cada cambio queda anotado." className="full"><ul className="set">{TOGGLES.map(([k, t, s]) => <li key={k}><label htmlFor={k}><b>{t}</b><small>{s}</small></label><input id={k} type="checkbox" role="switch" checked={d.settings[k] !== false} onChange={(e) => save({ [k]: e.target.checked })} /></li>)}
           <li><label htmlFor="mine"><b>No contar mis visitas</b><small>Solo en este navegador.</small></label><input id="mine" type="checkbox" role="switch" checked={mine} onChange={(e) => skipMe(e.target.checked)} /></li></ul></Box>
-        <Box span={5} title="Límites y avisos" note="Al pasarlos se abre un aviso en Salud."><form onSubmit={(e) => { e.preventDefault(); save({ ...Object.fromEntries(dirty.map((k) => [k, Number(nums[k])])), ...(mailed ? { alert_email: mail } : {}) }); }}><ul className="set">{NUMBERS.map(([k, t, s]) => <li key={k}><label htmlFor={k}><b>{t}</b><small>{s}</small></label><input id={k} type="number" min={1} required value={nums[k] ?? ''} onChange={(e) => setNums({ ...nums, [k]: e.target.value })} /></li>)}
+        <Box span={5} title="Límites y avisos" note="Al pasarlos se abre un aviso en Salud." className="full"><form onSubmit={(e) => { e.preventDefault(); save({ ...Object.fromEntries(dirty.map((k) => [k, Number(nums[k])])), ...(mailed ? { alert_email: mail } : {}) }); }}><ul className="set">{NUMBERS.map(([k, t, s]) => <li key={k}><label htmlFor={k}><b>{t}</b><small>{s}</small></label><input id={k} type="number" min={1} required value={nums[k] ?? ''} onChange={(e) => setNums({ ...nums, [k]: e.target.value })} /></li>)}
           <li><label htmlFor="alert"><b>Correo de avisos</b><small>Vacío: solo en el panel.</small></label><input id="alert" type="email" className="mailin" value={mail} placeholder={me.email} onChange={(e) => setMail(e.target.value)} /></li></ul>
           {(dirty.length > 0 || mailed) && <div className="acts end"><button type="button" className="btn" onClick={() => { setNums(Object.fromEntries(NUMBERS.map(([k]) => [k, String(d.settings[k] ?? '')]))); setMail(String(d.settings.alert_email ?? '')); }}>Descartar</button><button className="btn p">Guardar</button></div>}</form></Box>
         <Audit /><Admins me={me} />

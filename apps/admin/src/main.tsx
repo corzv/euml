@@ -72,7 +72,7 @@ function Shell({ me }: { me: Me }) {
           {s === 'traffic' && <Traffic days={days} />}
           {s === 'visitors' && <Visitors days={days} />}
           {s === 'product' && <Product days={days} />}
-          {s === 'people' && (id ? <Person id={id} me={me.id} /> : <People days={days} />)}
+          {s === 'people' && (id ? <Person key={id} id={id} me={me.id} /> : <People days={days} />)}
           {s === 'revenue' && <RevenuePage me={me.id} />}
           {s === 'emails' && <Emails days={days} />}
           {s === 'health' && <Health />}

@@ -38,12 +38,12 @@ function todos(people: Soul[], alerts: Alert[]): Todo[] {
 
 function Attention({ list }: { list: Todo[] }) {
   const [all, setAll] = useState(false);
-  if (!list.length) return <section className="c span12"><Empty art="calm" row tone="ok" title="Nada por atender"><ul className="oks">{['Los pagos pasaron', 'Los correos llegaron', 'Ninguna alerta abierta', 'Ningún plan otorgado vence pronto'].map((t) => <li key={t}><Icon name="check" />{t}</li>)}</ul></Empty></section>;
+  if (!list.length) return <section className="c span12"><Empty art="calm" row title="Nada por atender"><ul className="oks">{['Los pagos pasaron', 'Los correos llegaron', 'Ninguna alerta abierta', 'Ningún plan otorgado vence pronto'].map((t) => <li key={t}><Icon name="check" />{t}</li>)}</ul></Empty></section>;
   const show = all ? list : list.slice(0, 4);
   return (
     <section className="span12" aria-label="Por atender"><div className="ats">
       {show.map((t) => <div className="c" key={t.key}><div className="at"><span className={`k ${t.tone}`}><Icon name={t.icon} /> {t.kind}</span><h3>{t.title}</h3><p>{t.text}</p>{t.viz && <div className="viz">{t.viz}</div>}<button type="button" className="btn" onClick={t.run}>{t.label}</button></div></div>)}
-      {list.length === 1 && <div className="c"><Empty art="calm" row tone="ok" title="Lo demás está en orden"><p>Pagos, correos, alertas y planes otorgados se revisan cada vez que abres esta página.</p></Empty></div>}
+      {list.length === 1 && <div className="c"><Empty art="calm" row title="Lo demás está en orden"><p>Pagos, correos, alertas y planes otorgados se revisan cada vez que abres esta página.</p></Empty></div>}
       </div>{list.length > 4 && !all && <button type="button" className="lk" onClick={() => setAll(true)}>Ver {list.length - 4} más</button>}
     </section>
   );

@@ -134,18 +134,21 @@ function Screens({ people }: { people: Soul[] }) {
   for (const p of people) if (/^\d+\s*x\s*\d+$/i.test(p.screen ?? '')) m.set(p.screen!.replace(/\s/g, ''), (m.get(p.screen!.replace(/\s/g, '')) ?? 0) + 1);
   const list = [...m].map(([k, n]) => { const [w, h] = k.split('x').map(Number) as [number, number]; return { w, h, n }; }).sort((a, b) => b.n - a.n);
   if (!list.length) return <Empty art="screens" title="Sin pantallas que medir"><p>El tamaño llega con cada visita al sitio.</p></Empty>;
-  const big = list.filter((s) => s.w > 1000).slice(0, 4).sort((a, b) => b.w - a.w), small = list.filter((s) => s.w <= 1000).slice(0, 3).sort((a, b) => b.w - a.w), top = list[0]!.n;
-  const k = Math.min(0.128, 330 / Math.max(1, big[0]?.w ?? 1), 205 / Math.max(...[...big, ...small].map((s) => s.h))), base = 212;
-  let x = 10 + (big[0]?.w ?? 0) * k + (big.length ? 26 : 0);
-  const box = (n: number) => ({ fill: 'var(--ink)', fillOpacity: 0.03 + (0.13 * n) / top, stroke: 'var(--ink)', strokeWidth: 1.3 });
-  return <><svg className="scr" viewBox="0 0 520 240" role="img" aria-label="Tamaños de pantalla a escala">{big.map((s) => <rect key={`${s.w}${s.h}`} x="10" y={base - s.h * k} width={s.w * k} height={s.h * k} rx="5" {...box(s.n)} />)}
-    {small.map((s) => { const at = x, w = Math.max(16, s.w * k); x += Math.max(44, w + 18); return <g key={`${s.w}${s.h}`}><rect x={at} y={base - s.h * k} width={w} height={s.h * k} rx="6" {...box(s.n)} /><text x={at + w / 2} y={base - (s.h * k) / 2 + 5} textAnchor="middle">{s.n}</text><text x={at + w / 2} y={base + 18} textAnchor="middle">{s.w}</text></g>; })}{big.length > 0 && <text x="10" y={base + 18}>Escritorio, a escala</text>}</svg>
-    <ul className="sizes">{list.slice(0, 7).map((s) => <li key={`${s.w}${s.h}`}><small><b>{s.n}</b> {s.w} x {s.h}</small></li>)}</ul></>;
+  const top = list[0]!.n, shown = list.slice(0, list.length > 6 ? 5 : 6), rest = list.slice(shown.length);
+  return <ul className="sizes">{shown.map((s) => <li key={`${s.w}x${s.h}`}><Device w={s.w} h={s.h} /><span><b>{deviceName(s.w, s.h)}</b><small>{s.w} x {s.h}</small></span><i style={{ width: `${(s.n / top) * 100}%` }} /><strong>{s.n}</strong></li>)}
+    {rest.length > 0 && <li className="rest"><span className="dev" /><span><b>Otros {rest.length} tamaños</b><small>{rest.slice(0, 3).map((s) => `${s.w} x ${s.h}`).join(', ')}{rest.length > 3 ? '…' : ''}</small></span><i style={{ width: `${Math.min(100, (sum(rest.map((s) => s.n)) / top) * 100)}%` }} /><strong>{sum(rest.map((s) => s.n))}</strong></li>}</ul>;
+}
+
+const deviceName = (w: number, h: number) => (Math.min(w, h) <= 500 ? (w > h ? 'Celular acostado' : 'Celular') : w < 1100 ? 'Tableta' : w < 1700 ? 'Laptop' : w < 2200 ? 'Monitor' : 'Monitor grande');
+/** El aparato a escala: todos comparten la misma, así se comparan de un vistazo. */
+function Device({ w, h }: { w: number; h: number }) {
+  const k = Math.min(0.031, 78 / w, 46 / h), a = w * k, b = h * k, x = (84 - a) / 2, y = 28 - b / 2, floor = y + b, desk = w >= 1700, lap = !desk && w >= 1100 && w > h;
+  return <svg className="dev" viewBox="0 0 84 60" aria-hidden="true"><rect x={x} y={y} width={a} height={b} rx={Math.min(3.5, a / 5)} />{desk && <path d={`M42 ${floor}v5M33 ${floor + 5.5}h18`} />}{lap && <path d={`M${x - 5} ${floor + 3}h${a + 10}`} />}</svg>;
 }
 
 function Aside({ people, days, showing, onToggle }: { people: Soul[]; days: number; showing: boolean; onToggle: () => void }) {
   const all = people.filter((p) => came(p, 0, days, true)), sus = all.filter((p) => p.sus), real = all.filter((p) => !p.sus);
-  if (!sus.length) return <Empty art="calm" row tone="ok" title="Ninguna visita dudosa"><p>Nadie entró desde un servidor ni con un navegador automatizado en este periodo.</p></Empty>;
+  if (!sus.length) return <Empty art="calm" row title="Ninguna visita dudosa"><p>Nadie entró desde un servidor ni con un navegador automatizado en este periodo.</p></Empty>;
   const twins = new Map<string, number>(); for (const p of sus) twins.set(`${p.screen}|${p.lang}`, (twins.get(`${p.screen}|${p.lang}`) ?? 0) + 1);
   const S: [string, string, (p: Soul) => boolean][] = [
     ['Cero segundos en la página', 'Una persona tarda al menos en leer el título.', (p) => web(p, 0, days).every((v) => !v.ms)],

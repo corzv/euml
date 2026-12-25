@@ -15,11 +15,11 @@ export const payerName = (p: Plan) => p.payer?.name || p.payer?.email.split('@')
 export const daysLeft = (iso: string) => Math.max(0, Math.ceil((Date.parse(iso) - Date.now()) / 86400_000));
 
 /** Texto corto para la pastilla y tono. */
-export function planTag(plans: Plan[], known: boolean): { text: string; tone: '' | 'ok' | 'crit' | 'mut'; title?: string } {
+export function planTag(plans: Plan[], known: boolean): { text: string; tone: '' | 'crit' | 'mut'; title?: string } {
   const p = plans[0];
   if (!p) return { text: known ? 'Free' : 'Sin cuenta', tone: 'mut' };
   if (p.source === 'team') return { text: `Team por ${p.workspace}`, tone: '', title: `Paga ${payerName(p)}` };
-  if (p.source === 'grant') return { text: `${planName(p)} otorgado`, tone: 'ok', title: p.until ? `Hasta el ${date(p.until)}` : 'Sin fecha de fin' };
+  if (p.source === 'grant') return { text: `${planName(p)} otorgado`, tone: '', title: p.until ? `Hasta el ${date(p.until)}` : 'Sin fecha de fin' };
   const all = [...new Set(plans.filter((x) => x.source === 'billing').map(planName))].join(' y ');
   return isLate(p) ? { text: `${all}, pago fallido`, tone: 'crit' } : { text: all, tone: '' };
 }

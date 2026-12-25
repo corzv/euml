@@ -51,7 +51,8 @@ export function Tabs<T extends string | number>({ value, options, onChange, labe
   );
 }
 
-export const Tag = ({ tone = '', title, children }: { tone?: '' | 'ok' | 'warn' | 'crit' | 'mut'; title?: string; children: ReactNode }) => <span className={`pill ${tone}`} title={title}>{children}</span>;
+const SIGN: Record<string, string> = { ok: 'M5 12l5 5 9-10', warn: 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z', crit: 'M12 5v9M12 19v.1' };
+export const Tag = ({ tone = '', title, children }: { tone?: '' | 'ok' | 'warn' | 'crit' | 'mut'; title?: string; children: ReactNode }) => <span className={`pill ${tone}`} title={title}>{SIGN[tone] && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={SIGN[tone]} /></svg>}{children}</span>;
 
 export const PlanTag = ({ plans, known }: { plans: Plan[]; known: boolean }) => {
   const t = planTag(plans, known);

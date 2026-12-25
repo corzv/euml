@@ -22,12 +22,12 @@ export type EmptyArt = 'people' | 'search' | 'mail' | 'money' | 'calm' | 'unplug
   | 'origins' | 'release' | 'places' | 'gallery' | 'pairs' | 'back' | 'charges' | 'plans' | 'agenda' | 'speed' | 'screens';
 
 /** Un estado vacío: qué falta, por qué y qué hacer. `row` pone la escena al lado del texto en tarjetas anchas. */
-export function Empty({ art, title, children, action, row, tone }: { art: EmptyArt; title: ReactNode; children?: ReactNode; action?: ReactNode; row?: boolean; tone?: 'ok' }) {
+export function Empty({ art, title, children, action, row }: { art: EmptyArt; title: ReactNode; children?: ReactNode; action?: ReactNode; row?: boolean }) {
   const svg = useSvg(`./iso/empty/${art}.svg`);
   return (
     <div className={`empty${row ? ' row' : ''}`} role="status">
       <span className="iso art" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
-      <div><h3 className={tone}>{title}</h3>{children && <div className="why">{children}</div>}{action && <div className="acts">{action}</div>}</div>
+      <div><h3>{title}</h3>{children && <div className="why">{children}</div>}{action && <div className="acts">{action}</div>}</div>
     </div>
   );
 }
