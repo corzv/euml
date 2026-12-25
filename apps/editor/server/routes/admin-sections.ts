@@ -8,6 +8,7 @@ import {
 } from '../emails/platform.js';
 import { env, HttpError } from '../env.js';
 import { googleReady, searches } from '../google.js';
+import { hideCode } from '../hide-code.js';
 import { isUuid, json, readJson } from '../http.js';
 import { issue, issues, sentryReady } from '../sentry-read.js';
 import { audit, days, limit, offset, reader, requireAdmin, tz } from './admin.js';
@@ -114,7 +115,7 @@ export async function adminIssue(req: Request) {
 
 // ---------------------------------------------------------------- correos
 
-interface MailRow { id: string; to_email: string | null; user_id?: string | null }
+interface MailRow { id: string; subject?: string | null; to_email: string | null; user_id?: string | null }
 /** POST /api/admin/mailbox { days, problems, type, limit, offset }: la lista con la cuenta de cada destinatario. */
 export async function adminMailbox(req: Request) {
   await requireAdmin(req);
@@ -128,7 +129,7 @@ export async function adminMailbox(req: Request) {
   const byMail = new Map(users.users.map((u) => [u.email?.toLowerCase(), u.id]));
   const ids = out.rows.map((r) => byMail.get(r.to_email?.toLowerCase()) ?? null);
   const known = await accounts(ids.filter((x): x is string => !!x));
-  return json({ total: out.total, rows: out.rows.map((r, i) => ({ ...r, person: known.get(ids[i] ?? '') ?? null })) });
+  return json({ total: out.total, rows: out.rows.map((r, i) => ({ ...r, subject: hideCode(r.subject), person: known.get(ids[i] ?? '') ?? null })) });
 }
 
 /** POST /api/admin/mail { id }: lo que decía un correo, si se guardó. */

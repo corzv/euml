@@ -44,6 +44,18 @@ async function accessToken() {
   return token.value;
 }
 
+let access: { ok: boolean; until: number } | null = null;
+/** Si Google ya deja leer la propiedad. Con la llave puesta no basta: hay que agregar la cuenta en Search Console. `null` si no se pudo comprobar. */
+export async function googleAccess(): Promise<boolean | null> {
+  if (access && access.until > Date.now()) return access.ok;
+  try {
+    const res = await fetch(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(SITE)}`, { headers: { authorization: `Bearer ${await accessToken()}` }, signal: AbortSignal.timeout(4000) });
+    if (!res.ok && res.status !== 403 && res.status !== 404) return null;
+    access = { ok: res.ok, until: Date.now() + (res.ok ? 3600_000 : 60_000) };
+    return access.ok;
+  } catch { return null; }
+}
+
 interface Row { keys: string[]; clicks: number; impressions: number; ctr: number; position: number }
 async function query(body: Record<string, unknown>): Promise<Row[]> {
   const res = await fetch(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(SITE)}/searchAnalytics/query`, {

@@ -6,6 +6,8 @@ import { sendEmail } from '../email.js';
 import { accountRestoredEmail, accountSuspendedEmail, localeOf, planGrantedEmail } from '../emails/platform.js';
 import { env, HttpError } from '../env.js';
 import { caller, isUuid, json, readJson } from '../http.js';
+import { googleAccess, googleReady } from '../google.js';
+import { hideCode } from '../hide-code.js';
 
 export interface Admin { id: string; email: string }
 
@@ -122,12 +124,13 @@ export async function adminPerson(req: Request) {
   const kind = ['web', 'editor', 'account', 'error', 'mail', 'plan'].includes(String(b.kind)) ? b.kind : null;
   const { data, error } = await supabaseAdmin().rpc('admin_person', { p_id: b.id, p_tz: tz(b.tz), p_kind: kind, p_limit: limit(b.limit), p_offset: offset(b.offset) });
   if (error) throw new HttpError(500, 'admin_query_failed', error.message);
-  const out = data as { id: string | null; account: { id: string; suspension?: unknown } | null };
+  const out = data as { id: string | null; account: { id: string; suspension?: unknown } | null; rows?: { kind: string; data: Record<string, unknown> }[] };
   if (!out.id) throw new HttpError(404, 'person_not_found');
   if (out.account) {
     const { data: au } = await supabaseAdmin().auth.admin.getUserById(out.account.id);
     out.account.suspension = au.user?.app_metadata?.suspension ?? null;
   }
+  for (const r of out.rows ?? []) if (r.kind === 'mail') r.data.subject = hideCode(r.data.subject);
   return json(out);
 }
 
@@ -376,6 +379,7 @@ export async function settings(req: Request) {
   const dbMs = Math.round(performance.now() - t0);
   // Qué integraciones están configuradas (sin mostrar los secretos).
   const has = (k: string) => !!process.env[k];
+  const searchAccess = googleReady() ? await googleAccess() : null;
   return json({
     settings: Object.fromEntries((data ?? []).map((r) => [r.key, r.value])),
     health: {
@@ -384,7 +388,7 @@ export async function settings(req: Request) {
       integrations: {
         stripe: has('STRIPE_SECRET_KEY'), stripe_live: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? ''), stripe_webhook: has('STRIPE_WEBHOOK_SECRET'),
         resend: has('RESEND_API_KEY'), resend_webhook: has('RESEND_WEBHOOK_SECRET'), ipinfo: has('IPINFO_TOKEN'),
-        sentry: has('SENTRY_PANEL_TOKEN'), search: has('GOOGLE_SEARCH_KEY') || has('GOOGLE_SEARCH_KEY_FILE'),
+        sentry: has('SENTRY_PANEL_TOKEN'), search: googleReady(), search_access: searchAccess !== false,
         track_salt: has('TRACK_SALT'), track_relay: has('TRACK_RELAY_SECRET'),
       },
     },
