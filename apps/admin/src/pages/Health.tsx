@@ -108,27 +108,43 @@ interface Detail { type: string | null; value: string | null; at: string | null;
 const PROJECT = (p: string) => (/editor|app/.test(p) ? 'Editor' : /admin/.test(p) ? 'Panel' : /api|server|node/.test(p) ? 'API' : /web|site|astro/.test(p) ? 'Sitio' : p);
 const stepIcon = (k: string) => (/click/.test(k) ? 'event' : /nav/.test(k) ? 'view' : /fetch|xhr|http/.test(k) ? 'link' : /console|exception|error/.test(k) ? 'bug' : 'pages');
 
-function IssueView({ i }: { i: Issue }) {
+/** Un error por dentro. `inline`: abierto bajo su fila, que ya dice el título. */
+function IssueView({ i, inline }: { i: Issue; inline?: boolean }) {
   const { data: d, error } = useLoad<Detail>('/admin/issue', { id: i.id });
+  const said = d && [d.type, d.value].filter(Boolean).join(': '), last = ago(i.last_at).toLowerCase();
   return (
-    <div className="cb"><header><div><h2>{i.title}</h2><p><code>{i.short}</code> {i.culprit && <>en <code>{i.culprit}</code></>}</p></div><a className="btn" href={i.url} target="_blank" rel="noreferrer">Abrir en Sentry</a></header>
+    <div className="cb"><header><div>{!inline && <h2>{i.title}</h2>}<p><code>{i.short}</code> {i.culprit && <>en <code>{i.culprit}</code></>}</p></div><a className="btn" href={i.url} target="_blank" rel="noreferrer">Abrir en Sentry</a></header>
       {!d ? <Wait error={error} /> : <>
+        <div className="fac">
+          <div><small>Cuándo</small><b>{plural(i.count, 'vez', 'veces')}, {i.count > 1 ? `la última ${last}` : last}</b><p>{i.count > 1 ? 'La primera' : 'Fue'} el {date(i.first_at, true)}</p></div>
+          <div><small>Publicación</small><b>{d.release ? <code>{d.release.slice(0, 12)}</code> : 'Sin dato'}</b>{!d.release && <p>El error llegó sin su versión</p>}</div>
+          <div><small>Con qué</small><b>{d.browser ?? d.os ?? 'Sin dato'}</b>{d.browser && d.os && <p>{d.os}</p>}</div>
+          <div><small>A quién le pasó</small>{d.users.length ? <ul className="now">{d.users.slice(0, 5).map((u) => <li key={u.user_id}><button type="button" onClick={() => openPerson(u.user_id)}><Person p={{ ...u, visitor_id: null }} /></button></li>)}</ul> : <><b>{i.people ? plural(i.people, 'persona', 'personas') : 'Nadie con cuenta'}</b>{i.people > 0 && <p>Sin cuenta identificada</p>}</>}</div>
+        </div>
         {d.steps.length > 0 && <ol className="film">{d.steps.map((s, k) => <li key={k} className={s.bad ? 'bad' : ''}><span><Icon name={stepIcon(s.kind)} /></span><small>{s.at ? hour(s.at) : ''}</small><b title={s.text}>{s.text || s.kind}</b></li>)}<li className="bad"><span><Icon name="bug" /></span><small>{d.at ? hour(d.at) : ''}</small><b>{d.type ?? 'Falló'}</b></li></ol>}
-        <div className="cod"><div>{d.frame?.code.length ? <><small><code>{d.frame.file}</code></small><pre>{d.frame.code.map(([n, s]) => <span key={n} className={n === d.frame!.line ? 'hot' : ''}><i>{n}</i>{s}</span>)}</pre></> : <Empty art="search" row title="Sin la línea de código"><p>Sentry no recibió el código de este error. {d.frame ? <>Falló en <code>{d.frame.file}:{d.frame.line}</code>.</> : ''}</p></Empty>}<code className="crit">{d.type}: {d.value}</code></div>
-          <div><h3>Cuándo</h3><p>{plural(i.count, 'vez', 'veces')}, la primera el {date(i.first_at, true)} y la última {ago(i.last_at).toLowerCase()}.</p><h3>Publicación</h3><p>{d.release ? <code>{d.release.slice(0, 12)}</code> : 'Sin dato'}</p><h3>Con qué</h3><p>{[d.browser, d.os].filter(Boolean).join(' en ') || 'Sin dato'}</p><h3>A quién le pasó</h3>
-            {d.users.length ? <ul className="now">{d.users.slice(0, 5).map((u) => <li key={u.user_id}><button type="button" onClick={() => openPerson(u.user_id)}><Person p={{ ...u, visitor_id: null }} /></button></li>)}</ul> : <div className="slot"><i /><p>{i.people ? `${plural(i.people, 'persona', 'personas')} sin cuenta identificada` : 'Nadie con cuenta'}</p></div>}</div></div></>}</div>
+        <div className="cod">{d.frame?.code.length ? <><small><code>{d.frame.file}</code></small><pre>{d.frame.code.map(([n, s]) => <span key={n} className={n === d.frame!.line ? 'hot' : ''}><i>{n}</i>{s}</span>)}</pre><code className="crit">{said}</code></>
+          : <div className="nocod"><Icon name="bug" /><div><code className="crit">{said || i.title}</code><p>{d.frame?.file ? <>Falló en <code>{d.frame.file}{d.frame.line ? `:${d.frame.line}` : ''}</code>. </> : ''}Sentry no guardó el código de esa línea.</p></div></div>}</div></>}</div>
   );
 }
+
+/** Lo ya atendido en Sentry: una fila por error, que se abre ahí mismo. */
+function Solved({ list }: { list: Issue[] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return <div className="sol"><h3>Ya atendidos</h3><ul>{list.map((i) => <li key={i.id}><button type="button" aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)}><b>{i.title}</b><span>{PROJECT(i.project)}</span><span>{plural(i.count, 'vez', 'veces')}</span><span>{ago(i.last_at)}</span><Tag tone={i.status === 'resolved' ? 'ok' : 'mut'}>{i.status === 'resolved' ? 'Resuelto' : 'Archivado'}</Tag></button>{open === i.id && <IssueView i={i} inline />}</li>)}</ul></div>;
+}
+
 function Errors({ d }: { d: Data }) {
-  const list = d.sentry.state === 'ok' ? d.sentry.data : [], [pick, setPick] = useState<string | null>(null), keys = [...list.map((i) => i.id), ...d.errors.map((e) => `${e.route}${e.error}`)], sel = pick && keys.includes(pick) ? pick : keys[0], is = list.find((i) => i.id === sel), ae = d.errors.find((e) => `${e.route}${e.error}` === sel);
+  const all = d.sentry.state === 'ok' ? d.sentry.data : [], list = all.filter((i) => i.status === 'unresolved'), done = all.filter((i) => i.status !== 'unresolved'), [pick, setPick] = useState<string | null>(null);
+  const keys = [...list.map((i) => i.id), ...d.errors.map((e) => `${e.route}${e.error}`)], sel = pick && keys.includes(pick) ? pick : keys[0], is = list.find((i) => i.id === sel), ae = d.errors.find((e) => `${e.route}${e.error}` === sel);
   const off = d.sentry.state === 'off' ? <Empty art="unplugged" row title="Falta el token de Sentry" action={<a className="btn p" href="https://euml.sentry.io/settings/developer-settings/" target="_blank" rel="noreferrer">Abrir Sentry</a>}><p>Con el token de solo lectura en <code>SENTRY_PANEL_TOKEN</code> se verá cada error del editor y del sitio, con la línea que falló y a quién le pasó.{d.errors.length ? '' : ' Los de la API sí se registran aquí, y no hay ninguno en 30 días.'}</p></Empty>
     : d.sentry.state === 'error' ? <Empty art="error" row title="Sentry no respondió"><p>{d.sentry.message}</p></Empty> : null;
-  if (!keys.length) return <Box title="Errores">{off ?? <Empty art="calm" row title="Ningún error en 30 días"><p>Ni en Sentry ni en la API. Si algo falla, aquí se verá qué hizo la persona antes, la línea que falló y desde qué publicación pasa.</p></Empty>}</Box>;
+  if (!keys.length) return <Box title="Errores" note={done.length ? 'Los de 30 días, agrupados por causa.' : undefined}>{off ?? (done.length ? <><Empty art="calm" row title="Nada por resolver"><p>{done.length === 1 ? 'El único error de 30 días ya está atendido.' : `Los ${done.length} errores de 30 días ya están atendidos.`} Si uno vuelve a pasar, Sentry lo reabre y aparece aquí.</p></Empty><Solved list={done} /></> : <Empty art="calm" row title="Ningún error en 30 días"><p>Ni en Sentry ni en la API. Si algo falla, aquí se verá qué hizo la persona antes, la línea que falló y desde qué publicación pasa.</p></Empty>)}</Box>;
   return (
-    <section className="c span12"><div className="caso"><div className="cl2"><h2>Errores</h2><small>{keys.length} en 30 días, agrupados por causa.</small>
-      {list.map((i) => <button type="button" key={i.id} aria-pressed={i.id === sel} onClick={() => setPick(i.id)}><b>{i.title}</b><span>{PROJECT(i.project)}, {plural(i.count, 'vez', 'veces')}</span>{i.status === 'resolved' ? <Tag tone="ok">Resuelto</Tag> : i.status === 'ignored' ? <Tag tone="mut">Archivado</Tag> : Date.now() - Date.parse(i.first_at) < DAY ? <Tag tone="crit">Nuevo</Tag> : <Tag tone="warn">Abierto</Tag>}</button>)}
+    <section className="c span12"><div className="caso"><div className="cl2"><h2>Errores</h2><small>{keys.length} por resolver, agrupados por causa.</small>
+      {list.map((i) => <button type="button" key={i.id} aria-pressed={i.id === sel} onClick={() => setPick(i.id)}><b>{i.title}</b><span>{PROJECT(i.project)}, {plural(i.count, 'vez', 'veces')}</span>{Date.now() - Date.parse(i.first_at) < DAY ? <Tag tone="crit">Nuevo</Tag> : <Tag tone="warn">Abierto</Tag>}</button>)}
       {d.errors.map((e) => { const k = `${e.route}${e.error}`; return <button type="button" key={k} aria-pressed={k === sel} onClick={() => setPick(k)}><b>{e.error}</b><span>API, {plural(e.n, 'vez', 'veces')}</span><Tag tone="crit">{e.status}</Tag></button>; })}</div>
-      {is ? <IssueView key={is.id} i={is} /> : ae && <div className="cb"><header><div><h2>{ae.error}</h2><p><code>{ae.route}</code> respondió {ae.status}</p></div></header><div className="plb"><b>{ae.n}</b><small>{ae.n === 1 ? 'vez' : 'veces'} a {plural(ae.people, 'cuenta', 'cuentas')}</small></div><p className="muted">La primera el {date(ae.first_at, true)}, la última {ago(ae.at).toLowerCase()}.</p>{off}</div>}</div></section>
+      {is ? <IssueView key={is.id} i={is} /> : ae && <div className="cb"><header><div><h2>{ae.error}</h2><p><code>{ae.route}</code> respondió {ae.status}</p></div></header><div className="plb"><b>{ae.n}</b><small>{ae.n === 1 ? 'vez' : 'veces'} a {plural(ae.people, 'cuenta', 'cuentas')}</small></div><p className="muted">La primera el {date(ae.first_at, true)}, la última {ago(ae.at).toLowerCase()}.</p>{off}</div>}</div>
+      {done.length > 0 && <div className="solw"><Solved list={done} /></div>}</section>
   );
 }
 

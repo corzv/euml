@@ -7,7 +7,7 @@ import art from '../iso/settings.svg?raw';
 import { Box, Dialog, Header, hour, Pages, Person, plural, shortDay, Tag, Wait } from '../kit';
 import { act, useLoad, usePaged } from '../ui';
 
-interface Data { settings: Record<string, unknown>; health: { db_ms: number; env: string; region: string | null; commit: string | null; integrations: Record<string, boolean> } }
+interface Data { settings: Record<string, unknown>; health: { db_ms: number; env: string; region: string | null; commit: string | null; search_email?: string | null; integrations: Record<string, boolean> } }
 
 const TOGGLES: [string, string, string][] = [
   ['tracking_enabled', 'Registrar visitas', 'Guarda visitas y eventos del sitio y del editor.'],
@@ -25,7 +25,7 @@ const LINKS: Link[] = [
   { name: 'Resend', text: 'Envía los correos y dice si llegaron.', needs: ['resend', 'resend_webhook'], vars: ['RESEND_API_KEY', 'RESEND_WEBHOOK_SECRET'], ready: 'Envío y estado listos', how: 'Copia una llave con permiso de envío y el secreto del webhook.', url: 'https://resend.com/webhooks' },
   { name: 'IPinfo', text: 'Nombre y tipo de red de cada visitante.', needs: ['ipinfo'], vars: ['IPINFO_TOKEN'], ready: 'Identifica redes nuevas', how: 'Copia el token de tu cuenta de IPinfo.', url: 'https://ipinfo.io/account/token' },
   { name: 'Sentry', text: 'Errores por persona y por publicación.', needs: ['sentry'], vars: ['SENTRY_PANEL_TOKEN'], ready: 'Lectura de errores lista', how: 'Copia el token de la integración interna «Panel de eUML (solo lectura)».', url: 'https://euml.sentry.io/settings/developer-settings/' },
-  { name: 'Search Console', text: 'Qué busca la gente en Google.', needs: ['search'], vars: ['GOOGLE_SEARCH_KEY'], ready: 'Lectura de búsquedas lista', how: 'Pega el JSON de la cuenta de servicio, y agrégala como usuario Restringido en la propiedad euml.dev.', url: 'https://search.google.com/search-console/users' },
+  { name: 'Search Console', text: 'Qué busca la gente en Google.', needs: ['search'], vars: ['GOOGLE_SEARCH_KEY'], ready: 'Lectura de búsquedas lista', how: 'Pega el JSON de la cuenta de servicio, y agrégala como usuario Restringido en la propiedad euml.dev.', url: 'https://search.google.com/search-console/users?resource_id=sc-domain:euml.dev' },
   { name: 'Privacidad de las visitas', text: 'Sal de las huellas y reenvío desde euml.dev.', needs: ['track_salt', 'track_relay'], vars: ['TRACK_SALT', 'TRACK_RELAY_SECRET'], ready: 'Huellas con sal propia', how: 'Son dos textos al azar que solo conoce el servidor. El reenvío debe tener el mismo valor en el sitio y en la API.', url: 'https://vercel.com/dashboard' },
 ];
 const cookie = (k: string) => document.cookie.match(new RegExp(`(?:^|;\\s*)${k}=([^;]+)`))?.[1] ?? null;
@@ -37,10 +37,19 @@ const missing = (l: Link, on: Record<string, boolean>): ReactNode | null => {
   return l.name === 'Search Console' && on.search_access === false ? 'La llave está lista, pero Google todavía no le da acceso' : null;
 };
 
-function Connections({ on }: { on: Record<string, boolean> }) {
+/** Lo que falta hacer para conectar un servicio: solo los pasos pendientes. */
+function Steps({ l, on, email }: { l: Link; on: Record<string, boolean>; email: string | null }) {
+  const vars = l.vars.filter((_, i) => !on[l.needs[i]!]);
+  if (vars.length) return <ol className="how"><li>{l.how}</li><li>En Vercel, en el proyecto del editor, guárdalo como {vars.map((v, i) => <span key={v}>{i ? ' y ' : ''}<code>{v}</code></span>)}.</li><li>Vuelve a publicar el editor. Esta tarjeta cambia a Conectado.</li></ol>;
+  return <><p className="muted">La llave ya funciona. Solo falta que Search Console le dé permiso a esta cuenta.</p>
+    <ol className="how"><li>En Usuarios y permisos, toca <b>Añadir usuario</b> y pega este correo:{email && <div className="copy"><code>{email}</code><button type="button" className="btn" onClick={() => void act(() => navigator.clipboard.writeText(email), 'Correo copiado.')}>Copiar</button></div>}</li><li>Elige el permiso <b>Restringido</b> y añade.</li><li>Recarga esta página en un par de minutos. No hay que publicar de nuevo.</li></ol>
+    <p className="muted top">Si Google dice que no encuentra el correo, espera unos días: a veces tarda en reconocer cuentas nuevas.</p></>;
+}
+
+function Connections({ on, email }: { on: Record<string, boolean>; email: string | null }) {
   const [open, setOpen] = useState<Link | null>(null);
   return <><div className="con">{LINKS.map((l) => { const miss = missing(l, on), ok = !miss; return <div className={`cn${ok ? '' : ' off'}`} key={l.name}><h3>{l.name}<Tag tone={ok ? 'ok' : 'mut'}>{ok ? 'Conectado' : 'Pendiente'}</Tag></h3><p className="muted">{l.text}</p><div className="cnf"><small>{miss ?? `${l.ready}${l.name === 'Stripe' && !on.stripe_live ? ', en modo de prueba' : ''}`}</small>{!ok && <button type="button" className="lk" onClick={() => setOpen(l)}>Cómo conectarlo</button>}</div></div>; })}</div>
-    {open && <Dialog title={`Conectar ${open.name}`} onClose={() => setOpen(null)} actions={<><button type="button" className="btn" onClick={() => setOpen(null)}>Cerrar</button><a className="btn p" href={open.url} target="_blank" rel="noreferrer">Abrir {open.name.startsWith('Privacidad') ? 'Vercel' : open.name}</a></>}><ol className="how"><li>{open.how}</li><li>En Vercel, en el proyecto del editor, guárdalo como {open.vars.map((v, i) => <span key={v}>{i ? ' y ' : ''}<code>{v}</code></span>)}.</li><li>Vuelve a publicar el editor. Esta tarjeta cambia a Conectado.</li></ol></Dialog>}</>;
+    {open && <Dialog title={`Conectar ${open.name}`} onClose={() => setOpen(null)} actions={<><button type="button" className="btn" onClick={() => setOpen(null)}>Cerrar</button><a className="btn p" href={open.url} target="_blank" rel="noreferrer">Abrir {open.name.startsWith('Privacidad') ? 'Vercel' : open.name}</a></>}><Steps l={open} on={on} email={email} /></Dialog>}</>;
 }
 
 function Admins({ me }: { me: Me }) {
@@ -78,7 +87,7 @@ export function Settings({ me }: { me: Me }) {
   return (
     <>
       <Header title="Ajustes" text={`${left ? `${plural(left, 'servicio por conectar', 'servicios por conectar')}. ` : 'Todo está conectado. '}Los cambios se aplican al momento, sin publicar de nuevo.`} art={art} />
-      <Connections on={h.integrations} />
+      <Connections on={h.integrations} email={h.search_email ?? null} />
       <div className="g top18">
         <Box span={7} title="Interruptores" note="Cada cambio queda anotado." className="full"><ul className="set">{TOGGLES.map(([k, t, s]) => <li key={k}><label htmlFor={k}><b>{t}</b><small>{s}</small></label><input id={k} type="checkbox" role="switch" checked={d.settings[k] !== false} onChange={(e) => save({ [k]: e.target.checked })} /></li>)}
           <li><label htmlFor="mine"><b>No contar mis visitas</b><small>Solo en este navegador.</small></label><input id="mine" type="checkbox" role="switch" checked={mine} onChange={(e) => skipMe(e.target.checked)} /></li></ul></Box>
