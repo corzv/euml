@@ -12,7 +12,14 @@ import { hashKey } from './keys.js';
 import { INSTRUCTIONS, notationReference } from '../mcp/guide.js';
 import { fromDocument, readSpec, SpecError, statsOf, toDocument } from '../mcp/spec.js';
 import { lintLayout, reportText } from '../mcp/lint.js';
-import { noteCaller } from '../track.js';
+import { noteCaller, noteEvent } from '../track.js';
+
+/** Cómo quedó un diagrama que mandó Claude: solo cuántas cosas hay por corregir y de qué tipo. */
+function noteLayout(w: Who, diagram: string, tool: 'create' | 'update', layout: ReturnType<typeof lintLayout>) {
+  const kinds: Record<string, number> = {};
+  for (const i of layout.issues) kinds[i.kind] = (kinds[i.kind] ?? 0) + 1;
+  noteEvent('mcp_diagram', w.userId, { diagram, tool, issues: layout.issues.length, kinds });
+}
 
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const EDITORS = ['owner', 'admin', 'editor'];
@@ -263,6 +270,7 @@ async function callTool(req: Request, w: Who, name: string, args: Record<string,
       if (error || !row) throw dbError(error);
       void db.from('activity').insert({ workspace_id: s.id, user_id: w.userId, text: `Claude creó «${doc.title}»`.slice(0, 300), diagram_id: row.id }).then(() => {}, () => {});
       const layout = lintLayout(doc);
+      noteLayout(w, row.id, 'create', layout);
       return data(`Created "${doc.title}" in the workspace "${s.name}" of the eUML account ${w.email}. Tell the user which account and workspace it went to. Open it: ${link(req, row.id)}
 
 ${reportText(layout)}`, { id: row.id, link: link(req, row.id), account: w.email, workspace: s.name, stats: statsOf(doc), layout });
@@ -277,6 +285,7 @@ ${reportText(layout)}`, { id: row.id, link: link(req, row.id), account: w.email,
       if (error || !out) throw dbError(error);
       void db.from('activity').insert({ workspace_id: space.id, user_id: w.userId, text: `Claude editó «${doc.title}»`.slice(0, 300), diagram_id: row.id }).then(() => {}, () => {});
       const layout = lintLayout(doc);
+      noteLayout(w, row.id, 'update', layout);
       return data(`Updated "${doc.title}" (version ${out.version}). Link: ${link(req, row.id)}
 
 ${reportText(layout)}`, { id: row.id, link: link(req, row.id), version: out.version, stats: statsOf(doc), layout });

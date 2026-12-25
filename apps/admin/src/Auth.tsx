@@ -64,15 +64,15 @@ export function SignIn() {
   return (
     <Gate title="Panel de administración" text="Entra con tu cuenta de eUML.">
       <div className="oauth">
-        <button type="button" className="btn ghost" onClick={() => void oauth('github')}>Entrar con GitHub</button>
-        <button type="button" className="btn ghost" onClick={() => void oauth('google')}>Entrar con Google</button>
+        <button type="button" className="btn" onClick={() => void oauth('github')}>Entrar con GitHub</button>
+        <button type="button" className="btn" onClick={() => void oauth('google')}>Entrar con Google</button>
       </div>
       <div className="or"><span>o con correo</span></div>
       <form onSubmit={submit} className="form">
         <label>Correo<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label>Contraseña<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
         {err && <p className="ferr">{err}</p>}
-        <button className="btn" disabled={busy}>{busy ? 'Entrando' : 'Entrar'}</button>
+        <button className="btn p" disabled={busy}>{busy ? 'Entrando' : 'Entrar'}</button>
       </form>
     </Gate>
   );
@@ -111,7 +111,7 @@ export function MfaStep({ totp, email, done }: { totp: boolean; email: boolean; 
       <form onSubmit={submit} className="form">
         <label>Código<input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} autoFocus required /></label>
         {err && <p className="ferr">{err}</p>}
-        <button className="btn" disabled={busy}>Continuar</button>
+        <button className="btn p" disabled={busy}>Continuar</button>
         {totp && email && (
           <button type="button" className="link" onClick={() => { setMode(mode === 'totp' ? 'email' : 'totp'); setCode(''); }}>
             {mode === 'totp' ? 'Usar un código por correo' : 'Usar la app autenticadora'}
@@ -127,20 +127,20 @@ export function MfaStep({ totp, email, done }: { totp: boolean; email: boolean; 
 export function Denied({ msg }: { msg: string }) {
   return (
     <Gate title="Sin acceso" text={msg}>
-      <button type="button" className="btn ghost" onClick={() => void signOutHere()}>Entrar con otra cuenta</button>
+      <button type="button" className="btn" onClick={() => void signOutHere()}>Entrar con otra cuenta</button>
     </Gate>
   );
 }
 
 function Gate({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
   return (
-    <main className="gate">
+    <div className="v3 auth"><main className="gate">
       <div className="gate-box">
         <div className="gate-brand"><Logo /><span><b>e</b>UML</span><em>Admin</em></div>
         <h1>{title}</h1>
         <p>{text}</p>
         {children}
       </div>
-    </main>
+    </main></div>
   );
 }

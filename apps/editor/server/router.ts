@@ -13,7 +13,8 @@ import { createShare, openShare, revokeShare, saveShared, shareLinks, sharePage 
 import { stripeWebhook } from './routes/stripe-webhook.js';
 import { resendWebhook } from './routes/resend-webhook.js';
 import * as admin from './routes/admin.js';
-import { ingest, logRequest } from './track.js';
+import * as sections from './routes/admin-sections.js';
+import { ingest, logRequest, noteRelease } from './track.js';
 import { mcp, protectedResource } from './routes/mcp.js';
 
 type Handler = (req: Request) => Promise<Response> | Response;
@@ -51,6 +52,19 @@ const routes: Record<string, Partial<Record<string, Handler>>> = {
   '/api/admin/user': { POST: admin.adminUser },
   '/api/admin/list': { POST: admin.adminList },
   '/api/admin/visitor': { POST: admin.adminVisitor },
+  '/api/admin/person': { POST: admin.adminPerson },
+  '/api/admin/faces': { POST: admin.adminFaces },
+  '/api/admin/note': { POST: admin.saveNote },
+  '/api/admin/crowd': { POST: sections.adminCrowd },
+  '/api/admin/product': { POST: sections.adminProduct },
+  '/api/admin/search': { POST: sections.adminSearch },
+  '/api/admin/revenue': { POST: sections.adminRevenue },
+  '/api/admin/health': { POST: sections.adminHealth },
+  '/api/admin/issue': { POST: sections.adminIssue },
+  '/api/admin/mailbox': { POST: sections.adminMailbox },
+  '/api/admin/mail': { POST: sections.adminMail },
+  '/api/admin/mail/resend': { POST: sections.resendMail },
+  '/api/admin/templates': { POST: sections.adminTemplates },
   '/api/admin/user/ban': { POST: admin.banUser },
   '/api/admin/user/delete': { POST: admin.deleteUser },
   '/api/admin/user/signout': { POST: admin.signOutUser },
@@ -79,6 +93,7 @@ export async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return open ? mcp(req) : new Response(null, { status: 204, headers: cors });
   const route = routes[path];
   const fn = route?.[req.method];
+  noteRelease();
   const t0 = performance.now();
   // Cada llamada queda en el registro del panel (menos la analítica y el chequeo de salud), después de responder.
   const log = (status: number, error?: string) => {

@@ -1,154 +1,93 @@
-// Configuración global: analítica, límites y alertas, registro de cuentas, estado de las integraciones, quién
-// administra y el historial de lo que se hizo desde el panel.
-import { useEffect, useState } from 'react';
-import { api, date, fmt } from '../api';
-import { Icon } from '../icons';
-import { Avatar } from '../people';
-import { act, Card, Empty, Grid, Head, Loading, Pager, Pill, useLoad, usePaged } from '../ui';
+// Ajustes: qué está conectado, interruptores y límites, quién administra y lo que se ha hecho desde el panel.
+import { useEffect, useState, type ReactNode } from 'react';
+import { api, date } from '../api';
+import { Empty } from '../art';
 import type { Me } from '../Auth';
+import art from '../iso/settings.svg?raw';
+import { Box, Dialog, Header, hour, Pages, Person, plural, shortDay, Tag, Wait } from '../kit';
+import { act, useLoad, usePaged } from '../ui';
 
-interface SettingsData {
-  settings: Record<string, unknown>;
-  health: { db_ms: number; env: string; region: string | null; commit: string | null; integrations: Record<string, boolean> };
-}
+interface Data { settings: Record<string, unknown>; health: { db_ms: number; env: string; region: string | null; commit: string | null; integrations: Record<string, boolean> } }
 
 const TOGGLES: [string, string, string][] = [
-  ['tracking_enabled', 'Analítica', 'Guardar visitas y eventos de la landing y del editor.'],
-  ['track_app', 'Analítica del editor', 'Además de la landing, el uso del editor (tiempo, símbolos, exportar).'],
-  ['merge_visitors', 'Reconocer visitantes que perdieron su id', 'Por huella del día (red, navegador, idioma, zona y pantalla), nunca en redes escolares.'],
-  ['signups_enabled', 'Registro de cuentas', 'Apagarlo frena cualquier alta nueva (para emergencias: bots o abuso).'],
+  ['tracking_enabled', 'Registrar visitas', 'Guarda visitas y eventos del sitio y del editor.'],
+  ['track_app', 'Medir el uso del editor', 'Tiempo activo, símbolos y exportaciones. Nunca el contenido.'],
+  ['merge_visitors', 'Unir visitas de la misma persona', 'Reconoce a quien perdió su identificador, por huella del día. No aplica en redes escolares.'],
+  ['signups_enabled', 'Permitir cuentas nuevas', 'Apágalo solo en una emergencia, como una oleada de bots.'],
 ];
 const NUMBERS: [string, string, string][] = [
-  ['track_rate_per_min', 'Eventos de analítica por minuto, por IP', 'Lo que pase se descarta y abre una alerta.'],
-  ['api_rate_per_min', 'Peticiones a la API por minuto, por IP o llave', 'Al pasarlo se abre una alerta crítica.'],
-  ['alert_5xx_per_5min', 'Errores del servidor en 5 minutos', 'Alerta crítica al llegar a este número.'],
-  ['alert_signups_per_hour', 'Cuentas nuevas por hora', 'Alerta al llegar a este número.'],
-  ['retention_days', 'Días que se guarda la analítica', 'Visitas, eventos y peticiones más viejas se borran cada hora.'],
+  ['track_rate_per_min', 'Eventos por minuto', 'Por red. Lo que pase se descarta.'], ['api_rate_per_min', 'Peticiones por minuto', 'Por red o llave de la API.'], ['alert_5xx_per_5min', 'Errores en 5 minutos', 'Abren un aviso crítico.'],
+  ['alert_signups_per_hour', 'Cuentas por hora', 'Abren un aviso.'], ['retention_days', 'Días que se guardan', 'El aviso de privacidad promete 180 como máximo.'],
 ];
-const INTEGRATIONS: [string, string][] = [
-  ['stripe', 'Stripe'], ['stripe_live', 'Stripe en modo real'], ['stripe_webhook', 'Webhook de Stripe'], ['resend', 'Resend'],
-  ['resend_webhook', 'Webhook de Resend (estado de correos)'], ['ipinfo', 'IPinfo (redes)'], ['track_salt', 'Sal propia de los hashes'], ['track_relay', 'Reenvío desde euml.dev'],
+interface Link { name: string; text: string; needs: string[]; vars: string[]; ready: string; how: string; url: string }
+const LINKS: Link[] = [
+  { name: 'Stripe', text: 'Planes, cobros y pagos fallidos.', needs: ['stripe', 'stripe_webhook'], vars: ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'], ready: 'Cobros y avisos listos', how: 'Copia la llave secreta y el secreto del webhook que apunta a app.euml.dev/api/stripe/webhook.', url: 'https://dashboard.stripe.com/webhooks' },
+  { name: 'Resend', text: 'Envía los correos y dice si llegaron.', needs: ['resend', 'resend_webhook'], vars: ['RESEND_API_KEY', 'RESEND_WEBHOOK_SECRET'], ready: 'Envío y estado listos', how: 'Copia una llave con permiso de envío y el secreto del webhook.', url: 'https://resend.com/webhooks' },
+  { name: 'IPinfo', text: 'Nombre y tipo de red de cada visitante.', needs: ['ipinfo'], vars: ['IPINFO_TOKEN'], ready: 'Identifica redes nuevas', how: 'Copia el token de tu cuenta de IPinfo.', url: 'https://ipinfo.io/account/token' },
+  { name: 'Sentry', text: 'Errores por persona y por publicación.', needs: ['sentry'], vars: ['SENTRY_PANEL_TOKEN'], ready: 'Lectura de errores lista', how: 'Copia el token de la integración interna «Panel de eUML (solo lectura)».', url: 'https://euml.sentry.io/settings/developer-settings/' },
+  { name: 'Search Console', text: 'Qué busca la gente en Google.', needs: ['search'], vars: ['GOOGLE_SEARCH_KEY'], ready: 'Lectura de búsquedas lista', how: 'Pega el JSON de la cuenta de servicio, y agrégala como usuario Restringido en la propiedad euml.dev.', url: 'https://search.google.com/search-console/users' },
+  { name: 'Privacidad de las visitas', text: 'Sal de las huellas y reenvío desde euml.dev.', needs: ['track_salt', 'track_relay'], vars: ['TRACK_SALT', 'TRACK_RELAY_SECRET'], ready: 'Huellas con sal propia', how: 'Son dos textos al azar que solo conoce el servidor. El reenvío debe tener el mismo valor en el sitio y en la API.', url: 'https://vercel.com/dashboard' },
 ];
-
 const cookie = (k: string) => document.cookie.match(new RegExp(`(?:^|;\\s*)${k}=([^;]+)`))?.[1] ?? null;
 
-export function Settings({ me }: { me: Me }) {
-  const { data, error, reload } = useLoad<SettingsData>('/admin/settings', {});
-  const [nums, setNums] = useState<Record<string, string>>({});
-  const [alertEmail, setAlertEmail] = useState('');
-  const [mine, setMine] = useState(() => cookie('euml_nt') === '1');
-  useEffect(() => {
-    if (!data) return;
-    setNums(Object.fromEntries(NUMBERS.map(([k]) => [k, String(data.settings[k] ?? '')])));
-    setAlertEmail(String(data.settings.alert_email ?? ''));
-  }, [data]);
-  const save = (set: Record<string, unknown>, ok = 'Guardado.') => act(() => api('/admin/settings', { set }), ok).then(reload);
-  const excludeMe = (on: boolean) => {
-    // La cookie es de .euml.dev: la leen la landing y el editor y no cuentan este navegador.
-    const domain = /(^|\.)euml\.dev$/.test(location.hostname) ? '; domain=.euml.dev' : '';
-    document.cookie = `euml_nt=${on ? '1' : '0'}; path=/; max-age=${on ? 400 * 86400 : 0}; samesite=lax${domain}`;
-    setMine(on);
-  };
-  return (
-    <>
-      <Head title="Configuración" text="Los cambios se aplican al momento, sin desplegar." />
-      {!data ? <Loading error={error} /> : (
-        <Grid>
-          <Card span={6} title="Analítica y registro" note="Qué se guarda y quién puede crear cuenta.">
-            {TOGGLES.map(([k, label, note]) => (
-              <label className="switch-row" key={k}>
-                <span><b>{label}</b><small>{note}</small></span>
-                <input type="checkbox" role="switch" checked={data.settings[k] !== false} onChange={(e) => void save({ [k]: e.target.checked })} />
-              </label>
-            ))}
-            <label className="switch-row">
-              <span><b>No contar mis visitas</b><small>Solo en este navegador (cookie de euml.dev).</small></span>
-              <input type="checkbox" role="switch" checked={mine} onChange={(e) => excludeMe(e.target.checked)} />
-            </label>
-          </Card>
+/** Lo que le falta a una conexión, o null si ya funciona. */
+const missing = (l: Link, on: Record<string, boolean>): ReactNode | null => {
+  const miss = l.vars.filter((_, i) => !on[l.needs[i]!]);
+  if (miss.length) return <>Falta {miss.map((v, i) => <span key={v}>{i ? ' y ' : ''}<code>{v}</code></span>)}</>;
+  return l.name === 'Search Console' && on.search_access === false ? 'La llave está lista, pero Google todavía no le da acceso' : null;
+};
 
-          <Card span={6} title="Límites y alertas" note="Al pasarlos se abre una alerta.">
-            {NUMBERS.map(([k, label, note]) => (
-              <label className="num-row" key={k}>
-                <span><b>{label}</b><small>{note}</small></span>
-                <input type="number" value={nums[k] ?? ''} onChange={(e) => setNums({ ...nums, [k]: e.target.value })}
-                  onBlur={() => { if (String(data.settings[k]) !== nums[k]) void save({ [k]: Number(nums[k]) }); }} />
-              </label>
-            ))}
-            <label className="num-row">
-              <span><b>Correo de alertas</b><small>Recibe las alertas críticas al abrirse. Vacío: solo en el panel.</small></span>
-              <input type="email" value={alertEmail} placeholder={me.email} onChange={(e) => setAlertEmail(e.target.value)}
-                onBlur={() => { if (alertEmail !== String(data.settings.alert_email ?? '')) void save({ alert_email: alertEmail }); }} />
-            </label>
-          </Card>
-
-          <Card span={6} title="Estado" note="Integraciones y variables del servidor.">
-            <div className="health">
-              <span className="chip">Entorno {data.health.env}</span>
-              {data.health.region && <span className="chip">Región {data.health.region}</span>}
-              {data.health.commit && <span className="chip">Versión <code>{data.health.commit}</code></span>}
-              <span className="chip"><Icon name="clock" />Base de datos a {fmt(data.health.db_ms)} ms</span>
-            </div>
-            <ul className="checks">
-              {INTEGRATIONS.map(([k, label]) => {
-                const on = !!data.health.integrations[k];
-                return (
-                  <li key={k} className={on ? '' : k === 'stripe_live' ? 'off na' : 'off'} title={on ? 'Listo' : 'Falta configurar'}>
-                    <span className="ck"><Icon name={on ? 'check' : k === 'stripe_live' ? 'minus' : 'x'} /></span>{label}
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
-
-          <Admins me={me} />
-          <Audit />
-        </Grid>
-      )}
-    </>
-  );
+function Connections({ on }: { on: Record<string, boolean> }) {
+  const [open, setOpen] = useState<Link | null>(null);
+  return <><div className="con">{LINKS.map((l) => { const miss = missing(l, on), ok = !miss; return <div className={`cn${ok ? '' : ' off'}`} key={l.name}><h3>{l.name}<Tag tone={ok ? 'ok' : 'mut'}>{ok ? 'Conectado' : 'Pendiente'}</Tag></h3><p className="muted">{l.text}</p><div className="cnf"><small>{miss ?? `${l.ready}${l.name === 'Stripe' && !on.stripe_live ? ', en modo de prueba' : ''}`}</small>{!ok && <button type="button" className="lk" onClick={() => setOpen(l)}>Cómo conectarlo</button>}</div></div>; })}</div>
+    {open && <Dialog title={`Conectar ${open.name}`} onClose={() => setOpen(null)} actions={<><button type="button" className="btn" onClick={() => setOpen(null)}>Cerrar</button><a className="btn p" href={open.url} target="_blank" rel="noreferrer">Abrir {open.name.startsWith('Privacidad') ? 'Vercel' : open.name}</a></>}><ol className="how"><li>{open.how}</li><li>En Vercel, en el proyecto del editor, guárdalo como {open.vars.map((v, i) => <span key={v}>{i ? ' y ' : ''}<code>{v}</code></span>)}.</li><li>Vuelve a publicar el editor. Esta tarjeta cambia a Conectado.</li></ol></Dialog>}</>;
 }
 
 function Admins({ me }: { me: Me }) {
-  const { data, reload } = useLoad<{ rows: { id: string; email: string; since: string }[] }>('/admin/admins', {});
-  const [email, setEmail] = useState('');
+  const { data, error, reload } = useLoad<{ rows: { id: string; email: string; since: string }[] }>('/admin/admins', {}), [email, setEmail] = useState(''), [drop, setDrop] = useState<{ id: string; email: string } | null>(null);
   return (
-    <Card span={6} title="Quién administra" note="Necesitan verificación en dos pasos activa para entrar.">
-      <ul className="feed">
-        {data?.rows.map((a) => (
-          <li key={a.id}><span className="who"><Avatar seed={a.id} size={30} /><span><b>{a.email.split('@')[0]}{a.id === me.id && <Pill>tú</Pill>}</b><small>{a.email}</small></span></span>
-            <small>Desde {date(a.since)}{a.id !== me.id && <> <button type="button" className="link" onClick={() => void act(() => api('/admin/admins', { remove: a.id }), 'Quitado.').then(reload)}>Quitar</button></>}</small></li>
-        ))}
-      </ul>
-      <form className="inline" onSubmit={(e) => { e.preventDefault(); void act(() => api('/admin/admins', { add: email }), 'Agregado.').then(() => { setEmail(''); void reload(); }); }}>
-        <input type="email" placeholder="Correo de una cuenta existente" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <button className="btn sm">Agregar</button>
-      </form>
-    </Card>
+    <Box span={5} title="Quién administra" note="Necesitan verificación en dos pasos para entrar.">
+      {!data ? <Wait error={error} /> : <ul className="set">{data.rows.map((a) => <li key={a.id}><Person p={{ user_id: a.id, visitor_id: null, name: null, email: a.email }} sub={`${a.id === me.id ? 'Eres tú, desde' : 'Desde'} ${date(a.since)}`} />{a.id !== me.id && <button type="button" className="lk" onClick={() => setDrop(a)}>Quitar</button>}</li>)}</ul>}
+      {data?.rows.length === 1 && <div className="slot"><i /><p>Solo tú puedes entrar. Otra persona de confianza evita quedarse fuera si pierdes tu segundo paso.</p></div>}
+      <form className="line" onSubmit={(e) => { e.preventDefault(); void act(() => api('/admin/admins', { add: email }), 'Agregado.').then((ok) => { if (ok) { setEmail(''); void reload(); } }); }}><input type="email" aria-label="Correo" placeholder="Correo de una cuenta que ya existe" value={email} onChange={(e) => setEmail(e.target.value)} required /><button className="btn">Agregar</button></form>
+      {drop && <Dialog title="Quitar permisos" onClose={() => setDrop(null)} actions={<><button type="button" className="btn" onClick={() => setDrop(null)}>Cancelar</button><button type="button" className="btn d" onClick={() => void act(() => api('/admin/admins', { remove: drop.id }), 'Quitado.').then((ok) => { if (ok) { setDrop(null); void reload(); } })}>Quitar</button></>}><p className="muted">{drop.email} dejará de entrar al panel. Su cuenta de eUML sigue igual.</p></Dialog>}
+    </Box>
   );
 }
 
 const ACTION: Record<string, string> = {
-  grant_plan: 'Otorgó un plan', revoke_grant: 'Revocó un plan', ban_user: 'Suspendió una cuenta', unban_user: 'Reactivó una cuenta',
-  delete_user: 'Borró una cuenta', sign_out_user: 'Cerró las sesiones de una cuenta', revoke_key: 'Revocó una llave', add_admin: 'Agregó un admin',
-  remove_admin: 'Quitó un admin', ack_alert: 'Revisó alertas', setting: 'Cambió la configuración',
+  grant_plan: 'Otorgó un plan', revoke_grant: 'Quitó un plan otorgado', ban_user: 'Suspendió una cuenta', unban_user: 'Reactivó una cuenta', delete_user: 'Borró una cuenta', sign_out_user: 'Cerró las sesiones de una cuenta',
+  revoke_key: 'Revocó una llave', add_admin: 'Agregó a un admin', remove_admin: 'Quitó a un admin', ack_alert: 'Revisó avisos', setting: 'Cambió un ajuste', resend_email: 'Reenvió un correo', note: 'Escribió una nota',
 };
-
+const settingName = (k: string | null) => TOGGLES.find((t) => t[0] === k)?.[1] ?? NUMBERS.find((t) => t[0] === k)?.[1] ?? (k === 'alert_email' ? 'Correo de avisos' : k ?? '');
 function Audit() {
-  const list = usePaged<{ id: number; at: string; admin: string | null; action: string; target: string | null; detail: Record<string, unknown> }>('audit', {}, 15);
-  const d = list.data;
+  const list = usePaged<{ id: number; at: string; admin: string | null; action: string; target: string | null; detail: Record<string, unknown> }>('audit', {}, 10), d = list.data;
+  const say = (v: unknown) => (v === true ? 'encendido' : v === false ? 'apagado' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+  return <Box span={7} title="Lo que se hizo desde el panel" note="Cada cambio, con quién y cuándo." flush className="col2">{!d ? <Wait error={list.error} /> : !d.rows.length ? <Empty art="calm" row title="Ningún cambio todavía"><p>Otorgar planes, suspender cuentas o mover un límite queda anotado aquí para siempre.</p></Empty>
+    : <><ul className="trail pad">{d.rows.map((r) => <li key={r.id}><b>{ACTION[r.action] ?? r.action}{r.action === 'setting' ? `: ${settingName(r.target)}` : ''}</b><small>{shortDay(r.at)}, {hour(r.at)}{r.admin ? `, ${r.admin.split('@')[0]}` : ''}</small>{Object.values(r.detail ?? {}).some((v) => v !== null && v !== '') && <span className="more1" title={JSON.stringify(r.detail)}>{Object.entries(r.detail).filter(([, v]) => v !== null && v !== '').slice(0, 4).map(([k, v]) => (r.action === 'setting' ? say(v) : `${k}: ${say(v)}`)).join(', ')}</span>}</li>)}</ul><Pages page={list.page} size={list.size} total={d.total} onPage={list.setPage} /></>}</Box>;
+}
+
+export function Settings({ me }: { me: Me }) {
+  const { data: d, error, reload } = useLoad<Data>('/admin/settings', {}), [nums, setNums] = useState<Record<string, string>>({}), [mail, setMail] = useState(''), [mine, setMine] = useState(() => cookie('euml_nt') === '1');
+  useEffect(() => { if (d) { setNums(Object.fromEntries(NUMBERS.map(([k]) => [k, String(d.settings[k] ?? '')]))); setMail(String(d.settings.alert_email ?? '')); } }, [d]);
+  const save = (set: Record<string, unknown>) => void act(() => api('/admin/settings', { set }), 'Guardado.').then(() => reload());
+  // La cookie es de .euml.dev: el sitio y el editor la leen y no cuentan este navegador.
+  const skipMe = (on: boolean) => { document.cookie = `euml_nt=${on ? '1' : '0'}; path=/; max-age=${on ? 400 * 86400 : 0}; samesite=lax${/(^|\.)euml\.dev$/.test(location.hostname) ? '; domain=.euml.dev' : ''}`; setMine(on); };
+  if (!d) return <><Header title="Ajustes" text="Lo que está conectado y los límites que protegen la plataforma." art={art} /><Wait error={error} retry={() => void reload()} /></>;
+  const h = d.health, left = LINKS.filter((l) => missing(l, h.integrations)).length, dirty = NUMBERS.filter(([k]) => nums[k] !== undefined && nums[k] !== String(d.settings[k] ?? '')).map(([k]) => k), mailed = mail !== String(d.settings.alert_email ?? '');
   return (
-    <Card span={12} title="Historial del panel" note="Cada cambio hecho desde aquí, con quién lo hizo." flush
-      foot={d && <Pager page={list.page} size={list.size} total={d.total} onPage={list.setPage} loading={list.loading} />}>
-      {!d ? <Loading error={list.error} h={140} /> : !d.rows.length ? <Empty>Todavía no hay cambios.</Empty> : (
-        <div className="scroll-x"><table className="tbl">
-          <thead><tr><th>Cuándo</th><th>Quién</th><th>Qué</th><th>Detalle</th></tr></thead>
-          <tbody>{d.rows.map((r) => (
-            <tr key={r.id}><td className="nw dim">{date(r.at, true)}</td><td className="nw">{r.admin}</td><td>{ACTION[r.action] ?? r.action}{r.action === 'setting' ? `: ${r.target}` : ''}</td>
-              <td className="muted ellip">{Object.entries(r.detail).filter(([, v]) => v !== null && v !== '').map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(', ')}</td></tr>
-          ))}</tbody>
-        </table></div>
-      )}
-    </Card>
+    <>
+      <Header title="Ajustes" text={`${left ? `${plural(left, 'servicio por conectar', 'servicios por conectar')}. ` : 'Todo está conectado. '}Los cambios se aplican al momento, sin publicar de nuevo.`} art={art} />
+      <Connections on={h.integrations} />
+      <div className="g top18">
+        <Box span={7} title="Interruptores" note="Cada cambio queda anotado." className="full"><ul className="set">{TOGGLES.map(([k, t, s]) => <li key={k}><label htmlFor={k}><b>{t}</b><small>{s}</small></label><input id={k} type="checkbox" role="switch" checked={d.settings[k] !== false} onChange={(e) => save({ [k]: e.target.checked })} /></li>)}
+          <li><label htmlFor="mine"><b>No contar mis visitas</b><small>Solo en este navegador.</small></label><input id="mine" type="checkbox" role="switch" checked={mine} onChange={(e) => skipMe(e.target.checked)} /></li></ul></Box>
+        <Box span={5} title="Límites y avisos" note="Al pasarlos se abre un aviso en Salud." className="full"><form onSubmit={(e) => { e.preventDefault(); save({ ...Object.fromEntries(dirty.map((k) => [k, Number(nums[k])])), ...(mailed ? { alert_email: mail } : {}) }); }}><ul className="set">{NUMBERS.map(([k, t, s]) => <li key={k}><label htmlFor={k}><b>{t}</b><small>{s}</small></label><input id={k} type="number" min={1} required value={nums[k] ?? ''} onChange={(e) => setNums({ ...nums, [k]: e.target.value })} /></li>)}
+          <li><label htmlFor="alert"><b>Correo de avisos</b><small>Vacío: solo en el panel.</small></label><input id="alert" type="email" className="mailin" value={mail} placeholder={me.email} onChange={(e) => setMail(e.target.value)} /></li></ul>
+          {(dirty.length > 0 || mailed) && <div className="acts end"><button type="button" className="btn" onClick={() => { setNums(Object.fromEntries(NUMBERS.map(([k]) => [k, String(d.settings[k] ?? '')]))); setMail(String(d.settings.alert_email ?? '')); }}>Descartar</button><button className="btn p">Guardar</button></div>}</form></Box>
+        <Audit /><Admins me={me} />
+        <Box title="Esta versión"><dl className="vers"><dt>Entorno</dt><dd>{h.env === 'production' ? 'Producción' : h.env === 'preview' ? 'Vista previa' : 'Local'}</dd><dt>Publicación</dt><dd>{h.commit ? <code>{h.commit}</code> : 'Sin publicar'}</dd><dt>Región</dt><dd>{h.region ?? 'Esta computadora'}</dd><dt>Base de datos</dt><dd>{h.db_ms} ms</dd></dl></Box>
+      </div>
+    </>
   );
 }

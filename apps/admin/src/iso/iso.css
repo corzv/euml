@@ -1,0 +1,81 @@
+/* Escenas isométricas del panel (estilo Diagrama de las láminas de eUML): tonos por cara, claro y oscuro. */
+.iso-svg{display:block;width:100%;height:auto;overflow:visible}
+.iso-svg path,.iso-svg circle{vector-effect:non-scaling-stroke}
+.iso-fill{fill:var(--anatomy-paper);stroke:none}
+.iso-solid[data-lit]>.iso-fill{fill:var(--anatomy-face)}
+.iso-shade,.iso-top{stroke:none}
+.iso-shade[data-shade="0"]{fill:var(--anatomy-shade-0)}
+.iso-shade[data-shade="1"]{fill:var(--anatomy-shade-1)}
+.iso-shade[data-shade="2"]{fill:var(--anatomy-shade-2)}
+.iso-shade[data-shade="3"]{fill:var(--anatomy-shade-3)}
+.iso-top{fill:var(--anatomy-top)}
+.iso-solid[data-lit]>.iso-top{fill:var(--anatomy-lit-top)}
+.iso-solid[data-lit]>.iso-shade{fill:var(--anatomy-lit-shade)}
+.iso-solid[data-seamless]>.iso-shade,.iso-solid[data-seamless]>.iso-top{stroke-width:.4;stroke-linejoin:round}
+.iso-solid[data-seamless]>.iso-shade[data-shade="0"]{stroke:var(--anatomy-shade-0)}
+.iso-solid[data-seamless]>.iso-shade[data-shade="1"]{stroke:var(--anatomy-shade-1)}
+.iso-solid[data-seamless]>.iso-shade[data-shade="2"]{stroke:var(--anatomy-shade-2)}
+.iso-solid[data-seamless]>.iso-shade[data-shade="3"]{stroke:var(--anatomy-shade-3)}
+.iso-solid[data-seamless]>.iso-top{stroke:var(--anatomy-top)}
+.iso-solid[data-seamless][data-lit]>.iso-top{stroke:var(--anatomy-lit-top)}
+.iso-solid[data-seamless][data-lit]>.iso-shade{stroke:var(--anatomy-lit-shade)}
+.iso-solid[data-lit]>.iso-edge{stroke:var(--anatomy-lit)}
+.iso-halo{fill:var(--anatomy-halo);stroke:none;filter:blur(9px);opacity:var(--anatomy-halo-opacity);transform:translateY(3px)}
+.iso-line{fill:none;stroke:var(--anatomy-lo);stroke-width:var(--anatomy-weight);stroke-linecap:round;stroke-linejoin:round}
+.iso-line[data-tone="hi"]{stroke:var(--anatomy-hi)}
+.iso-line[data-tone="mid"]{stroke:var(--anatomy-mid)}
+.iso-line[data-tone="lo"]{stroke:var(--anatomy-lo)}
+.iso-line[data-tone="faint"]{stroke:var(--anatomy-faint)}
+.iso-line[data-tone="lit"]{stroke:var(--anatomy-lit)}
+.iso-line[data-dotted]{stroke-dasharray:.01 3.5;stroke-width:1}
+.iso-line[data-dashed]{stroke-dasharray:3 3}
+.iso-line[data-flow]{stroke-dasharray:2 6}
+.iso-dots circle{fill:var(--anatomy-dot);stroke:none;opacity:.32}
+.iso-dots[data-tone="hi"] circle{opacity:.85}
+.iso-dots[data-tone="mid"] circle{opacity:.45}
+.iso-dots[data-tone="lo"] circle{opacity:.22}
+.iso-dots[data-tone="faint"] circle{opacity:.12}
+.iso-face-text{fill:var(--anatomy-mid);font-family:var(--anatomy-mono);letter-spacing:.04em}
+.iso-face-text[data-tone="hi"]{fill:var(--anatomy-hi)}
+.iso-face-text[data-tone="lo"]{fill:var(--anatomy-lo)}
+.iso-face-text[data-tone="faint"]{fill:var(--anatomy-faint)}
+@keyframes iso-flow{to{stroke-dashoffset:-32}}
+@keyframes iso-pulse{0%,100%{opacity:.18}12%{opacity:1}40%{opacity:.18}}
+.iso-line[data-flow]{animation:iso-flow 1600ms linear infinite}
+.iso-dots circle[data-pulse]{animation:iso-pulse 1600ms steps(1,end) infinite;animation-delay:var(--pulse-at,0ms)}
+@media (prefers-reduced-motion:reduce){.iso-line[data-flow],.iso-dots circle[data-pulse]{animation:none}}
+.iso{--anatomy-weight:.6px;--anatomy-paper:var(--paper);--anatomy-face:#fff;--anatomy-top:#fff;--anatomy-shade-0:#dcdcd7;--anatomy-shade-1:#dcdcd7;--anatomy-shade-2:#ecece8;--anatomy-shade-3:#ecece8;--anatomy-lit-top:#fff;--anatomy-lit-shade:#f2f2ee;--anatomy-hi:#262624;--anatomy-mid:#7c7c77;--anatomy-lo:#a4a49e;--anatomy-faint:#cfcfca;--anatomy-lit:#262624;--anatomy-halo:#8a8a80;--anatomy-halo-opacity:.22;--anatomy-dot:#3a3a37;--dk-top:#cfcfca;--dk-0:#b2b2ac;--dk-1:#bcbcb6;--dk-2:#c4c4be;--dk-3:#cacac4;--rc:#c9c9c3;--ew:1.75px;--lw:.95px;--cw:1.75px;--anatomy-mono:var(--mono)}
+:root[data-theme="dark"] .iso{--anatomy-paper:var(--paper);--anatomy-face:#2a2a28;--anatomy-top:#2b2b29;--anatomy-shade-0:#1d1d1c;--anatomy-shade-1:#1d1d1c;--anatomy-shade-2:#242423;--anatomy-shade-3:#242423;--anatomy-lit-top:#3a3a36;--anatomy-lit-shade:#2e2e2b;--anatomy-hi:#c9c8c1;--anatomy-mid:#77766f;--anatomy-lo:#4a4a46;--anatomy-faint:#33332f;--anatomy-lit:#e6e5df;--anatomy-halo:#000;--anatomy-halo-opacity:.8;--anatomy-dot:#dddcd6;--dk-top:#3a3a37;--dk-0:#2c2c2a;--dk-1:#30302d;--dk-2:#333330;--dk-3:#363633;--rc:#121211;--ew:1.45px;--lw:.95px;--cw:1.5px}
+.iso .iso-line{stroke-width:var(--lw)}
+.iso .iso-edge{stroke-width:var(--ew)}
+.iso .iso-solid[data-lit]>.iso-edge{stroke-width:calc(var(--ew) + .2px)}
+.iso .iso-edge,.iso .iso-solid[data-lit]>.iso-edge{stroke:var(--anatomy-hi)}
+.iso .iso-halo{filter:blur(3px)!important}
+.iso .iso-dots{opacity:.75}
+.iso .dk>.iso-solid>.iso-top{fill:var(--dk-top)}
+.iso .dk>.iso-solid>.iso-shade[data-shade="0"]{fill:var(--dk-0)}
+.iso .dk>.iso-solid>.iso-shade[data-shade="1"]{fill:var(--dk-1)}
+.iso .dk>.iso-solid>.iso-shade[data-shade="2"]{fill:var(--dk-2)}
+.iso .dk>.iso-solid>.iso-shade[data-shade="3"]{fill:var(--dk-3)}
+.iso .dk>.iso-solid>.iso-fill{fill:var(--dk-1)}
+.iso .rc-floor{fill:var(--rc)}
+.iso .rc-wall{fill:var(--anatomy-shade-0)}
+.iso .rc-wall2{fill:var(--anatomy-shade-1)}
+.iso .arrow{fill:var(--anatomy-hi)}
+.iso .cl{fill:none;stroke:var(--anatomy-hi);stroke-width:var(--cw);stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.iso .cl-thin{stroke-width:calc(var(--cw) * .75)}
+.iso .pf{fill:var(--anatomy-face);stroke:var(--anatomy-hi);stroke-width:var(--ew);vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.iso .pe,.iso .fe,.iso .eye{fill:var(--anatomy-hi)}
+.iso .fc{fill:none;stroke:var(--anatomy-hi);stroke-width:1.2px;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.iso .fcf{fill:var(--anatomy-hi);stroke:none}
+.iso .fl{fill:none;stroke:var(--anatomy-lo);stroke-width:var(--lw);vector-effect:non-scaling-stroke;stroke-linecap:round}
+.iso .psh{fill:var(--anatomy-halo);opacity:calc(var(--anatomy-halo-opacity) * .55);filter:blur(2.5px)}
+.iso .pu-s *{fill:none;stroke:var(--anatomy-hi);stroke-width:calc(var(--ew) * 2);vector-effect:non-scaling-stroke}
+.iso .pu-f *{fill:var(--anatomy-top);stroke:none}
+.iso .pu-b *{fill:var(--anatomy-shade-0);stroke:none}
+.iso .mk circle{fill:var(--ink)}
+.iso .mk text{font:600 12px var(--mono);fill:var(--paper);text-anchor:middle;dominant-baseline:central}
+/* Lo que falta en un estado vacío: el mismo objeto, solo su contorno punteado. */
+.gh .iso-fill, .gh .pf { fill: var(--sheet) !important; }
+.gh .iso-shade, .gh .iso-top, .gh .iso-halo, .gh .psh, .gh .pe, .gh .rc-floor, .gh .rc-wall, .gh .rc-wall2, .gh [class^="f"] { display: none; }
+.gh path, .gh circle { stroke: var(--ink-3) !important; stroke-dasharray: 3 3.5 !important; }

@@ -6,10 +6,12 @@ import { sendEmail } from '../email.js';
 import { accountRestoredEmail, accountSuspendedEmail, localeOf, planGrantedEmail } from '../emails/platform.js';
 import { env, HttpError } from '../env.js';
 import { caller, isUuid, json, readJson } from '../http.js';
+import { googleAccess, googleReady } from '../google.js';
+import { hideCode } from '../hide-code.js';
 
-interface Admin { id: string; email: string }
+export interface Admin { id: string; email: string }
 
-async function requireAdmin(req: Request): Promise<Admin> {
+export async function requireAdmin(req: Request): Promise<Admin> {
   const c = await caller(req);
   const { data } = await supabaseAdmin().from('admins').select('user_id').eq('user_id', c.user.id).maybeSingle();
   if (!data) throw new HttpError(403, 'not_admin');
@@ -17,13 +19,13 @@ async function requireAdmin(req: Request): Promise<Admin> {
   return { id: c.user.id, email: c.user.email ?? '' };
 }
 
-const audit = (a: Admin, action: string, target: string | null, detail: Record<string, unknown> = {}) =>
+export const audit = (a: Admin, action: string, target: string | null, detail: Record<string, unknown> = {}) =>
   supabaseAdmin().from('admin_audit').insert({ admin_id: a.id, action, target, detail }).then(({ error }) => { if (error) console.error('[admin] audit', error.message); });
 
-const days = (v: unknown) => Math.min(400, Math.max(1, Math.floor(Number(v) || 30)));
+export const days = (v: unknown) => Math.min(400, Math.max(1, Math.floor(Number(v) || 30)));
 
 /** Una lectura del panel: llama a la función admin_<name> de la base. */
-const reader = (fn: string, args: (b: Record<string, unknown>) => Record<string, unknown>) => async (req: Request) => {
+export const reader = (fn: string, args: (b: Record<string, unknown>) => Record<string, unknown>) => async (req: Request) => {
   await requireAdmin(req);
   const body = await readJson<Record<string, unknown>>(req);
   const { data, error } = await supabaseAdmin().rpc(fn, args(body));
@@ -42,9 +44,15 @@ export const adminUsers = reader('admin_users', (b) => ({
   p_limit: Math.min(200, Math.max(1, Math.floor(Number(b.limit) || 50))),
   p_offset: Math.max(0, Math.floor(Number(b.offset) || 0)),
 }));
-const limit = (v: unknown) => Math.min(100, Math.max(1, Math.floor(Number(v) || 25)));
-const offset = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
+export const limit = (v: unknown) => Math.min(100, Math.max(1, Math.floor(Number(v) || 25)));
+export const offset = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
 const site = (v: unknown) => (v === 'web' || v === 'app' ? v : null);
+
+/** Zona horaria de quien mira el panel, para partir los días donde los parte su reloj. */
+export const tz = (v: unknown) => {
+  try { return new Intl.DateTimeFormat('en', { timeZone: String(v) }).resolvedOptions().timeZone; } catch { return 'UTC'; }
+};
+const text = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 100) || null : null);
 
 /** Las listas paginadas del panel ({ total, rows }): una función de la base por tipo de lista. */
 const LISTS: Record<string, [string, (b: Record<string, unknown>) => Record<string, unknown>]> = {
@@ -53,6 +61,18 @@ const LISTS: Record<string, [string, (b: Record<string, unknown>) => Record<stri
     p_sort: ['last', 'pv', 'time', 'first'].includes(String(b.sort)) ? b.sort : 'last', p_limit: limit(b.limit), p_offset: offset(b.offset),
   })],
   visits: ['admin_visits', (b) => ({ p_days: days(b.days), site_: site(b.site), p_limit: limit(b.limit), p_offset: offset(b.offset) })],
+  sessions: ['admin_sessions', (b) => ({ p_days: days(b.days), p_tz: tz(b.tz), site_: site(b.site), p_q: text(b.q), p_bots: b.bots === true, p_limit: limit(b.limit), p_offset: offset(b.offset) })],
+  views: ['admin_views', (b) => ({ p_days: days(b.days), p_tz: tz(b.tz), site_: site(b.site), p_q: text(b.q), p_bots: b.bots === true, p_limit: limit(b.limit), p_offset: offset(b.offset) })],
+  visitor_list: ['admin_visitor_list', (b) => ({
+    p_days: days(b.days), p_tz: tz(b.tz), site_: site(b.site), p_q: text(b.q),
+    p_sort: ['last', 'pv', 'time', 'first'].includes(String(b.sort)) ? b.sort : 'last', p_limit: limit(b.limit), p_offset: offset(b.offset),
+  })],
+  // Personas: con board, las primeras de cada etapa; sin él, la lista completa.
+  people: ['admin_people', (b) => ({
+    p_days: days(b.days), p_tz: tz(b.tz), p_q: text(b.q), p_filter: String(b.filter ?? 'all'),
+    p_stage: Number.isInteger(b.stage) && Number(b.stage) >= 0 && Number(b.stage) <= 4 ? b.stage : null,
+    p_board: b.board === true, p_limit: limit(b.limit), p_offset: offset(b.offset),
+  })],
   activity: ['admin_activity', (b) => ({ p_days: days(b.days), p_limit: limit(b.limit), p_offset: offset(b.offset) })],
   emails: ['admin_email_list', (b) => ({ p_days: days(b.days), p_problems: b.problems === true, p_limit: limit(b.limit), p_offset: offset(b.offset) })],
   api_errors: ['admin_api_errors', (b) => ({ p_days: days(b.days), p_limit: limit(b.limit), p_offset: offset(b.offset) })],
@@ -92,6 +112,41 @@ export const adminUser = async (req: Request) => {
   if (out.user) out.user.suspension = au.user?.app_metadata?.suspension ?? null;
   return json(out);
 };
+
+/** POST /api/admin/faces { tz }: quién vino hoy y ayer, en la hora de su última página. */
+export const adminFaces = reader('admin_faces', (b) => ({ p_tz: tz(b.tz) }));
+
+/** POST /api/admin/person { id, tz, kind?, limit, offset }: la ficha de una cuenta o de un visitante. */
+export async function adminPerson(req: Request) {
+  await requireAdmin(req);
+  const b = await readJson<Record<string, unknown>>(req);
+  if (!isUuid(b.id)) throw new HttpError(400, 'invalid_person');
+  const kind = ['web', 'editor', 'account', 'error', 'mail', 'plan'].includes(String(b.kind)) ? b.kind : null;
+  const { data, error } = await supabaseAdmin().rpc('admin_person', { p_id: b.id, p_tz: tz(b.tz), p_kind: kind, p_limit: limit(b.limit), p_offset: offset(b.offset) });
+  if (error) throw new HttpError(500, 'admin_query_failed', error.message);
+  const out = data as { id: string | null; account: { id: string; suspension?: unknown } | null; rows?: { kind: string; data: Record<string, unknown> }[] };
+  if (!out.id) throw new HttpError(404, 'person_not_found');
+  if (out.account) {
+    const { data: au } = await supabaseAdmin().auth.admin.getUserById(out.account.id);
+    out.account.suspension = au.user?.app_metadata?.suspension ?? null;
+  }
+  for (const r of out.rows ?? []) if (r.kind === 'mail') r.data.subject = hideCode(r.data.subject);
+  return json(out);
+}
+
+/** POST /api/admin/note { id, body }: la nota del equipo sobre una cuenta (vacía, se borra). */
+export async function saveNote(req: Request) {
+  const a = await requireAdmin(req);
+  const b = await readJson<{ id?: string; body?: string }>(req);
+  if (!isUuid(b.id)) throw new HttpError(400, 'invalid_user');
+  const body = typeof b.body === 'string' ? b.body.trim().slice(0, 4000) : '';
+  const notes = supabaseAdmin().from('admin_notes');
+  const { error } = body
+    ? await notes.upsert({ user_id: b.id, body, updated_at: new Date().toISOString(), updated_by: a.id })
+    : await notes.delete().eq('user_id', b.id);
+  if (error) throw new HttpError(500, 'note_failed', error.message);
+  return json({ ok: true });
+}
 
 /** POST /api/admin/me: quién es y lo que el panel necesita para arrancar. */
 export async function adminMe(req: Request) {
@@ -324,6 +379,7 @@ export async function settings(req: Request) {
   const dbMs = Math.round(performance.now() - t0);
   // Qué integraciones están configuradas (sin mostrar los secretos).
   const has = (k: string) => !!process.env[k];
+  const searchAccess = googleReady() ? await googleAccess() : null;
   return json({
     settings: Object.fromEntries((data ?? []).map((r) => [r.key, r.value])),
     health: {
@@ -332,6 +388,7 @@ export async function settings(req: Request) {
       integrations: {
         stripe: has('STRIPE_SECRET_KEY'), stripe_live: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? ''), stripe_webhook: has('STRIPE_WEBHOOK_SECRET'),
         resend: has('RESEND_API_KEY'), resend_webhook: has('RESEND_WEBHOOK_SECRET'), ipinfo: has('IPINFO_TOKEN'),
+        sentry: has('SENTRY_PANEL_TOKEN'), search: googleReady(), search_access: searchAccess !== false,
         track_salt: has('TRACK_SALT'), track_relay: has('TRACK_RELAY_SECRET'),
       },
     },

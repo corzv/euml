@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import type { Provider, Session, User } from '@supabase/supabase-js';
 import { useAccount } from '../hub/account';
 import { flushSync, forgetCloud, useWorkspace } from '../hub/workspace';
+import { Sentry } from '../sentry';
 import { supabase } from './client';
 import { chosen, lang, locale, rememberLang, t } from '../i18n';
 
@@ -297,3 +298,6 @@ export const isPaid = () => currentPlan() !== 'free';
 
 export const PLAN_NAMES: Record<Plan, string> = { free: t('Gratis'), pro: t('Pro Personal'), team: t('Team') };
 export const ROLE_NAMES: Record<Role, string> = { owner: t('Dueño'), admin: t('Admin'), editor: t('Editor'), commenter: t('Comentarista'), viewer: t('Lector') };
+
+// Los errores de Sentry llevan solo el id de la cuenta, nunca el correo ni el nombre.
+useSession.subscribe((s, was) => { if (s.user?.id !== was.user?.id) Sentry.setUser(s.user ? { id: s.user.id } : null); });

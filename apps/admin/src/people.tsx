@@ -1,5 +1,5 @@
 // Visitantes con cara y nombre: un avatar ilustrado (DiceBear micah, generado en el navegador, sin red) y un nombre
-// inventado ("Nutria curiosa") que salen del id del visitante, así la misma persona se ve igual en todas las listas.
+// inventado ("NutriaCuriosa") que salen del id del visitante, así la misma persona se ve igual en todas las listas.
 // Si el visitante entró con su cuenta, se usa su nombre real (o su correo) y el avatar sigue saliendo de su id.
 import { useMemo } from 'react';
 import { createAvatar } from '@dicebear/core';
@@ -53,7 +53,8 @@ export function visitorAlias(id: string) {
   const h = hash(id);
   const [animal, g] = ANIMALS[h % ANIMALS.length]!;
   const trait = TRAITS[Math.floor(h / ANIMALS.length) % TRAITS.length]!;
-  return `${animal} ${g === 'm' ? trait[0] : trait[1]}`;
+  const how = g === 'm' ? trait[0] : trait[1];
+  return `${animal}${how[0]!.toUpperCase()}${how.slice(1)}`;
 }
 
 /** Cómo se llama un visitante en el panel: su nombre o correo si tiene cuenta; si no, el alias. */

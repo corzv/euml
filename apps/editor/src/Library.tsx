@@ -17,6 +17,7 @@ import { useEditor } from './store';
 import { isCompact } from './compact';
 import { ScrollArea } from './ui';
 import { t } from './i18n';
+import { track } from './track';
 
 export const ZoneGlyph = ({ kind, w = 32, h = 32 }: { kind: ZoneKind; w?: number; h?: number }) => (
   <svg className="euml" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
@@ -194,6 +195,13 @@ export function Library({ center }: { center: () => { x: number; y: number } }) 
   const connGroups: [string, ConnectorType[]][] = (fam.conns ? [['', [...fam.conns]] as [string, ConnectorType[]]] : CONN_GROUPS)
     .map(([n, list]) => [n, list.filter(connMatch)] as [string, ConnectorType[]]).filter(([, list]) => list.length);
   const nConns = connGroups.reduce((n, [, list]) => n + list.length, 0);
+  // Lo que se busca y no existe dice qué símbolo falta: se anota cuando la persona deja de escribir.
+  const missed = query.length >= 3 && !visible.length && !nConns ? query.slice(0, 40) : '';
+  useEffect(() => {
+    if (!missed) return;
+    const timer = setTimeout(() => track('palette_miss', { q: missed }), 1500);
+    return () => clearTimeout(timer);
+  }, [missed]);
 
   const add = (i: Item) => {
     const c = center();

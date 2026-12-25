@@ -52,8 +52,10 @@ export const opensEditor = () => {
 };
 /** Guarda un documento que llegó de fuera (patrón o link) como diagrama suelto y lo vuelve el abierto. */
 function adopt(doc: EumlDocument) {
+  const q = new URLSearchParams(location.search);
+  const origin = q.has('pattern') || q.has('patron') || q.has('library') ? 'pattern' : q.has('demo') ? 'example' : 'link';
   try {
-    const meta = useWorkspace.getState().createDiagram({ title: doc.title, doc });
+    const meta = useWorkspace.getState().createDiagram({ title: doc.title, doc, origin });
     currentId = meta.id;
     signInFor = null;
   } catch (e) {
