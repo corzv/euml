@@ -9,6 +9,7 @@ import { supabaseAdmin } from './clients.js';
 import { HttpError } from './env.js';
 import { json } from './http.js';
 import { sendEmail } from './email.js';
+import { Sentry } from './sentry.js';
 
 // ---------------------------------------------------------------- tareas después de responder
 
@@ -134,8 +135,8 @@ export async function mailAlerts(alerts: { kind: string; [k: string]: unknown }[
   const lines = alerts.map((a) => `${a.kind}: ${JSON.stringify(a)}`).join('\n');
   await sendEmail({
     to, subject: `eUML: ${alerts.length === 1 ? 'alerta' : `${alerts.length} alertas`} (${alerts.map((a) => a.kind).join(', ')})`,
-    html: `<p>Alertas nuevas en eUML.</p><pre>${lines.replace(/[<>&]/g, '')}</pre><p><a href="https://admin.euml.dev/?s=alerts">Abrir el panel</a></p>`,
-    text: `Alertas nuevas en eUML.\n\n${lines}\n\nhttps://admin.euml.dev/?s=alerts`,
+    html: `<p>Alertas nuevas en eUML.</p><pre>${lines.replace(/[<>&]/g, '')}</pre><p><a href="https://admin.euml.dev/?s=health">Abrir el panel</a></p>`,
+    text: `Alertas nuevas en eUML.\n\n${lines}\n\nhttps://admin.euml.dev/?s=health`,
     tags: [{ name: 'type', value: 'admin_alert' }],
   }).catch((e) => console.error('[alerts] email', e));
 }
@@ -244,9 +245,35 @@ export async function ingest(req: Request) {
 
 // ---------------------------------------------------------------- registro de la API
 
+let released = false;
+/** Anota la versión publicada la primera vez que la API arranca con ella: el panel la cruza con visitas y errores. */
+export function noteRelease() {
+  const sha = process.env.VERCEL_GIT_COMMIT_SHA;
+  if (released || !sha || process.env.VERCEL_ENV !== 'production') return;
+  released = true;
+  // Al mezclar un PR, la primera línea es "Merge pull request…" y el título va después.
+  const lines = (process.env.VERCEL_GIT_COMMIT_MESSAGE ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const message = (/^Merge /.test(lines[0] ?? '') && lines[1] ? lines[1] : lines[0] ?? '').slice(0, 300) || null;
+  after(async () => { await supabaseAdmin().from('releases').upsert({ sha, message }, { onConflict: 'sha', ignoreDuplicates: true }); });
+}
+
+/** Un evento que nace en el servidor (por ejemplo, un diagrama que dibujó Claude por MCP). */
+export function noteEvent(name: string, userId: string, props: Record<string, unknown>) {
+  if (!process.env.VERCEL && process.env.TRACK_DEV !== '1') return;
+  after(async () => {
+    const { data } = await supabaseAdmin().from('app_settings').select('key, value').in('key', ['tracking_enabled', 'track_app']);
+    if (data?.some((r) => r.value === false)) return;
+    await supabaseAdmin().from('events').insert({ site: 'app', user_id: userId, name, props });
+  });
+}
+
 /** Quién llamó (lo anotan caller() y, más adelante, la llave del MCP) para el registro de la petición. */
 const callers = new WeakMap<Request, { userId?: string; keyId?: string }>();
-export const noteCaller = (req: Request, who: { userId?: string; keyId?: string }) => callers.set(req, { ...callers.get(req), ...who });
+export function noteCaller(req: Request, who: { userId?: string; keyId?: string }) {
+  callers.set(req, { ...callers.get(req), ...who });
+  // Solo el id: el panel lo cruza con la cuenta; a Sentry no llega el correo ni el nombre.
+  if (who.userId) Sentry.setUser({ id: who.userId });
+}
 
 /** Guarda la petición y vigila el ritmo; las alertas críticas nuevas salen por correo. */
 export function logRequest(req: Request, route: string, status: number, ms: number, error?: string) {

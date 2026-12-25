@@ -24,6 +24,9 @@ export type EmailMessage = {
   idempotencyKey?: string;
 };
 
+/** Los avisos cuyo contenido se guarda para verlo en el panel. Los que llevan un código o un enlace de acceso, nunca. */
+const KEPT = new Set(['plan_active', 'payment_failed', 'plan_granted', 'account_suspended', 'account_restored', 'mfa_email_on', 'mfa_email_off']);
+
 /** Envía un correo y devuelve su id en Resend. Lanza HttpError si Resend lo rechaza. */
 export async function sendEmail(msg: EmailMessage): Promise<string> {
   const sender = SENDERS[msg.sender ?? 'notifications'];
@@ -43,10 +46,15 @@ export async function sendEmail(msg: EmailMessage): Promise<string> {
   if (error || !data) throw new HttpError(502, 'email_send_failed', error?.message);
   // Para el panel: el estado (entregado, rebotó...) lo completan los webhooks de Resend (routes/resend-webhook.ts).
   const to = Array.isArray(msg.to) ? msg.to[0] : msg.to;
+  const type = msg.tags?.find((t) => t.name === 'type')?.value ?? null;
   await supabaseAdmin().from('email_log').upsert({
     id: data.id, to_email: to, sender: msg.sender ?? 'notifications', subject: msg.subject.slice(0, 300),
-    type: msg.tags?.find((t) => t.name === 'type')?.value ?? null,
+    type,
   }, { onConflict: 'id', ignoreDuplicates: true }).then(({ error: e }) => { if (e) console.error('[email] log', e.message); });
+  if (type && KEPT.has(type)) {
+    await supabaseAdmin().from('email_bodies').upsert({ id: data.id, html: msg.html, text: msg.text ?? null }, { onConflict: 'id', ignoreDuplicates: true })
+      .then(({ error: e }) => { if (e) console.error('[email] body', e.message); });
+  }
   return data.id;
 }
 

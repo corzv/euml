@@ -274,7 +274,7 @@ export function App() {
   const makeCopy = async () => {
     try {
       const doc = ed().doc;
-      const n = useWorkspace.getState().createDiagram({ title: doc.title, doc });
+      const n = useWorkspace.getState().createDiagram({ title: doc.title, doc, origin: 'link' });
       await flushSync();
       location.href = editorHref(n.id);
     } catch (e) {
@@ -286,7 +286,7 @@ export function App() {
     try {
       const doc = parseDocument(JSON.parse(await file.text()));
       // El archivo se agrega como diagrama nuevo (suelto) y se abre; el actual no se toca.
-      const n = useWorkspace.getState().createDiagram({ title: doc.title, doc });
+      const n = useWorkspace.getState().createDiagram({ title: doc.title, doc, origin: 'file' });
       await flushSync();
       location.href = editorHref(n.id);
     } catch (e) {

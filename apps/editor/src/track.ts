@@ -168,7 +168,7 @@ export function startTracking() {
   const ws = useWorkspace.getState();
   const createDiagram = ws.createDiagram, createProject = ws.createProject;
   useWorkspace.setState({
-    createDiagram: (p) => { const m = createDiagram(p); track('diagram_create', { cloud: currentScope().kind === 'cloud', imported: !!p.doc }); return m; },
+    createDiagram: (p) => { const m = createDiagram(p); track('diagram_create', { cloud: currentScope().kind === 'cloud', origin: p.origin ?? 'blank', diagram: m.id }); return m; },
     createProject: (p) => { const r = createProject(p); track('project_create', { framework: p.framework, ai: p.aiView }); return r; },
   });
 

@@ -172,6 +172,8 @@ export function viewFor(project: Project, doc: EumlDocument | null): string {
   return (t && project.views.find((v) => v.diagrams.includes(t))?.key) || project.views[0]!.key;
 }
 
+export type DiagramOrigin = 'blank' | 'example' | 'pattern' | 'link' | 'file' | 'copy' | 'claude' | 'guest';
+
 interface WorkspaceState extends Index {
   /** Cambia de espacio: carga su caché al instante y, si es de la nube, lo trae de Supabase. */
   bind: (next: Scope) => Promise<void>;
@@ -185,7 +187,8 @@ interface WorkspaceState extends Index {
   /** ¿Hay algo guardado en este navegador sin cuenta? */
   localCount: () => number;
   createProject: (p: { name: string; framework: Framework['id']; aiView: boolean }) => Project;
-  createDiagram: (p: { title?: string; projectId?: string; viewKey?: string; doc?: EumlDocument }) => DiagramMeta;
+  /** `origin`: con qué empezó (lo registra track.ts); sin él, un lienzo vacío. */
+  createDiagram: (p: { title?: string; projectId?: string; viewKey?: string; doc?: EumlDocument; origin?: DiagramOrigin }) => DiagramMeta;
   saveDoc: (id: string, doc: EumlDocument) => void;
   update: (id: string, patch: Partial<DiagramMeta>) => void;
   updateProject: (id: string, patch: Partial<Project>) => void;
@@ -413,7 +416,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
       const meta = get().diagrams.find((m) => m.id === id), doc = loadDoc(id);
       if (!meta || !doc) return null;
       doc.title = `${meta.title} (copia)`;
-      return get().createDiagram({ title: doc.title, projectId: meta.projectId, viewKey: meta.viewKey, doc });
+      return get().createDiagram({ title: doc.title, projectId: meta.projectId, viewKey: meta.viewKey, doc, origin: 'copy' });
     },
 
     renameDiagram: (id, title) => {
@@ -460,7 +463,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
         let n = 0;
         for (const m of data.diagrams.filter((x) => !x.deletedAt && data.docs?.[x.id])) {
           try {
-            get().createDiagram({ title: m.title, projectId: m.projectId ? ids.get(m.projectId) : undefined, viewKey: m.projectId ? m.viewKey : undefined, doc: parseDocument(data.docs![m.id]) });
+            get().createDiagram({ title: m.title, projectId: m.projectId ? ids.get(m.projectId) : undefined, viewKey: m.projectId ? m.viewKey : undefined, doc: parseDocument(data.docs![m.id]), origin: 'file' });
             n++;
           } catch (e) { if (e instanceof BlockedError) break; }
         }
@@ -507,7 +510,7 @@ export function migrateLegacy() {
     const raw = localStorage.getItem(LEGACY);
     if (!raw) return;
     const doc = parseDocument(JSON.parse(raw));
-    useWorkspace.getState().createDiagram({ title: doc.title || t('Mi diagrama'), doc });
+    useWorkspace.getState().createDiagram({ title: doc.title || t('Mi diagrama'), doc, origin: 'guest' });
     localStorage.removeItem(LEGACY);
   } catch { /* si no se puede leer, se deja como estaba */ }
 }

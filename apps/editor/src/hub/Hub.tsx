@@ -216,7 +216,7 @@ export function Hub() {
   const startClaude = () => {
     if (!ws.canCreate()) return null;
     const title = tx('Diagrama con Claude');
-    const m = ws.createDiagram({ title, projectId: project && view ? project.id : undefined, viewKey: project && view ? view.key : undefined, doc: emptyDocument(title) });
+    const m = ws.createDiagram({ title, projectId: project && view ? project.id : undefined, viewKey: project && view ? view.key : undefined, doc: emptyDocument(title), origin: 'claude' });
     return { id: m.id, title, open: () => open(m.id) };
   };
   /** N: en la vista abierta; en un proyecto sin vista elegida, el menú Nuevo para escoger la vista; fuera, sin proyecto. */
@@ -939,7 +939,7 @@ function NewProject({ onClose, onCreated }: { onClose: () => void; onCreated: (p
   const create = async () => {
     const p = ws.createProject({ name, framework: fw, aiView: ai });
     if (start === 'file') for (const f of files) {
-      try { const doc = parseDocument(JSON.parse(await f.text())); ws.createDiagram({ title: doc.title, projectId: p.id, viewKey: viewFor(p, doc), doc }); } catch { /* se salta lo que no es eUML */ }
+      try { const doc = parseDocument(JSON.parse(await f.text())); ws.createDiagram({ title: doc.title, projectId: p.id, viewKey: viewFor(p, doc), doc, origin: 'file' }); } catch { /* se salta lo que no es eUML */ }
     }
     onCreated(p);
   };

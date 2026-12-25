@@ -7,9 +7,9 @@ import { accountRestoredEmail, accountSuspendedEmail, localeOf, planGrantedEmail
 import { env, HttpError } from '../env.js';
 import { caller, isUuid, json, readJson } from '../http.js';
 
-interface Admin { id: string; email: string }
+export interface Admin { id: string; email: string }
 
-async function requireAdmin(req: Request): Promise<Admin> {
+export async function requireAdmin(req: Request): Promise<Admin> {
   const c = await caller(req);
   const { data } = await supabaseAdmin().from('admins').select('user_id').eq('user_id', c.user.id).maybeSingle();
   if (!data) throw new HttpError(403, 'not_admin');
@@ -17,13 +17,13 @@ async function requireAdmin(req: Request): Promise<Admin> {
   return { id: c.user.id, email: c.user.email ?? '' };
 }
 
-const audit = (a: Admin, action: string, target: string | null, detail: Record<string, unknown> = {}) =>
+export const audit = (a: Admin, action: string, target: string | null, detail: Record<string, unknown> = {}) =>
   supabaseAdmin().from('admin_audit').insert({ admin_id: a.id, action, target, detail }).then(({ error }) => { if (error) console.error('[admin] audit', error.message); });
 
-const days = (v: unknown) => Math.min(400, Math.max(1, Math.floor(Number(v) || 30)));
+export const days = (v: unknown) => Math.min(400, Math.max(1, Math.floor(Number(v) || 30)));
 
 /** Una lectura del panel: llama a la función admin_<name> de la base. */
-const reader = (fn: string, args: (b: Record<string, unknown>) => Record<string, unknown>) => async (req: Request) => {
+export const reader = (fn: string, args: (b: Record<string, unknown>) => Record<string, unknown>) => async (req: Request) => {
   await requireAdmin(req);
   const body = await readJson<Record<string, unknown>>(req);
   const { data, error } = await supabaseAdmin().rpc(fn, args(body));
@@ -42,12 +42,12 @@ export const adminUsers = reader('admin_users', (b) => ({
   p_limit: Math.min(200, Math.max(1, Math.floor(Number(b.limit) || 50))),
   p_offset: Math.max(0, Math.floor(Number(b.offset) || 0)),
 }));
-const limit = (v: unknown) => Math.min(100, Math.max(1, Math.floor(Number(v) || 25)));
-const offset = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
+export const limit = (v: unknown) => Math.min(100, Math.max(1, Math.floor(Number(v) || 25)));
+export const offset = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
 const site = (v: unknown) => (v === 'web' || v === 'app' ? v : null);
 
 /** Zona horaria de quien mira el panel, para partir los días donde los parte su reloj. */
-const tz = (v: unknown) => {
+export const tz = (v: unknown) => {
   try { return new Intl.DateTimeFormat('en', { timeZone: String(v) }).resolvedOptions().timeZone; } catch { return 'UTC'; }
 };
 const text = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 100) || null : null);
@@ -384,6 +384,7 @@ export async function settings(req: Request) {
       integrations: {
         stripe: has('STRIPE_SECRET_KEY'), stripe_live: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? ''), stripe_webhook: has('STRIPE_WEBHOOK_SECRET'),
         resend: has('RESEND_API_KEY'), resend_webhook: has('RESEND_WEBHOOK_SECRET'), ipinfo: has('IPINFO_TOKEN'),
+        sentry: has('SENTRY_PANEL_TOKEN'), search: has('GOOGLE_SEARCH_KEY') || has('GOOGLE_SEARCH_KEY_FILE'),
         track_salt: has('TRACK_SALT'), track_relay: has('TRACK_RELAY_SECRET'),
       },
     },
