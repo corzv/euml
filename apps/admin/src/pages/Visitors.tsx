@@ -1,8 +1,9 @@
 // Visitantes: quién vino, qué recorrió y qué hizo. Por visita, cada página o por persona, lo más reciente primero.
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { dur, fmt } from '../api';
+import { Empty } from '../art';
 import { Avatar } from '../people';
-import { Box, DayStrip, dayKey, Ghost, hour, lastDays, lastSeen, nameOf, Pages, Person, personId, PersonRow, PlanTag, plural, relDay, shortDay, Tabs, Tag, TZ, Wait, type Someone } from '../kit';
+import { Box, DayStrip, dayKey, hour, lastDays, lastSeen, nameOf, Pages, Person, personId, PersonRow, PlanTag, plural, relDay, shortDay, Tabs, Tag, TZ, Wait, type Someone } from '../kit';
 import { openPerson } from '../nav';
 import type { Plan } from '../plans';
 import { Search } from '../Search';
@@ -106,11 +107,12 @@ export function Visitors({ days }: { days: number }) {
         {mode === 'visitor_list' && <Tabs label="Orden" value={sort} onChange={setSort} options={[['last', 'Recientes'], ['pv', 'Más páginas'], ['time', 'Más tiempo'], ['first', 'Nuevos']]} />}
       </div>
       <Box flush className="vis">
-        {!d ? <Wait error={list.error} /> : <>
+        {!d ? <Wait error={list.error} retry={() => void list.reload()} /> : !d.rows.length ? (q || site !== 'all'
+          ? <Empty row art="search" title={q ? `Nadie coincide con «${q}»` : `Nadie usó ${site === 'web' ? 'el sitio' : 'el editor'} en este periodo`} action={<button type="button" className="btn" onClick={() => { setQ(''); setSite('all'); }}>Quitar los filtros</button>}><p>Prueba con otro nombre, ciudad, red u origen, o amplía el periodo.</p></Empty>
+          : <Empty row art="visits" title="Nadie ha venido en este periodo"><p>{hide && d.suspicious ? `Hubo ${plural(d.suspicious, 'visita dudosa', 'visitas dudosas')}, apartadas de la lista. Desmarca «Apartar dudosas» para verlas.` : 'En cuanto alguien abra euml.dev o el editor aparecerá aquí, sin recargar.'}</p></Empty>) : <>
           <div className="sc"><table>
             <thead><tr>{head.map((h) => <th key={h} className={right(h) ? 'r' : ''}>{h}</th>)}</tr></thead>
             <tbody>
-              {!d.rows.length && <tr><td colSpan={head.length}><Ghost>Nadie coincide con estos filtros</Ghost></td></tr>}
               {mode === 'sessions' && (d.rows as Session[]).map((s, i, all) => (
                 <Fragment key={`${s.who}-${s.visit}`}>{dayRow(s.d, i, all)}
                   <PersonRow p={s}>

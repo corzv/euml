@@ -1,4 +1,4 @@
-/* Panel rediseñado: el armazón (riel, buscador, periodo) y las piezas de las secciones nuevas, dentro de .v3.
+/* Panel rediseñado: el armazón (riel, buscador, periodo) y las piezas de las secciones nuevas, dentro de .v3. Lo propio de cada sección está en sections.css.
    Monocromo; el color solo dice estado. Las tarjetas (.c) van en una rejilla de 12 columnas (.g). */
 :root { --ink-3: #77776f; --ok: #0a7d1d; --warn: #966200; --crit: #c92f30; }
 :root[data-theme="dark"] { --ink-3: #8d8c85; --ok: #3cc452; --warn: #fbb315; --crit: #f07677; }
@@ -13,7 +13,7 @@
 .rail a { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 8px; color: var(--ink-2); text-decoration: none; transition: background .12s, color .12s; }
 .rail a:hover { background: var(--f1); color: var(--ink); }
 .rail a[aria-current] { background: var(--ink); color: var(--sheet); font-weight: 600; }
-.rail svg, .v3 .i svg, .v3 .find svg, .v3 .ic svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.rail svg, .v3 :is(.i, .find, .ic, .k, .qb, .qq, .mini, .se, .film, .oks) > svg, .v3 .film span > svg, .v3 .i svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .rail .brand svg { width: 26px; height: 26px; stroke: none; }
 .rail em { margin-left: auto; font: 500 12px var(--mono); color: var(--crit); }
 .rail a[aria-current] em { color: inherit; }
@@ -97,10 +97,6 @@
   .c > .b.f { padding: 0; }
   .c > .b:first-child:not(.f) { padding-top: 18px; }
   .pad { padding: 16px 20px; }
-  .ghost { padding: 18px; border: 1.5px dashed var(--f3); border-radius: 11px; text-align: center; font-size: 13px; color: var(--ink-3); }
-  .wait { display: grid; place-items: center; min-height: 260px; color: var(--ink-3); }
-  .wait.bad { color: var(--crit); }
-  .spinner { width: 22px; height: 22px; border: 2px solid var(--f2); border-top-color: var(--ink); border-radius: 50%; animation: spin .7s linear infinite; }
 
   /* -------------------------------------------------------------- personas */
   .avatar { position: relative; display: inline-grid; flex: none; border-radius: 50%; background: var(--av1); }
@@ -273,7 +269,6 @@
   .cmd li button:hover, .cmd li button:focus { background: var(--f1); outline: none; }
   .cmd li button > small { margin-left: auto; }
   .cmd .i { display: grid; place-items: center; width: 28px; }
-  .cmd .none { padding: 14px; color: var(--ink-3); }
 }
 
 @media (max-width: 1250px) {

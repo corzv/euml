@@ -7,6 +7,7 @@ export const SECTIONS = [
   ['visitors', 'Visitantes', 'view'],
   ['product', 'Producto', 'diagram'],
   ['people', 'Personas', 'users'],
+  ['revenue', 'Ingresos', 'card'],
   ['emails', 'Correos', 'mail'],
   ['health', 'Salud', 'pulse'],
   ['settings', 'Ajustes', 'gear'],

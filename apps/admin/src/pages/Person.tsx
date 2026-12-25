@@ -1,19 +1,18 @@
 // La ficha de una persona, con o sin cuenta: hasta dónde ha llegado, su plan (venga de donde venga), 35 días de
 // actividad, todo lo que pasó y las acciones sobre su cuenta.
-import { useMemo, useState, type ReactNode } from 'react';
-import { mainView, parseDocument } from '@euml/core';
-import { Diagram } from '@euml/react';
+import { useState, type ReactNode } from 'react';
 import { api, countryName, date, dur, fmt, langName } from '../api';
 import { DeleteDialog, GrantDialog, isLiveGrant, SuspendDialog, type Workspace } from '../accounts';
-import { useWidth } from '../charts';
+import { Empty } from '../art';
+import { Preview } from '../diagram';
 import { Icon } from '../icons';
 import { Avatar } from '../people';
-import { Box, dayKey, Dialog, Ghost, hour, Ico, lastDays, lastSeen, nameOf, Person as PersonTag, personId, PlanTag, plural, relDay, shortDay, Tabs, Tag, TZ, Wait, type Someone } from '../kit';
+import { Box, dayKey, Dialog, hour, Ico, lastDays, lastSeen, nameOf, Person as PersonTag, personId, PlanTag, plural, relDay, shortDay, Tabs, Tag, TZ, Wait, type Someone } from '../kit';
 import { go, openPerson } from '../nav';
 import { daysLeft, isLate, payerName, planName, type Plan } from '../plans';
-import { act, usePaged } from '../ui';
+import { act, usePaged, useWidth } from '../ui';
 import { DEVICE, KIND, ORIGIN, source } from '../visits';
-import { WorldMap } from '../WorldMap';
+import { PlaceMap } from '../world';
 import { STAGES } from './People';
 
 type Kind = 'web' | 'editor' | 'account' | 'plan' | 'mail' | 'error';
@@ -167,11 +166,6 @@ function Entry({ e, onDiagram }: { e: Item; onDiagram: (id: string) => ReactNode
   return <div className="ev"><span className={`ic${e.bad ? ' bad' : e.kind === 'plan' && e.what === 'granted' ? ' good' : ''}`}><Icon name={icon} /></span><span><b>{title}</b><small>{sub}</small>{extra}</span><small className="n">{hour(e.at)}</small></div>;
 }
 
-function Preview({ doc }: { doc: unknown }) {
-  const parsed = useMemo(() => { try { const d = parseDocument(doc); return Object.keys(mainView(d).nodes ?? {}).length ? d : null; } catch { return null; } }, [doc]);
-  return parsed ? <Diagram doc={parsed} legend={false} /> : <Ico name="diagram" />;
-}
-
 // ---------------------------------------------------------------- lo que convendría hacer
 
 /** Una sugerencia, solo cuando los datos la sostienen. */
@@ -206,7 +200,7 @@ export function Person({ id, me }: { id: string; me: string }) {
   const [dialog, setDialog] = useState<'more' | 'ban' | 'unban' | 'delete' | null>(null);
   const d = list.data;
   const back = <button type="button" className="lk back" onClick={() => go('people')}>Volver a personas</button>;
-  if (!d) return <>{back}<Wait error={list.error} /></>;
+  if (!d) return <>{back}<Wait error={list.error} retry={() => void list.reload()} /></>;
 
   const a = d.account, l = d.last, self = a?.id === me;
   const who: Someone = { user_id: a?.id ?? null, visitor_id: d.visitor_id, name: a?.name ?? null, email: a?.email ?? null };
@@ -259,6 +253,7 @@ export function Person({ id, me }: { id: string; me: string }) {
           {d.diagrams.length > 0 && <Box title="Lo que ha dibujado" note={`${plural(d.stats.diagrams, 'diagrama', 'diagramas')}. Solo se ven los que compartió con un link; de los demás se sabe la fecha y el tamaño.`}>
             <div className="ths">{d.diagrams.map((x) => <div className="th" key={x.id}><div>{x.shared ? <Preview doc={x.doc} /> : <span className="priv">Privado</span>}</div><p>{x.shared ? x.title || 'Sin título' : 'Diagrama privado'}<small>{shortDay(x.created_at)}, {plural(x.nodes, 'símbolo', 'símbolos')}</small></p></div>)}</div>
           </Box>}
+          {a && !d.diagrams.length && <Box title="Lo que ha dibujado"><Empty row art="canvas" title="Todavía no dibuja"><p>{d.stats.app_ms ? `Ha pasado ${dur(d.stats.app_ms)} en el editor sin guardar un diagrama en su cuenta.` : 'Tiene cuenta, pero no ha empezado su primer diagrama.'}</p></Empty></Box>}
           <section className="c">
             <header><h2>Todo lo que pasó</h2><Tabs label="Tipo" value={kind} onChange={setKind} options={[['all', `Todo ${total}`], ...KINDS.filter(([k]) => d.counts[k]).map(([k, n]): [Kind, string] => [k, `${n} ${d.counts[k]}`])]} /></header>
             <div className={`tl${list.loading ? ' busy' : ''}`}>
@@ -266,7 +261,7 @@ export function Person({ id, me }: { id: string; me: string }) {
                 const x = dayKey(e.at), head = x !== day; day = x;
                 return <div key={`${e.at}-${i}`}>{head && <div className="day">{relDay(x)}{x < lastDays(2)[0]! ? `, ${shortDay(x)}` : ''}</div>}<Entry e={e} onDiagram={thumb} /></div>;
               })}
-              {!d.rows.length && <div className="pad"><Ghost>Sin actividad registrada</Ghost></div>}
+              {!d.rows.length && <Empty row art="visits" title={kind === 'all' ? 'Todavía no hay historia' : `Nada en ${KINDS.find(([k]) => k === kind)?.[1].toLowerCase()}`}><p>{kind === 'all' ? 'Se irá llenando cuando visite el sitio, use el editor o reciba un correo.' : 'El resto de lo que ha hecho está en Todo.'}</p></Empty>}
             </div>
             {d.total > list.size && <div className="pag"><small>{fmt(list.page * list.size + 1)} a {fmt(Math.min(d.total, (list.page + 1) * list.size))} de {fmt(d.total)}</small>
               <button type="button" className="btn" disabled={!list.page} onClick={() => list.setPage(list.page - 1)}>Más reciente</button>
@@ -277,10 +272,10 @@ export function Person({ id, me }: { id: string; me: string }) {
         <div className="stack side span4">
           <PlanBox d={d} onGrant={setGrantFor} reload={reload} />
           {l && <section className="c">
-            {l.lat != null && l.lon != null && <WorldMap compact height={200} minSpan={18} points={[{ city: l.city, country: l.country, lat: Number(l.lat), lon: Number(l.lon), visitors: 1 }]} />}
+            {l.lat != null && l.lon != null && <PlaceMap lat={Number(l.lat)} lon={Number(l.lon)} label={l.city ?? countryName(l.country)} />}
             <div className="pad"><dl>
               <dt>Lugar</dt><dd>{l.city ? `${l.city}, ` : ''}{countryName(l.country)}</dd>
-              <dt>Red</dt><dd>{l.network ?? 'Sin identificar'}{l.network_kind && l.network_kind !== 'isp' && <><br /><small>{KIND[l.network_kind]?.[0] ?? l.network_kind}</small></>}</dd>
+              <dt>Red</dt><dd>{l.network ?? 'Sin identificar'}{l.network_kind && l.network_kind !== 'isp' && <><br /><small>{KIND[l.network_kind] ?? l.network_kind}</small></>}</dd>
               <dt>Equipo</dt><dd>{DEVICE[l.device ?? ''] ?? 'Sin dato'}{l.os ? `, ${l.os}` : ''}</dd>
               <dt>Navegador</dt><dd>{l.browser ?? 'Sin dato'}</dd><dt>Pantalla</dt><dd>{screenText(l.screen)}</dd>
               <dt>Idioma</dt><dd>{langName(l.lang?.split('-')[0])}</dd>

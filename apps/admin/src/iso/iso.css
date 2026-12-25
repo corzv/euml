@@ -75,3 +75,7 @@
 .iso .pu-b *{fill:var(--anatomy-shade-0);stroke:none}
 .iso .mk circle{fill:var(--ink)}
 .iso .mk text{font:600 12px var(--mono);fill:var(--paper);text-anchor:middle;dominant-baseline:central}
+/* Lo que falta en un estado vacío: el mismo objeto, solo su contorno punteado. */
+.gh .iso-fill, .gh .pf { fill: var(--sheet) !important; }
+.gh .iso-shade, .gh .iso-top, .gh .iso-halo, .gh .psh, .gh .pe, .gh .rc-floor, .gh .rc-wall, .gh .rc-wall2, .gh [class^="f"] { display: none; }
+.gh path, .gh circle { stroke: var(--ink-3) !important; stroke-dasharray: 3 3.5 !important; }

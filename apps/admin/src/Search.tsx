@@ -1,4 +1,5 @@
 // Búsqueda: el campo de las listas (espera a que se deje de escribir) y el buscador general de Ctrl K.
+import { Empty } from './art';
 import { useEffect, useState } from 'react';
 import { api } from './api';
 import { Dialog, Ico, Person, personId, TZ, type Someone } from './kit';
@@ -39,8 +40,8 @@ export function Palette({ onClose }: { onClose: () => void }) {
         <ul>
           {sections.map(([k, l, i]) => <li key={k}><button type="button" onClick={() => open(k)}><Ico name={i} /><span>{l}</span><small>Sección</small></button></li>)}
           {people.map((p) => <li key={p.who}><button type="button" onClick={() => open('people', personId(p))}><Person p={p} size={28} /><small>{p.user_id ? 'Cuenta' : 'Visitante'}</small></button></li>)}
-          {failed && <li className="none">No se pudo buscar. Intenta de nuevo.</li>}
-          {!failed && !sections.length && !people.length && <li className="none">Sin resultados</li>}
+          {failed && <li><Empty art="error" row title="No se pudo buscar"><p>Revisa tu conexión y escribe de nuevo.</p></Empty></li>}
+          {!failed && !sections.length && !people.length && <li><Empty art="search" row title="Nada con ese nombre"><p>Prueba con parte del correo, una ciudad o el nombre de una sección.</p></Empty></li>}
         </ul>
       </div>
     </Dialog>

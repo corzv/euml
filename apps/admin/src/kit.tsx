@@ -6,7 +6,7 @@ import { Icon } from './icons';
 import { Avatar, personName } from './people';
 import { planTag, type Plan } from './plans';
 import { openPerson } from './nav';
-import './iso/iso.css';
+import { Empty } from './art';
 
 export const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 /** Día local de una fecha, como lo devuelve la base (AAAA-MM-DD). */
@@ -83,8 +83,20 @@ export function DayStrip({ days, n = 30 }: { days: string[]; n?: number }) {
   return <span className="dd" role="img" aria-label={`Vino ${plural(count, 'día', 'días')} de ${list.length}`}>{list.map((d) => <i key={d} className={on.has(d) ? 'on' : ''} title={shortDay(d)} />)}</span>;
 }
 
-export const Ghost = ({ children }: { children: ReactNode }) => <div className="ghost">{children}</div>;
-export const Wait = ({ error }: { error: string | null }) => <div className={`wait${error ? ' bad' : ''}`} role="status">{error ?? <span className="spinner" aria-label="Cargando" />}</div>;
+/** Hueco de una columna o lista corta: una silueta punteada del tamaño de lo que iría ahí y una línea que lo explica. */
+export const Ghost = ({ children, rows = 1 }: { children: ReactNode; rows?: number }) => (
+  <div className="ghost" role="status">{Array.from({ length: rows }, (_, i) => <span key={i} className="gl" aria-hidden="true"><i /><span><b /><b /></span></span>)}<p>{children}</p></div>
+);
+/** Mientras carga, el sitio de lo que viene; si falla, qué pasó y cómo reintentar. */
+export const Wait = ({ error, retry }: { error: string | null; retry?: () => void }) => error
+  ? <Empty art="error" row title="No se pudo cargar" action={<button type="button" className="btn p" onClick={retry ?? (() => location.reload())}>Reintentar</button>}><p>{error}</p></Empty>
+  : <div className="skel" role="status" aria-label="Cargando">{Array.from({ length: 4 }, (_, i) => <span key={i}><i /><b /><b /></span>)}</div>;
+
+/** Caras que abren a su persona, con "y N más" al final. */
+export const Faces = ({ people, max = 6, size = 28 }: { people: Someone[]; max?: number; size?: number }) => people.length ? (
+  <span className="avs">{people.slice(0, max).map((p) => <button key={personId(p)} type="button" aria-label={nameOf(p)} title={nameOf(p)} onClick={(e) => { e.stopPropagation(); openPerson(personId(p)); }}><Avatar seed={personId(p)} size={size} /></button>)}
+    {people.length > max && <small>y {fmt(people.length - max)} más</small>}</span>
+) : null;
 
 export function Pages({ page, size, total, onPage }: { page: number; size: number; total: number; onPage: (p: number) => void }) {
   const last = Math.max(0, Math.ceil(total / size) - 1);

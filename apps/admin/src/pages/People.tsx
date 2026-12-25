@@ -1,6 +1,7 @@
 // Personas: la misma gente antes y después de registrarse, en un tablero por etapa o en una lista.
 import { useEffect, useState } from 'react';
 import { dur } from '../api';
+import { Empty } from '../art';
 import { Box, DayStrip, Ghost, Header, lastSeen, Pages, Person, personId, PersonRow, PlanTag, plural, Tabs, Tag, TZ, Wait, type Someone } from '../kit';
 import { openPerson } from '../nav';
 import { daysLeft, payerName, planName, type Plan } from '../plans';
@@ -59,6 +60,9 @@ function PersonCard({ p, days }: { p: PersonRowData; days: number }) {
   );
 }
 
+/** Qué significa que una etapa esté vacía. */
+const NOBODY = ['Nadie se quedó solo en el sitio', 'Nadie probó el editor sin cuenta', 'Todas las cuentas ya dibujaron', 'Falta que alguien guarde su primer diagrama', 'Todavía nadie tiene un plan'];
+
 export function People({ days }: { days: number }) {
   const [view, setView] = useState<'board' | 'list'>(() => (localStorage.getItem('euml.admin.people') === 'list' ? 'list' : 'board'));
   const [filter, setFilter] = useState<Filter>('all');
@@ -81,7 +85,7 @@ export function People({ days }: { days: number }) {
         <Tabs label="Filtro" value={filter} onChange={(v) => { setFilter(v); setStage(null); }} options={FILTERS.map(([k, l]) => [k, d ? `${l} ${d.counts[k]}` : l])} />
         {stage !== null && <button type="button" className="chip" onClick={() => setStage(null)}>{STAGES[stage]![0]}<span aria-label="Quitar">×</span></button>}
       </div>
-      {!d ? <Wait error={list.error} /> : board ? (
+      {!d ? <Wait error={list.error} retry={() => void list.reload()} /> : board ? (
         <div className="board">
           {STAGES.map(([name, text], i) => {
             const rows = d.rows.filter((r) => r.stage === i).slice(0, 6), n = d.stages[i] ?? 0;
@@ -89,7 +93,7 @@ export function People({ days }: { days: number }) {
               <div className="col" key={name}>
                 <header><b>{name}</b><em>{n}</em><small>{text}</small></header>
                 {rows.map((p) => <PersonCard key={p.who} p={p} days={days} />)}
-                {!n && <Ghost>Nadie aquí con estos filtros</Ghost>}
+                {!n && <Ghost rows={2}>{q || filter !== 'all' ? 'Nadie con estos filtros' : NOBODY[i]}</Ghost>}
                 {n > rows.length && <button type="button" className="btn" onClick={() => see(i)}>Ver las {n}</button>}
               </div>
             );
@@ -97,7 +101,8 @@ export function People({ days }: { days: number }) {
         </div>
       ) : (
         <Box flush className="vis">
-          <div className="sc"><table>
+          {!d.rows.length ? <Empty row art="search" title={q ? `Nadie coincide con «${q}»` : 'Nadie con estos filtros'}
+            action={<button type="button" className="btn" onClick={() => { setQ(''); setFilter('all'); setStage(null); }}>Quitar los filtros</button>}><p>Se busca en el nombre, el correo, la ciudad y la red de quienes vinieron en este periodo.</p></Empty> : <><div className="sc"><table>
             <thead><tr><th>Persona</th><th>Etapa</th><th>Plan</th><th>Días con visitas</th><th>Última visita</th><th className="r">En el editor</th><th className="r">Diagramas</th><th>Lugar y red</th><th>Problemas</th></tr></thead>
             <tbody>
               {d.rows.map((p) => (
@@ -113,10 +118,9 @@ export function People({ days }: { days: number }) {
                   <td><span className="ps"><Problems p={p} /></span></td>
                 </PersonRow>
               ))}
-              {!d.rows.length && <tr><td colSpan={9}><Ghost>Nadie coincide con estos filtros</Ghost></td></tr>}
             </tbody>
           </table></div>
-          <Pages page={list.page} size={list.size} total={d.total} onPage={list.setPage} />
+          <Pages page={list.page} size={list.size} total={d.total} onPage={list.setPage} /></>}
         </Box>
       )}
     </>
