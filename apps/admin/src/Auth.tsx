@@ -134,13 +134,13 @@ export function Denied({ msg }: { msg: string }) {
 
 function Gate({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
   return (
-    <main className="gate">
+    <div className="legacy"><main className="gate">
       <div className="gate-box">
         <div className="gate-brand"><Logo /><span><b>e</b>UML</span><em>Admin</em></div>
         <h1>{title}</h1>
         <p>{text}</p>
         {children}
       </div>
-    </main>
+    </main></div>
   );
 }

@@ -31,6 +31,12 @@ importers:
       '@dicebear/core':
         specifier: ^9.4.3
         version: 9.4.3
+      '@euml/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@euml/react':
+        specifier: workspace:*
+        version: link:../../packages/react
       '@euml/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens

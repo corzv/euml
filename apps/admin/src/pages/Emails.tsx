@@ -4,7 +4,7 @@ import { date, fmt } from '../api';
 import { Breakdown, RankList, Stat } from '../charts';
 import { Icon } from '../icons';
 import { Card, Empty, Grid, Head, Loading, Pager, Segmented, useLoad, usePaged, type PageProps } from '../ui';
-import { EmailStatus } from './Users';
+import { EmailStatus } from '../visits';
 
 interface EmailData {
   status: Record<string, number>;

@@ -88,7 +88,7 @@ export function usePaged<R, X = object>(kind: string, filters: Record<string, un
   const [page, setPage] = useState(0);
   const fkey = JSON.stringify(filters);
   useEffect(() => setPage(0), [fkey]);
-  const res = useLoad<Paged<R> & X>(kind === 'visitor' ? '/admin/visitor' : '/admin/list', { kind, ...filters, limit: size, offset: page * size }, every);
+  const res = useLoad<Paged<R> & X>(kind === 'person' ? '/admin/person' : '/admin/list', { ...(kind === 'person' ? {} : { kind }), ...filters, limit: size, offset: page * size }, every);
   return { ...res, page, setPage, size };
 }
 

@@ -6,7 +6,7 @@ import { Columns, Breakdown, Mosaic, RankList, Stat, StepFunnel, TimeChart } fro
 import { Icon } from '../icons';
 import { WorldMap, type CountryRow, type Point } from '../WorldMap';
 import { Card, Empty, Grid, Head, Loading, periodText, useLoad, type PageProps } from '../ui';
-import { DEVICE, openVisitor, place, Who, type VisitorRow } from './Visitors';
+import { DEVICE, openVisitor, place, Who, type VisitorRow } from '../visits';
 import { ago } from '../api';
 
 interface Overview {

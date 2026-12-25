@@ -46,6 +46,12 @@ const limit = (v: unknown) => Math.min(100, Math.max(1, Math.floor(Number(v) || 
 const offset = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
 const site = (v: unknown) => (v === 'web' || v === 'app' ? v : null);
 
+/** Zona horaria de quien mira el panel, para partir los días donde los parte su reloj. */
+const tz = (v: unknown) => {
+  try { return new Intl.DateTimeFormat('en', { timeZone: String(v) }).resolvedOptions().timeZone; } catch { return 'UTC'; }
+};
+const text = (v: unknown) => (typeof v === 'string' ? v.trim().slice(0, 100) || null : null);
+
 /** Las listas paginadas del panel ({ total, rows }): una función de la base por tipo de lista. */
 const LISTS: Record<string, [string, (b: Record<string, unknown>) => Record<string, unknown>]> = {
   visitors: ['admin_visitors', (b) => ({
@@ -53,6 +59,18 @@ const LISTS: Record<string, [string, (b: Record<string, unknown>) => Record<stri
     p_sort: ['last', 'pv', 'time', 'first'].includes(String(b.sort)) ? b.sort : 'last', p_limit: limit(b.limit), p_offset: offset(b.offset),
   })],
   visits: ['admin_visits', (b) => ({ p_days: days(b.days), site_: site(b.site), p_limit: limit(b.limit), p_offset: offset(b.offset) })],
+  sessions: ['admin_sessions', (b) => ({ p_days: days(b.days), p_tz: tz(b.tz), site_: site(b.site), p_q: text(b.q), p_bots: b.bots === true, p_limit: limit(b.limit), p_offset: offset(b.offset) })],
+  views: ['admin_views', (b) => ({ p_days: days(b.days), p_tz: tz(b.tz), site_: site(b.site), p_q: text(b.q), p_bots: b.bots === true, p_limit: limit(b.limit), p_offset: offset(b.offset) })],
+  visitor_list: ['admin_visitor_list', (b) => ({
+    p_days: days(b.days), p_tz: tz(b.tz), site_: site(b.site), p_q: text(b.q),
+    p_sort: ['last', 'pv', 'time', 'first'].includes(String(b.sort)) ? b.sort : 'last', p_limit: limit(b.limit), p_offset: offset(b.offset),
+  })],
+  // Personas: con board, las primeras de cada etapa; sin él, la lista completa.
+  people: ['admin_people', (b) => ({
+    p_days: days(b.days), p_tz: tz(b.tz), p_q: text(b.q), p_filter: String(b.filter ?? 'all'),
+    p_stage: Number.isInteger(b.stage) && Number(b.stage) >= 0 && Number(b.stage) <= 4 ? b.stage : null,
+    p_board: b.board === true, p_limit: limit(b.limit), p_offset: offset(b.offset),
+  })],
   activity: ['admin_activity', (b) => ({ p_days: days(b.days), p_limit: limit(b.limit), p_offset: offset(b.offset) })],
   emails: ['admin_email_list', (b) => ({ p_days: days(b.days), p_problems: b.problems === true, p_limit: limit(b.limit), p_offset: offset(b.offset) })],
   api_errors: ['admin_api_errors', (b) => ({ p_days: days(b.days), p_limit: limit(b.limit), p_offset: offset(b.offset) })],
@@ -92,6 +110,40 @@ export const adminUser = async (req: Request) => {
   if (out.user) out.user.suspension = au.user?.app_metadata?.suspension ?? null;
   return json(out);
 };
+
+/** POST /api/admin/faces { tz }: quién vino hoy y ayer, en la hora de su última página. */
+export const adminFaces = reader('admin_faces', (b) => ({ p_tz: tz(b.tz) }));
+
+/** POST /api/admin/person { id, tz, kind?, limit, offset }: la ficha de una cuenta o de un visitante. */
+export async function adminPerson(req: Request) {
+  await requireAdmin(req);
+  const b = await readJson<Record<string, unknown>>(req);
+  if (!isUuid(b.id)) throw new HttpError(400, 'invalid_person');
+  const kind = ['web', 'editor', 'account', 'error', 'mail', 'plan'].includes(String(b.kind)) ? b.kind : null;
+  const { data, error } = await supabaseAdmin().rpc('admin_person', { p_id: b.id, p_tz: tz(b.tz), p_kind: kind, p_limit: limit(b.limit), p_offset: offset(b.offset) });
+  if (error) throw new HttpError(500, 'admin_query_failed', error.message);
+  const out = data as { id: string | null; account: { id: string; suspension?: unknown } | null };
+  if (!out.id) throw new HttpError(404, 'person_not_found');
+  if (out.account) {
+    const { data: au } = await supabaseAdmin().auth.admin.getUserById(out.account.id);
+    out.account.suspension = au.user?.app_metadata?.suspension ?? null;
+  }
+  return json(out);
+}
+
+/** POST /api/admin/note { id, body }: la nota del equipo sobre una cuenta (vacía, se borra). */
+export async function saveNote(req: Request) {
+  const a = await requireAdmin(req);
+  const b = await readJson<{ id?: string; body?: string }>(req);
+  if (!isUuid(b.id)) throw new HttpError(400, 'invalid_user');
+  const body = typeof b.body === 'string' ? b.body.trim().slice(0, 4000) : '';
+  const notes = supabaseAdmin().from('admin_notes');
+  const { error } = body
+    ? await notes.upsert({ user_id: b.id, body, updated_at: new Date().toISOString(), updated_by: a.id })
+    : await notes.delete().eq('user_id', b.id);
+  if (error) throw new HttpError(500, 'note_failed', error.message);
+  return json({ ok: true });
+}
 
 /** POST /api/admin/me: quién es y lo que el panel necesita para arrancar. */
 export async function adminMe(req: Request) {

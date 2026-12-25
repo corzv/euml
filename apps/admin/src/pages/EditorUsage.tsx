@@ -5,7 +5,7 @@ import { Columns, Breakdown, Mosaic, RankList, Stat, TimeChart } from '../charts
 import { Icon } from '../icons';
 import { Avatar } from '../people';
 import { Card, Empty, Grid, Head, Loading, Pager, useLoad, usePaged, type PageProps } from '../ui';
-import { EVENT, eventText, openVisitor, ORIGIN, Who } from './Visitors';
+import { EVENT, eventText, openVisitor, ORIGIN, Who } from '../visits';
 
 interface EditorData {
   active: { d: string; users: number; guests: number; minutes: number }[];

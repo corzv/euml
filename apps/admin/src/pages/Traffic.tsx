@@ -5,7 +5,7 @@ import { Breakdown, HourHeat, Mosaic, RankList } from '../charts';
 import { Icon } from '../icons';
 import { WorldMap, type CountryRow, type LangFilter, type Point } from '../WorldMap';
 import { CC, Card, Empty, Grid, Head, Loading, Pager, Pill, Segmented, useLoad, useLocalPage, usePaged, type PageProps } from '../ui';
-import { DEVICE, KIND, KindDonut, openVisitor, Who } from './Visitors';
+import { DEVICE, KIND, KindDonut, openVisitor, Who } from '../visits';
 
 interface Traffic {
   countries: CountryRow[]; points: Point[];

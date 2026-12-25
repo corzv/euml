@@ -1,243 +1,153 @@
-// Visitantes: cada persona que llegó a la landing o al editor, con cara y nombre (inventado si no tiene cuenta),
-// de dónde es, con qué entra y cuánto se quedó. Lista paginada en el servidor y ficha con su línea de tiempo.
-import { useEffect, useState } from 'react';
-import { ago, countryName, date, dur, fmt, langName } from '../api';
-import { DayDots, Breakdown, RankList, Stat } from '../charts';
-import { Icon } from '../icons';
-import { Avatar, personName } from '../people';
-import { WorldMap } from '../WorldMap';
-import { CC, Card, Drawer, Empty, Grid, Head, Loading, Pager, Pill, Segmented, usePaged, type PageProps } from '../ui';
+// Visitantes: quién vino, qué recorrió y qué hizo. Por visita, cada página o por persona, lo más reciente primero.
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { dur, fmt } from '../api';
+import { Avatar } from '../people';
+import { Box, DayStrip, dayKey, Ghost, hour, lastDays, lastSeen, nameOf, Pages, Person, personId, PersonRow, PlanTag, plural, relDay, shortDay, Tabs, Tag, TZ, Wait, type Someone } from '../kit';
+import { openPerson } from '../nav';
+import type { Plan } from '../plans';
+import { Search } from '../Search';
+import { useLoad, usePaged } from '../ui';
+import { fromText, GearCell, PathTag, PlaceCell } from '../visits';
 
-export interface VisitorRow {
-  /** La persona: su cuenta o, sin cuenta, su id de visitante. */
-  who: string; ids: number; devices: number;
-  id: string; first_seen: string; visits: number; user_id: string | null; email: string | null; name: string | null;
-  first_source: string | null; first_referrer: string | null; first_path: string | null;
-  pv: number; sessions: number; time_ms: number; last_at: string; first_at: string; sites: string[];
-  country: string | null; region: string | null; city: string | null; device: string | null; browser: string | null; os: string | null;
-  network: string | null; network_kind: string | null; lang: string | null; last_path: string | null; last_site: string | null; live: boolean;
+interface Base extends Someone {
+  who: string; at: string; d: string; country: string | null; city: string | null; network: string | null; network_kind: string | null;
+  device: string | null; browser: string | null; os: string | null; source: string | null; live: boolean; bot: boolean;
 }
+interface Session extends Base { visit: number; first: boolean; paths: string[] | null; app: boolean; ms: number; views: number; signup: boolean; diagrams: number; exports: number; errors: number }
+interface View extends Base { n: number; visit: number; site: 'web' | 'app'; path: string; duration_ms: number | null; is_new: boolean }
+interface Visitor extends Omit<Base, 'at' | 'd' | 'bot' | 'visitor_id'> {
+  id: string; pv: number; time_ms: number; last_at: string; days: string[]; plans: Plan[]; first_source: string | null; first_referrer: string | null; visits: number;
+}
+interface Extra { people: number; suspicious?: number; days?: Record<string, number> }
+interface Face extends Someone { who: string; at: string; d: string; h: number; live: boolean }
+type Mode = 'sessions' | 'views' | 'visitor_list';
 
-export const DEVICE: Record<string, string> = { desktop: 'Escritorio', mobile: 'Celular', tablet: 'Tableta' };
-export const KIND: Record<string, [string, '' | 'ok' | 'warn' | 'crit' | 'muted']> = {
-  edu: ['Escuela o universidad', 'ok'], isp: ['Casa u oficina', ''], mobile: ['Datos móviles', ''], hosting: ['Servidor o VPN', 'warn'], '?': ['Sin identificar', 'muted'],
+const Now = () => <span className="aho"><i className="live" />Ahora</span>;
+/** Rutas distintas en el orden en que las vio. */
+const Trail = ({ s }: { s: Session }) => {
+  const paths = [...new Set(s.paths ?? [])], shown = paths.slice(0, s.app ? 2 : 3), rest = paths.length - shown.length;
+  return <span className="rus">{shown.map((p) => <PathTag key={p} path={p} />)}{rest > 0 && <small>y {rest} más</small>}{s.app && <PathTag path="" app />}</span>;
 };
-export const place = (city: string | null | undefined, country: string | null | undefined) =>
-  country ? <span className="place"><CC c={country} /> {city ? `${city}, ` : ''}{countryName(country)}</span> : 'Lugar desconocido';
-export const source = (s: string | null | undefined, r: string | null | undefined) => s || r || 'Directo';
+const Did = ({ s }: { s: Session }) => {
+  const acts: ReactNode[] = [
+    s.signup && <Tag key="s" tone="ok">Creó su cuenta</Tag>,
+    s.diagrams > 0 && <Tag key="d">{plural(s.diagrams, 'diagrama', 'diagramas')}</Tag>,
+    s.exports > 0 && <Tag key="x">Exportó</Tag>,
+    s.errors > 0 && <Tag key="e" tone="crit">{plural(s.errors, 'error', 'errores')}</Tag>,
+    s.bot && <Tag key="b" tone="warn">Dudosa</Tag>,
+  ].filter(Boolean);
+  return <span className="rus">{acts.length ? acts : <small>{s.views > 1 ? `Vio ${s.views} páginas` : 'Solo miró'}</small>}</span>;
+};
 
-/** Abre la ficha de un visitante desde cualquier página (el armazón la pinta encima). */
-export const openVisitor = (id: string) => dispatchEvent(new CustomEvent('euml:visitor', { detail: id }));
-
-/** Persona en una fila: avatar, nombre y una línea de contexto. */
-export function Who({ id, seed, name, email, sub, live, size = 32 }: { id: string; seed?: string | null; name?: string | null; email?: string | null; sub?: React.ReactNode; live?: boolean; size?: number }) {
-  const known = !!(name || email);
+/** Hoy y ayer hora por hora: cada cara está en la hora de su última página. */
+function Hours() {
+  const { data, error } = useLoad<Face[]>('/admin/faces', { tz: TZ }, 30_000);
+  if (!data) return <Wait error={error} />;
+  const [yesterday, today] = lastDays(2) as [string, string];
+  const now = new Date().getHours();
+  const line = (d: string, label: string) => {
+    const mine = data.filter((f) => f.d === d);
+    return (
+      <Fragment key={d}>
+        <b>{label}<small>{plural(mine.length, 'persona', 'personas')}</small></b>
+        <div>
+          {Array.from({ length: 24 }, (_, h) => {
+            const here = mine.filter((f) => f.h === h), shown = here.slice(-4);
+            return (
+              <span key={h}>
+                {here.length > 4 && <small>+{here.length - 4}</small>}
+                {shown.map((f) => <button key={f.who} type="button" className={f.live ? 'on' : ''} title={`${nameOf(f)}, ${hour(f.at)}`} aria-label={`${nameOf(f)}, ${hour(f.at)}`} onClick={() => openPerson(personId(f))}><Avatar seed={personId(f)} size={34} /></button>)}
+                {!here.length && (d !== today || h <= now) && <i />}
+                {here.length > 0 && <em>{h}:00</em>}
+              </span>
+            );
+          })}
+        </div>
+      </Fragment>
+    );
+  };
   return (
-    <span className="who">
-      <Avatar seed={seed ?? id} size={size} live={live} />
-      <span><b className={known ? '' : 'anon'}>{personName({ id, name, email })}</b>{sub !== undefined ? <small>{sub}</small> : email && <small>{email}</small>}</span>
-    </span>
+    <div className="hor">
+      {line(today, 'Hoy')}{line(yesterday, 'Ayer')}
+      <b /><div className="hx">{Array.from({ length: 24 }, (_, h) => <span key={h}>{h % 3 ? '' : `${h}:00`}</span>)}</div>
+    </div>
   );
 }
 
-const SORTS = [{ value: 'last', label: 'Recientes' }, { value: 'pv', label: 'Más páginas' }, { value: 'time', label: 'Más tiempo' }, { value: 'first', label: 'Nuevos' }];
-
-export function Visitors({ days, setDays }: PageProps) {
+export function Visitors({ days }: { days: number }) {
+  const [mode, setMode] = useState<Mode>('sessions');
   const [site, setSite] = useState<'all' | 'web' | 'app'>('all');
-  const [sort, setSort] = useState('last');
+  const [sort, setSort] = useState<'last' | 'pv' | 'time' | 'first'>('last');
   const [q, setQ] = useState('');
-  const [query, setQuery] = useState('');
-  useEffect(() => { const t = setTimeout(() => setQuery(q.trim()), 250); return () => clearTimeout(t); }, [q]);
-  const list = usePaged<VisitorRow, { live: number; known: number }>('visitors', { days, site: site === 'all' ? null : site, q: query, sort }, 25, 30_000);
-  const d = list.data;
+  const [hide, setHide] = useState(true);
+  const list = usePaged<Session | View | Visitor, Extra>(mode, { days, tz: TZ, site: site === 'all' ? null : site, q, sort, bots: !hide }, 25, 30_000);
+  // Las filas de una vista no sirven para otra: mientras llega la nueva, se espera.
+  const [ready, setReady] = useState<Mode | null>(null);
+  useEffect(() => { if (list.data && !list.loading) setReady(mode); }, [list.data, list.loading]);
+  const d = ready === mode ? list.data : null;
+  const head = mode === 'sessions' ? ['Hora', 'Visitante', 'Recorrido', 'Qué hizo', 'Lugar y red', 'Equipo', 'Tiempo']
+    : mode === 'views' ? ['Hora', 'Visitante', 'Página', 'Lugar y red', 'Equipo', 'Llegó por', 'Tiempo']
+      : ['Visitante', 'Plan', 'Días con visitas', 'Lugar y red', 'Equipo', 'Páginas', 'Tiempo', 'Última vez'];
+  const right = (h: string) => ['Tiempo', 'Páginas'].includes(h);
+  const dayRow = (x: string, i: number, rows: Base[]) => (i === 0 || rows[i - 1]!.d !== x) && (
+    <tr className="dia"><td colSpan={head.length}><b>{relDay(x)}</b> {x < lastDays(2)[0]! ? `${shortDay(x)}, ` : ''}{plural(d?.days?.[x] ?? 0, mode === 'views' ? 'página' : 'visita', mode === 'views' ? 'páginas' : 'visitas')}</td></tr>
+  );
+  const turn = (p: number) => { list.setPage(p); document.querySelector('.vis')?.scrollIntoView({ block: 'start' }); };
   return (
     <>
-      <Head title="Visitantes" text="Cada persona por separado. Sin cuenta, se le da un nombre inventado que no cambia; con cuenta, su nombre." days={days} setDays={setDays}>
-        <Segmented label="Sitio" value={site} onChange={setSite} options={[{ value: 'all', label: 'Todo' }, { value: 'web', label: 'Landing' }, { value: 'app', label: 'Editor' }]} />
-      </Head>
-      <div className="kpis k3 strip">
-        <Stat label="Visitantes" value={d?.total ?? 0} icon={<Icon name="users" />} />
-        <Stat label="Ahora mismo" value={d?.live ?? 0} icon={<span className="live-dot" />} hint="Con una página vista en los últimos 5 minutos" />
-        <Stat label="Con cuenta" value={d?.known ?? 0} icon={<Icon name="user" />} hint={d?.total ? `${Math.round(((d.known ?? 0) / d.total) * 100)}% de los visitantes` : undefined} />
+      <header className="hd"><div><h1>Visitantes</h1>
+        <p>{d ? `${plural(d.people, 'persona', 'personas')}${mode === 'sessions' ? ` en ${plural(d.total, 'visita', 'visitas')}` : ''} durante ${days === 1 ? 'el último día' : `${days} días`}, lo más reciente primero.` : 'Lo más reciente primero.'} Toca una fila para abrir su historia.</p></div></header>
+      <Box title="Quién vino hoy y ayer" note="Cada cara está en la hora de su última página. Con borde, quien sigue dentro."><Hours /></Box>
+      <div className="flt top18">
+        <Tabs label="Vista" value={mode} onChange={setMode} options={[['sessions', 'Por visita'], ['views', 'Cada página'], ['visitor_list', 'Por persona']]} />
+        <Tabs label="Sitio" value={site} onChange={setSite} options={[['all', 'Todo'], ['web', 'Sitio'], ['app', 'Editor']]} />
+        <Search value={q} onChange={setQ} placeholder="Nombre, correo, ciudad, red u origen" />
+        {mode !== 'visitor_list' && <label className="sw"><input type="checkbox" checked={hide} onChange={(e) => setHide(e.target.checked)} /> Apartar {d?.suspicious ? `${fmt(d.suspicious)} ` : ''}dudosas</label>}
+        {mode === 'visitor_list' && <Tabs label="Orden" value={sort} onChange={setSort} options={[['last', 'Recientes'], ['pv', 'Más páginas'], ['time', 'Más tiempo'], ['first', 'Nuevos']]} />}
       </div>
-      <div className="toolbar">
-        <input className="search" type="search" placeholder="Buscar por correo, nombre, ciudad, red o país (MX)" value={q} onChange={(e) => setQ(e.target.value)} />
-        <Segmented label="Orden" value={sort} onChange={setSort} options={SORTS} />
-      </div>
-      {!d ? <Loading error={list.error} /> : (
-        <Grid>
-          <Card span={12} flush foot={<Pager page={list.page} size={list.size} total={d.total} onPage={list.setPage} loading={list.loading} />}>
-            {!d.rows.length ? <Empty>Nadie coincide con la búsqueda en {days === 1 ? 'las últimas 24 horas' : `los últimos ${days} días`}.</Empty> : (
-              <div className="scroll-x">
-                <table className="tbl rows">
-                  <thead><tr><th>Visitante</th><th>Lugar</th><th>Equipo</th><th>Llegó por</th><th className="n">Páginas</th><th className="n">Tiempo</th><th className="n">Sesiones</th><th>Última vez</th></tr></thead>
-                  <tbody>{d.rows.map((r) => (
-                    <tr key={r.who} onClick={() => openVisitor(r.id)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') openVisitor(r.id); }}>
-                      <td><Who id={r.id} seed={r.user_id} name={r.name} email={r.email} live={r.live}
-                        sub={r.email ?? <>{r.sites.includes('app') && r.sites.includes('web') ? 'Landing y editor' : r.sites.includes('app') ? 'Editor' : 'Landing'}{r.last_path ? <>, <code>{r.last_path}</code></> : null}</>} /></td>
-                      <td className="nw">{place(r.city, r.country)}{r.network_kind === 'edu' && <Pill tone="ok">escuela</Pill>}{r.network_kind === 'hosting' && <Pill tone="warn">VPN</Pill>}</td>
-                      <td className="nw"><span className="chip"><Icon name={r.device ?? 'desktop'} />{r.browser ?? '?'}{r.os ? `, ${r.os}` : ''}</span>{r.devices > 1 && <span className="x-n" title="Navegadores o equipos distintos en el periodo">+{r.devices - 1}</span>}</td>
-                      <td className="ellip dim">{source(r.first_source, r.first_referrer)}</td>
-                      <td className="n">{fmt(r.pv)}</td>
-                      <td className="n">{r.time_ms ? dur(r.time_ms) : ''}</td>
-                      <td className="n">{fmt(r.sessions)}</td>
-                      <td className="nw" title={new Date(r.last_at).toLocaleString('es-MX')}>{r.live ? <><span className="live-dot" /> Ahora</> : ago(r.last_at)}</td>
-                    </tr>
-                  ))}</tbody>
-                </table>
-              </div>
-            )}
-          </Card>
-        </Grid>
-      )}
+      <Box flush className="vis">
+        {!d ? <Wait error={list.error} /> : <>
+          <div className="sc"><table>
+            <thead><tr>{head.map((h) => <th key={h} className={right(h) ? 'r' : ''}>{h}</th>)}</tr></thead>
+            <tbody>
+              {!d.rows.length && <tr><td colSpan={head.length}><Ghost>Nadie coincide con estos filtros</Ghost></td></tr>}
+              {mode === 'sessions' && (d.rows as Session[]).map((s, i, all) => (
+                <Fragment key={`${s.who}-${s.visit}`}>{dayRow(s.d, i, all)}
+                  <PersonRow p={s}>
+                    <td className="n nw">{s.live ? <Now /> : hour(s.at)}</td>
+                    <td><Person p={s} live={s.live} sub={s.email ?? (s.first ? 'Primera vez' : 'Ya había venido')} /></td>
+                    <td><Trail s={s} /><small className="de">{fromText(s.source)}</small></td>
+                    <td><Did s={s} /></td>
+                    <td className="nw"><PlaceCell p={s} /></td><td><GearCell p={s} /></td>
+                    <td className="n r nw">{s.ms ? dur(s.ms) : ''}</td>
+                  </PersonRow></Fragment>))}
+              {mode === 'views' && (d.rows as View[]).map((v, i, all) => (
+                <Fragment key={`${v.who}-${v.at}`}>{dayRow(v.d, i, all)}
+                  <PersonRow p={v}>
+                    <td className="n nw">{v.live ? <Now /> : hour(v.at)}</td>
+                    <td><Person p={v} live={v.live} sub={v.email ?? (v.is_new ? 'Primera vez' : 'Ya había venido')} /></td>
+                    <td><PathTag path={v.path} app={v.site === 'app'} /></td>
+                    <td className="nw"><PlaceCell p={v} /></td><td><GearCell p={v} /></td>
+                    <td>{v.source ?? 'Directo'}</td><td className="n r nw">{v.duration_ms ? dur(v.duration_ms) : ''}</td>
+                  </PersonRow></Fragment>))}
+              {mode === 'visitor_list' && (d.rows as Visitor[]).map((v) => {
+                const p = { ...v, visitor_id: v.id };
+                return (
+                  <PersonRow key={v.who} p={p}>
+                    <td><Person p={p} live={v.live} sub={v.email ?? (v.visits > 1 ? 'Ya había venido' : 'Primera vez')} /></td>
+                    <td><PlanTag plans={v.plans} known={!!v.user_id} /></td>
+                    <td><DayStrip days={v.days} n={days} /><small className="de">{fromText(v.first_source || v.first_referrer)}</small></td>
+                    <td className="nw"><PlaceCell p={v} /></td><td><GearCell p={v} /></td>
+                    <td className="n r">{fmt(v.pv)}</td><td className="n r nw">{v.time_ms ? dur(v.time_ms) : ''}</td>
+                    <td className="nw">{v.live ? <Now /> : dayKey(v.last_at) === dayKey() ? hour(v.last_at) : lastSeen(v.last_at)}</td>
+                  </PersonRow>
+                );
+              })}
+            </tbody>
+          </table></div>
+          <Pages page={list.page} size={list.size} total={d.total} onPage={turn} />
+        </>}
+      </Box>
     </>
   );
 }
-
-// ---------------------------------------------------------------- ficha de un visitante
-
-interface TL { at: string; kind: 'view' | 'event'; site: string; path: string | null; name: string | null; props: Record<string, unknown>; session_id: string | null; duration_ms: number | null; scroll: number | null; referrer: string | null }
-interface VisitorDetail {
-  visitor: { id: string; first_seen: string; last_seen: string; user_id: string | null; email: string | null; name: string | null; first_site: string | null;
-    first_path: string | null; first_referrer: string | null; first_source: string | null; country: string | null; lang: string | null; visits: number; ids: number } | null;
-  last: { at: string; country: string | null; region: string | null; city: string | null; lat: number | null; lon: number | null; timezone: string | null; ip_prefix: string | null;
-    network: string | null; network_kind: string | null; device: string | null; browser: string | null; os: string | null; screen: string | null; lang: string | null; browser_lang: string | null } | null;
-  stats: { pv: number; sessions: number; time_ms: number; scroll: number; events: number };
-  days: { d: string; n: number }[];
-  paths: { site: string; path: string; n: number; ms: number }[];
-  devices: { browser: string | null; os: string | null; device: string | null; n: number; last_at: string }[];
-  related: { id: string; user_id: string | null; email: string | null; name: string | null; last_at: string; browsers: string | null; os: string | null }[];
-}
-
-export const EVENT: Record<string, string> = {
-  editor_open: 'Abrió el editor', diagram_create: 'Creó un diagrama', project_create: 'Creó un proyecto', export: 'Exportó',
-  sign_in: 'Entró', sign_up: 'Creó su cuenta', sign_out: 'Salió', click: 'Hizo clic',
-};
-export const ORIGIN: Record<string, string> = { example: 'Ejemplo', pattern: 'Patrón de la galería', own: 'Diagrama propio', demo: 'Demo', share_view: 'Link para ver', share_edit: 'Link para editar' };
-export const eventText = (name: string | null, props: Record<string, unknown>) =>
-  `${EVENT[name ?? ''] ?? name}${props.format ? ` ${String(props.format).toUpperCase()}` : ''}${props.origin ? `: ${ORIGIN[String(props.origin)] ?? props.origin}` : ''}${props.label ? `: ${String(props.label).replace(/\s+/g, ' ').slice(0, 60)}${String(props.label).length > 60 ? '…' : ''}` : ''}`;
-
-export function VisitorDrawer({ id, onClose }: { id: string; onClose: () => void }) {
-  const tl = usePaged<TL, VisitorDetail>('visitor', { id }, 25);
-  const d = tl.data;
-  const v = d?.visitor;
-  useEffect(() => {
-    const u = new URL(location.href); u.searchParams.set('v', id); history.replaceState(null, '', u);
-    return () => { const x = new URL(location.href); x.searchParams.delete('v'); history.replaceState(null, '', x); };
-  }, [id]);
-  const l = d?.last;
-  const live = !!l && Date.now() - Date.parse(l.at) < 5 * 60_000;
-  return (
-    <Drawer label="Visitante" onClose={onClose}
-      head={<Who id={id} seed={v?.user_id} size={52} live={live} name={v?.name} email={v?.email}
-        sub={v ? <>{v.email ? `${v.email}, ` : 'Sin cuenta, '}visto por primera vez el {date(v.first_seen)}</> : 'Cargando'} />}>
-      {!d || !v ? <Loading error={tl.error} /> : (
-        <div className="drawer-b">
-          <div className="kpis k5 strip">
-            <Stat label="Páginas" value={d.stats.pv} />
-            <Stat label="Sesiones" value={d.stats.sessions} />
-            <Stat label="Tiempo" value={d.stats.time_ms} format={dur} />
-            <Stat label="Eventos" value={d.stats.events} />
-            <Stat label="Scroll medio" value={d.stats.scroll} format={(n) => `${n}%`} />
-          </div>
-          <Grid>
-            <Card span={7} title="Dónde está" note={l?.timezone ? `Zona horaria ${l.timezone}` : undefined} flush>
-              <WorldMap compact height={210} minSpan={18} points={l?.lat != null && l?.lon != null ? [{ city: l.city, country: l.country, lat: Number(l.lat), lon: Number(l.lon), visitors: 1 }] : []} />
-              <div className="facts" style={{ padding: '14px 20px 18px' }}>
-                <span><small>Lugar</small>{place(l?.city, l?.country ?? v.country)}</span>
-                <span><small>Red</small>{l?.network ?? 'Sin identificar'}{l?.network_kind && l.network_kind !== 'isp' && <Pill tone={KIND[l.network_kind]?.[1] ?? ''}>{KIND[l.network_kind]?.[0] ?? l.network_kind}</Pill>}</span>
-                <span><small>IP recortada</small><code>{l?.ip_prefix ?? 'Sin dato'}</code></span>
-              </div>
-            </Card>
-            <Card span={5} title="Quién es">
-              <div className="facts" style={{ gridTemplateColumns: '1fr 1fr' }}>
-                <span><small>Equipo</small>{DEVICE[l?.device ?? ''] ?? l?.device ?? 'Sin dato'}</span>
-                <span><small>Pantalla</small>{l?.screen ?? 'Sin dato'}</span>
-                <span><small>Navegador</small>{l?.browser ?? '?'}</span>
-                <span><small>Sistema</small>{l?.os ?? '?'}</span>
-                <span><small>Idioma de la página</small>{langName(l?.lang ?? v.lang)}</span>
-                <span><small>Idioma del navegador</small>{langName(l?.browser_lang?.split('-')[0])}</span>
-                <span><small>Llegó por</small>{source(v.first_source, v.first_referrer)}</span>
-                <span><small>Primera página</small><code>{v.first_site === 'app' ? 'app' : ''}{v.first_path ?? '/'}</code></span>
-              </div>
-            </Card>
-            <Card span={5} title="Últimos 30 días" note={`${fmt(d.days.length)} ${d.days.length === 1 ? 'día' : 'días'} con visitas en total`}>
-              <DayDots days={d.days} />
-            </Card>
-            <Card span={7} title="Lo que más vio">
-              <RankList head={['Página', 'Vistas']} rows={d.paths.map((p) => ({ key: p.site + p.path, label: <code>{p.site === 'app' ? `app${p.path}` : p.path}</code>, value: p.n, note: p.ms ? dur(p.ms) : undefined }))} />
-            </Card>
-            {d.devices.length > 1 && (
-              <Card span={12} title="Desde dónde entra" note={`${d.devices.length} navegadores o equipos${v.user_id ? ' con la misma cuenta' : ''}. Todo lo de abajo los junta.`}>
-                <ul className="feed">
-                  {d.devices.map((x, i) => (
-                    <li key={i}><span className="who"><span className="ws-ic"><Icon name={x.device ?? 'desktop'} /></span><span><b>{x.browser ?? '?'}{x.os ? ` en ${x.os}` : ''}</b><small>{DEVICE[x.device ?? ''] ?? 'Equipo'}, {fmt(x.n)} {x.n === 1 ? 'página' : 'páginas'}</small></span></span><small>{ago(x.last_at)}</small></li>
-                  ))}
-                </ul>
-              </Card>
-            )}
-            {d.related.length > 0 && (
-              <Card span={12} title="Misma red ese día" note="Otros visitantes con la misma IP recortada el mismo día (sin redes escolares, móviles ni VPN). Puede ser la misma persona en otro navegador, o alguien de su casa u oficina.">
-                <ul className="feed">
-                  {d.related.map((x) => (
-                    <li key={x.id} style={{ cursor: 'pointer' }} onClick={() => openVisitor(x.id)}>
-                      <Who id={x.id} seed={x.user_id} name={x.name} email={x.email} size={28} sub={`${x.email ? `${x.email}, ` : 'Sin cuenta, '}${x.browsers ?? '?'}${x.os ? ` en ${x.os}` : ''}`} />
-                      <small>{ago(x.last_at)}</small>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            )}
-            <Card span={12} title="Línea de tiempo" note="Páginas vistas y eventos, lo más reciente primero."
-              foot={<Pager page={tl.page} size={tl.size} total={d.total} onPage={tl.setPage} loading={tl.loading} />}>
-              <Timeline rows={d.rows} />
-            </Card>
-          </Grid>
-        </div>
-      )}
-    </Drawer>
-  );
-}
-
-/** Un evento del editor y la página vista que lo acompaña (misma sesión, segundos de diferencia) son una sola cosa. */
-function merge(rows: TL[]) {
-  const out: (TL & { ev?: TL })[] = [];
-  for (let i = 0; i < rows.length; i++) {
-    const r = rows[i]!, n = rows[i + 1];
-    if (r.kind === 'event' && n?.kind === 'view' && n.session_id === r.session_id && Math.abs(Date.parse(r.at) - Date.parse(n.at)) < 15_000) {
-      out.push({ ...n, ev: r });
-      i++;
-    } else out.push(r);
-  }
-  return out;
-}
-
-function Timeline({ rows }: { rows: TL[] }) {
-  if (!rows.length) return <Empty>Sin actividad registrada.</Empty>;
-  const list = merge(rows);
-  return (
-    <ol className="timeline">
-      {list.map((r, i) => {
-        const newSess = i > 0 && r.session_id !== list[i - 1]!.session_id;
-        const ev = r.kind === 'event' ? r : r.ev;
-        const path = r.kind === 'view' ? <code>{r.site === 'app' ? `app${r.path}` : r.path}</code> : null;
-        const facts = r.kind === 'view' ? [r.duration_ms ? `${dur(r.duration_ms)} en la página` : null, r.scroll ? `bajó al ${r.scroll}%` : null, r.referrer ? `desde ${r.referrer}` : null].filter(Boolean).join(', ') : '';
-        return (
-          <li key={i} className={`${ev ? 'ev' : ''}${newSess ? ' sess' : ''}`} data-sess={newSess ? 'Otra sesión' : undefined}>
-            <span className="tl-dot"><Icon name={ev ? 'event' : 'view'} /></span>
-            <span className="tl-b">
-              {ev ? <b>{eventText(ev.name, ev.props)}</b> : <span>{path}</span>}
-              <small>{ev && path ? <>{path}{facts ? `, ${facts}` : ''}</> : facts || (r.kind === 'view' ? 'Página vista' : r.site === 'app' ? 'En el editor' : 'En la landing')}</small>
-            </span>
-            <time title={new Date(r.at).toLocaleString('es-MX')}>{ago(r.at)}</time>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-/** Lo que el resumen y tráfico muestran de los visitantes: un donut por tipo de red, para no repetir la tabla. */
-export const KindDonut = ({ rows }: { rows: { k: string; visitors: number }[] }) => (
-  <Breakdown rows={rows.map((n) => ({ key: n.k, label: KIND[n.k]?.[0] ?? n.k, value: n.visitors }))} />
-);
