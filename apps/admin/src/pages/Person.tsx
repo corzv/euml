@@ -137,7 +137,7 @@ function PlanBox({ d, span, onGrant, reload }: { d: Detail; span: number; onGran
             <div className="pl">{planName(p)} otorgado</div>
             <p className="muted">En {where}, sin cobro.{p.note ? ` Nota: ${p.note}` : ''}</p>
             <Track steps={[[p.granted_at ? shortDay(p.granted_at) : 'Antes', 'Otorgado', 'si'], ['Hoy', p.until ? `Quedan ${plural(daysLeft(p.until), 'día', 'días')}` : 'Activo', 'si'], [p.until ? shortDay(p.until) : 'Sin fecha', p.until ? 'Vuelve a su plan' : 'No vence']]} />
-            <div className="acts">{ws && p.until && <button type="button" className="btn p" onClick={() => onGrant(ws)}>Extender</button>}<button type="button" className="btn" onClick={() => setDrop(p)}>Quitar plan</button></div>
+            <div className="acts">{ws && p.until && <button type="button" className="btn p" onClick={() => onGrant(ws)}>Extender</button>}{p.grant_id ? <button type="button" className="btn" onClick={() => setDrop(p)}>Quitar plan</button> : <small>Se puso a mano en la base de datos, sin cobro. Desde aquí no se puede quitar.</small>}</div>
           </div>
         );
         return (

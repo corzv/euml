@@ -6,7 +6,7 @@ import { sendEmail } from '../email.js';
 import { accountRestoredEmail, accountSuspendedEmail, localeOf, planGrantedEmail } from '../emails/platform.js';
 import { env, HttpError } from '../env.js';
 import { caller, isUuid, json, readJson } from '../http.js';
-import { googleAccess, googleReady } from '../google.js';
+import { googleAccess, googleEmail, googleReady } from '../google.js';
 import { hideCode } from '../hide-code.js';
 
 export interface Admin { id: string; email: string }
@@ -385,6 +385,7 @@ export async function settings(req: Request) {
     health: {
       db_ms: dbMs, env: process.env.VERCEL_ENV ?? 'development', region: process.env.VERCEL_REGION ?? null,
       commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
+      search_email: googleReady() ? googleEmail() : null,
       integrations: {
         stripe: has('STRIPE_SECRET_KEY'), stripe_live: /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? ''), stripe_webhook: has('STRIPE_WEBHOOK_SECRET'),
         resend: has('RESEND_API_KEY'), resend_webhook: has('RESEND_WEBHOOK_SECRET'), ipinfo: has('IPINFO_TOKEN'),

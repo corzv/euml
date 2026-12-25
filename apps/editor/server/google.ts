@@ -27,6 +27,9 @@ function key(): Key {
   throw new HttpError(500, 'google_key_invalid', 'La llave de Search Console no se pudo leer.');
 }
 
+/** El correo de la cuenta de servicio, para agregarla en Search Console. */
+export const googleEmail = () => { try { return key().client_email; } catch { return null; } };
+
 let token: { value: string; until: number } | null = null;
 async function accessToken() {
   if (token && token.until > Date.now() + 60_000) return token.value;
