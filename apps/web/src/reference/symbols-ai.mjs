@@ -7,7 +7,7 @@
 //   g  fichas del catálogo o patrones (p-02) con las que sigue
 export default {
   'ai:agent': {
-    t: 'Agente de IA: símbolo, diagrama y ejemplo | AI agent diagram: symbol, notation and example',
+    t: 'Símbolo de agente de IA en UML: notación y ejemplo | AI agent symbol for UML diagrams: notation and example',
     w: ['Un agente es un programa que usa un modelo para decidir qué hacer después. Lee el objetivo, elige una herramienta, mira el resultado y repite hasta terminar. | An agent is a program that uses a model to decide what to do next. It reads the goal, picks a tool, looks at the result and repeats until it is done.', 'En el diagrama es quien inicia las llamadas a tools. El modelo va aparte, con su propio símbolo, porque se puede cambiar sin tocar al agente. | In a diagram it is the one that starts the tool calls. The model is drawn separately, with its own symbol, because you can swap it without touching the agent.'],
     s: 'b 0 0 -12 400 250 12;robot 0 0 1;chip -130 -50 60;tools 120 -70;cabinet -110 80 20;ld -90 -40 .3 -34 -14 .3;ld 34 -14 .3 90 -50 .3;ld -70 60 .3 -26 26 .3', m: [[0, 0, 150], [-130, -50, 34], [120, -70, 124]],
     p: [['El agente | The agent', 'Decide el siguiente paso. | Decides the next step.'], ['Su modelo | Its model', 'Razona, pero no actúa solo. | It reasons, but does not act alone.'], ['Sus herramientas | Its tools', 'Lo único que puede tocar. | The only things it can touch.']],
@@ -18,7 +18,7 @@ export default {
     g: ['agent-harness', 'model-context-protocol'],
   },
   'ai:llm': {
-    t: 'Modelo de lenguaje (LLM) en un diagrama: símbolo y ejemplo | LLM in an architecture diagram: symbol and example',
+    t: 'Símbolo de LLM en diagramas de arquitectura: uso y ejemplo | LLM symbol for architecture diagrams: notation and example',
     w: ['Es el modelo que genera la respuesta, sea de texto o multimodal. Recibe un contexto y devuelve texto o una petición de herramienta. No recuerda nada entre llamadas. | This is the model that generates the answer, text-only or multimodal. It receives a context and returns text or a tool request. It remembers nothing between calls.', 'Ponle el papel que cumple, como redactor o clasificador, y deja el nombre comercial en la descripción. Así el diagrama no envejece con cada versión. | Name it after its role, such as writer or classifier, and keep the product name in the description. That way the diagram does not age with every release.'],
     s: 'b 0 0 -12 360 220 12;chip 0 0 110;b 0 0 9 60 60 16 k;doc -130 40 ok 1.4;msg 130 -20 feliz 1.5;a -100 20 -62 8 .5 k;a 62 -8 100 -16 .5 k', m: [[-130, 40, 88], [0, 0, 44], [130, -20, 76]],
     p: [['Contexto | Context', 'Todo lo que el modelo puede leer. | Everything the model can read.'], ['Modelo | Model', 'Calcula la continuación más probable. | Computes the most likely continuation.'], ['Respuesta | Response', 'Texto, o una petición de tool. | Text, or a tool request.']],
@@ -29,7 +29,7 @@ export default {
     g: ['attention-mechanism', 'llm-provider-adapter', 'llm-tracing'],
   },
   'ai:tool': {
-    t: 'Tool de un agente (function calling): símbolo y ejemplo | Agent tool (function calling): symbol, diagram and example',
+    t: 'Símbolo de tool (function calling): notación y ejemplo | Agent tool symbol (function calling): notation and example',
     w: ['Una tool es una función con nombre, descripción y esquema de entrada que un agente puede pedir. El modelo escribe los argumentos; tu código la ejecuta y regresa el resultado. | A tool is a function with a name, a description and an input schema that an agent can request. The model writes the arguments; your code runs it and returns the result.', 'Extiende a Interface de UML porque es un contrato: dice qué se puede pedir, no cómo se resuelve por dentro. | It extends the UML Interface because it is a contract: it says what can be asked, not how it is solved inside.'],
     s: 'b 0 0 -12 380 220 12;robot -120 0 .9;booth 10 0;db 130 0 30;a -84 -14 -24 -14 .5 k;a 40 -14 92 -14 .5 k;a 92 24 40 24 .5;a -24 24 -84 24 .5', m: [[-120, 0, 140], [10, 0, 96], [130, 0, 86]],
     p: [['Quien la pide | Who asks', 'El agente escribe los argumentos. | The agent writes the arguments.'], ['La tool | The tool', 'Valida el esquema y ejecuta. | Checks the schema and runs.'], ['Lo que hay detrás | What is behind', 'Una base, una API o un archivo. | A database, an API or a file.']],
@@ -40,7 +40,7 @@ export default {
     g: ['agent-harness', 'model-context-protocol'],
   },
   'ai:mcp': {
-    t: 'Servidor MCP: símbolo, diagrama y ejemplo | MCP server diagram: symbol, notation and example',
+    t: 'Símbolo de servidor MCP en UML («ai:mcp»): uso y ejemplo | MCP server symbol in UML («ai:mcp»): notation and example',
     w: ['Un servidor MCP ofrece tools, recursos y prompts con el Model Context Protocol. Cualquier cliente que hable el protocolo puede descubrirlos y usarlos sin código a la medida. | An MCP server offers tools, resources and prompts over the Model Context Protocol. Any client that speaks the protocol can discover and use them without custom code.', 'En el diagrama marca una frontera: de un lado el agente, del otro el sistema que se abre. Ahí se revisan los permisos. | In a diagram it marks a boundary: the agent on one side, the system being opened up on the other. That is where permissions are checked.'],
     s: 'b 0 0 -12 420 250 12;robot -130 0 .9;b 10 0 0 60 100 44 k;db 150 -80 26;server 160 0 60;console 150 88;l -96 0 .3 -20 0 .3;l 42 -30 .3 80 -30 .3 122 -80 .3;l 42 0 .3 136 0 .3;l 42 30 .3 80 30 .3 128 88 .3', m: [[-130, 0, 140], [10, 0, 66], [160, 0, 88]],
     p: [['Cliente | Client', 'La aplicación o el agente que se conecta. | The app or agent that connects.'], ['Servidor MCP | MCP server', 'Anuncia lo que sabe hacer. | Announces what it can do.'], ['Sistemas | Systems', 'Lo que queda abierto al agente. | What becomes open to the agent.']],
@@ -51,7 +51,7 @@ export default {
     g: ['model-context-protocol', 'agent-harness', 'oauth-2'],
   },
   'ai:orchestrator': {
-    t: 'Orquestador de agentes: símbolo, diagrama y ejemplo | Agent orchestrator diagram: symbol and example',
+    t: 'Símbolo de orquestador de agentes en UML: uso y ejemplo | Agent orchestrator symbol in UML: notation and example',
     w: ['El orquestador recibe una petición y decide quién la atiende. Puede ser un router simple, que manda a un solo destino, o un supervisor que parte el trabajo y junta los resultados. | The orchestrator receives a request and decides who handles it. It can be a simple router with a single destination, or a supervisor that splits the work and gathers the results.', 'Dibújalo cuando esa decisión es una pieza propia. Si la toma un agente cualquiera, basta con el conector de delegación. | Draw it when that decision is a piece of its own. If any agent makes it, the delegation connector is enough.'],
     s: 'b 0 10 -12 400 270 12;robot 0 -70 1;robot -120 70 .55;robot 0 80 .55;robot 120 70 .55;l 0 -40 .3 0 10 .3;l -120 10 .3 120 10 .3;l -120 10 .3 -120 44 .3;l 0 10 .3 0 54 .3;l 120 10 .3 120 44 .3;msg -120 -70 feliz 1.4;a -96 -70 -40 -70 .5 k', m: [[-120, -70, 74], [0, -70, 150], [120, 70, 90]],
     p: [['Petición | Request', 'Llega sin saber a quién le toca. | Arrives not knowing who will take it.'], ['Orquestador | Orchestrator', 'Elige, reparte y junta. | Picks, splits and gathers.'], ['Especialistas | Specialists', 'Cada uno con pocas tools. | Each with only a few tools.']],
@@ -62,7 +62,7 @@ export default {
     g: ['intent-router', 'multi-agent-supervisor', 'agent-harness'],
   },
   'ai:prompt': {
-    t: 'Prompt de sistema en un diagrama: símbolo y ejemplo | System prompt in a diagram: symbol and example',
+    t: 'Símbolo de prompt de sistema en un diagrama: uso y ejemplo | System prompt symbol for diagrams: notation and example',
     w: ['Es la instrucción de sistema o la plantilla que recibe el modelo. Se dibuja como artefacto porque se escribe, se versiona y se publica igual que el código. | It is the system instruction or template the model receives. It is drawn as an artifact because it gets written, versioned and released just like code.', 'Ponerlo en el diagrama ayuda cuando varias piezas comparten la misma plantilla o cuando un cambio de texto puede romper algo. | Showing it helps when several pieces share the same template or when a wording change can break something.'],
     s: 'b 0 0 -12 340 220 12;b -20 0 0 130 160 6;b -14 -4 6 130 160 6;b -8 -8 12 130 160 6 k;g -8 -30 18.300 96 5;g -8 30 18.300 96 3;chip 120 40 50;a 62 20 90 30 .5 k;b 110 -70 0 60 40 14', m: [[-8, -30, 40], [-60, 78, 20], [120, 40, 32]],
     p: [['Instrucciones | Instructions', 'Tono, límites y formato. | Tone, limits and format.'], ['Versiones | Versions', 'Las anteriores siguen a la mano. | Earlier ones stay at hand.'], ['Modelo | Model', 'Las lee en cada llamada. | Reads them on every call.']],
@@ -73,7 +73,7 @@ export default {
     g: ['agent-harness', 'llm-tracing', 'llm-as-a-judge'],
   },
   'ai:memory': {
-    t: 'Memoria de un agente: símbolo, diagrama y ejemplo | AI agent memory diagram: symbol and example',
+    t: 'Símbolo de memoria de un agente en UML: uso y ejemplo | AI agent memory symbol in UML: notation and example',
     w: ['Es lo que el agente conserva entre turnos o entre sesiones: preferencias, hechos o un resumen de lo hablado. El modelo no recuerda; alguien guarda y alguien vuelve a poner ese texto en el contexto. | It is what the agent keeps between turns or sessions: preferences, facts or a summary of the conversation. The model does not remember; something stores that text and something puts it back in the context.', 'Dibújala separada de la base de datos del negocio, porque tiene otra vida: se resume, caduca y la persona puede pedir borrarla. | Draw it apart from the business database because it lives differently: it gets summarized, expires, and the person can ask to erase it.'],
     s: 'b 0 0 -12 360 230 12;robot -100 0 .95;cabinet 80 -20 30;a -60 -30 20 -30 .5 k;a 20 26 -60 26 .5;doc 120 84 feliz 1.3', m: [[-100, 0, 144], [80, -20, 144], [120, 84, 84]],
     p: [['Agente | Agent', 'Escribe lo que vale la pena guardar. | Writes down what is worth keeping.'], ['Memoria | Memory', 'Sobrevive al cierre de la sesión. | Outlives the session.'], ['Recuerdo | A memory', 'Vuelve al contexto si viene al caso. | Returns to the context when relevant.']],
@@ -84,7 +84,7 @@ export default {
     g: ['agent-long-term-memory', 'agent-harness', 'cosine-similarity'],
   },
   'ai:rag': {
-    t: 'Pipeline RAG con LLM: símbolo, diagrama y ejemplo | LLM RAG pipeline: diagram, symbol and example',
+    t: 'Símbolo de RAG en UML («ai:rag»): notación y ejemplo | RAG symbol in UML («ai:rag»): notation and example',
     w: ['Un pipeline RAG busca en tus documentos los fragmentos que hablan de la pregunta y se los da al modelo para que conteste con ellos. Son las siglas de retrieval-augmented generation. | A RAG pipeline searches your documents for the passages that match the question and hands them to the model so it can answer from them. It stands for retrieval-augmented generation.', 'Este símbolo resume el recorrido en una sola pieza. Úsalo en la vista general; en la vista de detalle ábrelo en sus partes: embeddings, índice vectorial, reordenamiento y modelo. | This symbol sums up the whole path in one piece. Use it in the overview; in the detailed view, open it into its parts: embeddings, vector index, reranking and model.'],
     s: 'RAG', m: [],
     p: [['Pregunta | Question', 'Entra como la escribió la persona. | Enters as the person wrote it.'], ['Índice | Index', 'Busca por significado y por palabras. | Searches by meaning and by words.'], ['Selección | Selection', 'Deja los fragmentos que contestan. | Keeps the passages that answer.'], ['Modelo | Model', 'Responde con ellos y los cita. | Answers with them and cites them.']],
@@ -95,7 +95,7 @@ export default {
     g: ['rag', 'reranking', 'cosine-similarity'],
   },
   'ai:vector-store': {
-    t: 'Base de datos vectorial: símbolo, diagrama y ejemplo | Vector database diagram: symbol and example',
+    t: 'Símbolo de base de datos vectorial en diagramas: ejemplo | Vector database symbol for architecture diagrams: example',
     w: ['Guarda embeddings y encuentra los más cercanos a uno dado. Puede ser un producto dedicado o una extensión de tu base de datos, como pgvector en PostgreSQL. | It stores embeddings and finds the ones closest to a given vector. It can be a dedicated product or an extension of your database, such as pgvector in PostgreSQL.', 'Junto a cada vector van el texto y sus datos: de qué documento salió, a quién le toca verlo y de cuándo es. | Next to each vector go the text and its metadata: which document it came from, who may see it and how old it is.'],
     s: 'b 0 0 -12 360 260 12;db -90 -40 40;c 70 20 0 100 4;c 40 10 4 6 26;c 62 -6 4 6 34 k;c 82 14 4 6 30 k;c 66 34 4 6 40 k;c 130 -30 4 6 22;c 10 60 4 6 20;c 120 70 4 6 28;ld 36 -26 4.300 104 -26 4.300 104 54 4.300 36 54 4.300 36 -26 4.300', m: [[-90, -40, 98], [62, -6, 58], [130, -30, 44]],
     p: [['Índice | Index', 'Vectores con su texto y su origen. | Vectors with their text and source.'], ['Vecinos | Neighbors', 'Los más cercanos a la pregunta. | The closest to the question.'], ['Lejanos | Far away', 'Otro tema: no se traen. | Another topic: not returned.']],
@@ -106,7 +106,7 @@ export default {
     g: ['cosine-similarity', 'rag', 'database-indexes'],
   },
   'ai:embedding': {
-    t: 'Embeddings en un diagrama: símbolo y ejemplo | Embeddings in a diagram: symbol and example',
+    t: 'Símbolo de embeddings en un diagrama: notación y ejemplo | Embeddings symbol for diagrams: notation and example',
     w: ['Convierte texto o imágenes en una lista de números que representa su significado. Dos textos que hablan de lo mismo quedan cerca, aunque no compartan palabras. | It turns text or images into a list of numbers that represents their meaning. Two texts about the same thing end up close, even with no words in common.', 'Es una pieza propia porque tiene versión: si cambias de modelo de embeddings, hay que volver a calcular todo el índice. | It is a piece of its own because it has a version: if you change the embedding model, the whole index must be computed again.'],
     s: 'b 0 0 -12 400 190 12;doc -150 0 feliz 1.5;booth -30 0;' + Array.from({ length: 6 }, (_, i) => `b ${50 + i * 24} 0 0 18 60 ${[34, 14, 50, 22, 42, 10][i]} ${i === 2 ? 'k' : ''}`).join(';') + ';a -124 0 -64 0 .5 k;a 2 0 36 0 .5 k', m: [[-150, 0, 92], [-30, 0, 98], [98, 0, 74]],
     p: [['Texto | Text', 'Una frase, un párrafo o una imagen. | A sentence, a paragraph or an image.'], ['Modelo | Model', 'El mismo para guardar y para buscar. | The same one to store and to search.'], ['Vector | Vector', 'Cientos o miles de números. | Hundreds or thousands of numbers.']],
@@ -117,7 +117,7 @@ export default {
     g: ['cosine-similarity', 'rag', 'attention-mechanism'],
   },
   'ai:knowledge': {
-    t: 'Fuente de conocimiento para RAG: símbolo y ejemplo | Knowledge source for RAG: symbol and example',
+    t: 'Símbolo de fuente de conocimiento en diagramas: ejemplo | Knowledge source symbol for diagrams: notation and example',
     w: ['Son los documentos originales: manuales, políticas, tickets o páginas. De aquí salen los fragmentos que después se buscan, y aquí se corrige una respuesta equivocada. | These are the original documents: manuals, policies, tickets or pages. The passages you search later come from here, and this is where a wrong answer gets fixed.', 'Sepárala del índice. La fuente es la verdad; el índice es una copia que se puede borrar y volver a construir. | Keep it apart from the index. The source is the truth; the index is a copy you can delete and rebuild.'],
     s: 'b 0 0 -12 360 210 12;cabinet -90 -20 34;b 30 10 0 60 80 6;b 32 8 6 60 80 6;b 30 10 12 60 80 6 k;g 30 10 18.300 42 5;doc 130 30 feliz 1.4;a 66 14 100 22 .5 k', m: [[-90, -20, 146], [30, 10, 40], [130, 30, 88]],
     p: [['Fuente | Source', 'Donde vive el documento original. | Where the original document lives.'], ['Documento | Document', 'Con dueño, fecha y permisos. | With an owner, a date and permissions.'], ['Fragmento | Passage', 'Lo que llega al índice. | What reaches the index.']],
@@ -128,7 +128,7 @@ export default {
     g: ['rag', 'reranking'],
   },
   'ai:guardrail': {
-    t: 'Guardrails de IA: símbolo, diagrama y ejemplo | AI guardrails diagram: symbol and example',
+    t: 'Símbolo de guardrail de IA en UML: notación y ejemplo | AI guardrail symbol in UML: notation and example',
     w: ['Un guardrail revisa lo que entra al modelo o lo que sale de él: datos personales, instrucciones escondidas, temas prohibidos o un formato que no cumple. | A guardrail checks what goes into the model or what comes out: personal data, hidden instructions, forbidden topics or a format that does not comply.', 'Extiende a Constraint de UML porque es una regla que se tiene que cumplir. Va sobre el camino, entre dos piezas, y no colgado a un lado. | It extends the UML Constraint because it is a rule that must hold. It goes on the path, between two pieces, not hanging off to the side.'],
     s: 'b 0 0 -12 400 210 12;gate 0 10;box -130 0 angry 1.5;msg -120 70 feliz 1.4;robot 130 0 .95;a -96 40 -52 40 .5 k;ld 52 10 .3 98 4 .3', m: [[-130, 0, 74], [0, 10, 76], [130, 0, 146]],
     p: [['Lo que llega | What arrives', 'Puede traer algo que no debe pasar. | It may carry something that must not pass.'], ['Guardrail | Guardrail', 'Deja pasar, limpia o detiene. | Lets through, cleans or stops.'], ['Agente | Agent', 'Solo ve lo que ya se revisó. | Only sees what was checked.']],
@@ -139,7 +139,7 @@ export default {
     g: ['llm-guardrails', 'web-vulnerabilities', 'agent-harness'],
   },
   'ai:judge': {
-    t: 'Evaluador LLM-as-judge: símbolo, diagrama y ejemplo | LLM-as-judge evaluator: symbol, diagram and example',
+    t: 'Símbolo de evaluador LLM en UML («ai:judge»): uso y ejemplo | LLM evaluator symbol in UML («ai:judge»): notation, example',
     w: ['Mide si las respuestas son buenas. Puede ser otro modelo con una rúbrica, un conjunto de pruebas o una métrica calculada, y casi siempre conviene combinar las tres. | It measures whether answers are good. It can be another model with a rubric, a test set or a computed metric, and combining the three usually works best.', 'No está en el camino de la persona: lee respuestas ya dadas y deja una calificación que sirve para decidir si un cambio se publica. | It is not on the path of the person: it reads answers already given and leaves a score that helps decide whether a change ships.'],
     s: 'b 0 0 -12 400 210 12;doc -150 -10 feliz 1.4;doc -112 10 worry 1.4;booth 0 0;b 110 40 0 28 40 20;b 142 40 0 28 40 44 k;b 174 40 0 28 40 32;a -86 0 -32 0 .5 k;a 32 10 88 30 .5 k', m: [[-150, -10, 90], [0, 0, 98], [142, 40, 68]],
     p: [['Respuestas | Answers', 'Reales o de un conjunto de prueba. | Real ones or from a test set.'], ['Evaluador | Evaluator', 'Aplica la misma rúbrica a todas. | Applies the same rubric to all.'], ['Calificación | Score', 'Se compara con la versión anterior. | Compared with the previous version.']],
@@ -150,7 +150,7 @@ export default {
     g: ['llm-as-a-judge', 'llm-tracing', 'agent-harness'],
   },
   'ai:hitl': {
-    t: 'Human in the loop: símbolo, diagrama y ejemplo | Human in the loop diagram: symbol and example',
+    t: 'Símbolo de human in the loop en un diagrama: uso y ejemplo | Human in the loop symbol for diagrams: notation and example',
     w: ['Es la persona que aprueba, corrige o rechaza un paso antes de que siga. Extiende a Actor porque está fuera del software, aunque el flujo dependa de ella. | It is the person who approves, corrects or rejects a step before it continues. It extends Actor because they are outside the software, even if the flow depends on them.', 'Lo que se dibuja importa: quién decide, sobre qué y qué pasa mientras nadie contesta. | What you draw matters: who decides, on what, and what happens while nobody answers.'],
     s: 'b 0 0 -12 400 220 12;robot -130 0 .9;gate 0 20;console 120 -40;doc 120 60 feliz 1.6;a -92 20 -54 20 .5 k;ld 54 20 .3 94 40 .3', m: [[-130, 0, 140], [0, 20, 78], [120, 60, 96]],
     p: [['Agente | Agent', 'Propone la acción y se detiene. | Proposes the action and stops.'], ['Pausa | Pause', 'El estado queda guardado. | The state is saved.'], ['Persona | Person', 'Aprueba, cambia o rechaza. | Approves, edits or rejects.']],

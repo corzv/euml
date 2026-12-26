@@ -17,6 +17,7 @@ import SYSTEM from './symbols-system.mjs';
 import UML from './symbols-uml.mjs';
 import LINKS from './connectors.mjs';
 import { TOOL_PAGES } from './tools.mjs';
+import { checkTitles, mainTopic, topicLinker } from './topics.mjs';
 
 const GUIDES = { ...AI, ...SYSTEM, ...UML };
 const EDITOR = import.meta.env?.PUBLIC_EDITOR_URL ?? 'https://app.euml.dev';
@@ -79,21 +80,22 @@ const kit = (lang) => {
     if (u <= rs.length) h += notas.length ? `<div class="seg">${tramo(u, rs.length)}</div>` : tramo(u, rs.length);
     return `<div class="ed${notas.length ? ' con-n' : ''}"><div class="ed-b"><span>${archivo}</span>${boton}</div><div class="ed-c" id="${id}" role="group" aria-label="${L('Código', 'Code')}">${h}</div></div>`;
   };
-  const sino = (g) => `<div class="sino"><div><h3>${L('Úsalo si', 'Use it if')}</h3><ul>${g.u.map((x) => `<li>${enlaza(t(x))}</li>`).join('')}</ul></div><div class="no"><h3>${L('Mejor otra cosa si', 'Pick something else if')}</h3><ul>${g.n.map((x) => `<li>${enlaza(t(x))}</li>`).join('')}</ul></div></div>`;
+  const sino = (g) => `<div class="sino"><div><h3>${L('Úsalo si', 'Use it if')}</h3><ul>${g.u.map((x) => `<li>${temas(enlaza(t(x)))}</li>`).join('')}</ul></div><div class="no"><h3>${L('Mejor otra cosa si', 'Pick something else if')}</h3><ul>${g.n.map((x) => `<li>${temas(enlaza(t(x)))}</li>`).join('')}</ul></div></div>`;
   let cara = 0;
   const errores = (l, semilla = 0) => `<div class="tro">${l.map(([d, w, r]) => { const i = semilla + cara++; return `<div><div class="dicho">${busto(['alex', 'nia', 'beto', 'vera'][i % 4], ['panico', 'uff', 'furia', 'mareo'][i % 3])}<h3 class="glo">${t(d)}</h3></div><div><p>${t(w)}</p><p><b>${L('Arreglo.', 'Fix.')}</b> ${t(r)}</p></div></div>`; }).join('')}</div>`;
   const terminos = (l) => `<dl class="term" style="--n:${l.length % 3 ? 2 : 3}">${l.map(([a, b]) => `<div><dt>${t(a)}</dt><dd>${t(b)}</dd></div>`).join('')}</dl>`;
   // «ai:llm» o «sync» en un texto llevan a su página
   const enlaza = (x) => x.replace(/«([a-z:-]+)»/gi, (m, k) => { const s = SYMBOLS.find((q) => q.stereotype === k), c = !s && CONNECTORS.find((q) => q.type === k); return s || c ? `<a href="${s ? symbolHref(s) : connectorHref(c)}">${m}</a>` : m; });
+  const temas = topicLinker(lang);
   const escenaDe = (g, label) => (g.s === 'RAG' ? ragIso() : heroe(g.s.replace(/;+\s*$/, '').replace(/;\s*;/g, ';'), g.m, label));
-  return { t, L, dibujo, abrir, codigo, sino, errores, terminos, enlaza, escenaDe };
+  return { t, L, dibujo, abrir, codigo, sino, errores, terminos, enlaza, temas, escenaDe };
 };
 
 /** Marco común: hero, nav flotante, capítulos, índice y cierre. */
-function marco({ lang, migas, titulo, def, botones, md, escena: dib, num, meta, nav, caps, rel, relTitulo, cierre, ant, sig }) {
+function marco({ lang, migas, titulo, def, botones, ficha = '', md, escena: dib, num, meta, nav, caps, rel, relTitulo, cierre, ant, sig }) {
   const { t, L } = kit(lang), usados = new Set(), caps2 = caps.map((c) => { let id = idDe(c.t); while (usados.has(id)) id += '-2'; usados.add(id); return { ...c, id }; });
   return ligero(limpio(`<article class="fic"><header class="hero"><div class="w"><nav class="migas" aria-label="${L('Ruta', 'Breadcrumb')}">${migas.map(([x, h]) => `<a href="${h}">${x}</a>`).join('')}</nav>
-  <div class="hero-g"><div class="hero-t"><h1>${titulo}</h1><p class="def">${def}</p><div class="bts">${botones}${md ? `<button class="sec" type="button" data-md="${md}.md">${L('Copiar para IA', 'Copy for AI')}</button>` : ''}</div></div><figure class="hero-d">${dib}</figure></div>
+  <div class="hero-g"><div class="hero-t"><h1>${titulo}</h1><p class="def">${def}</p><div class="bts">${botones}${md ? `<button class="sec" type="button" data-md="${md}.md">${L('Copiar para IA', 'Copy for AI')}</button>` : ''}</div>${ficha}</div><figure class="hero-d">${dib}</figure></div>
   <ol class="nums hero-n" style="--n:${num.length}">${num.map(([a, b]) => `<li><b>${t(a)}</b><span>${t(b)}</span></li>`).join('')}</ol>
   ${meta?.length ? `<dl class="meta">${meta.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>` : ''}</div></header>
   ${nav}
@@ -118,6 +120,12 @@ function tarjeta(ruta, lang) {
   const [name, text, icono] = { '/specification': [L('Especificación', 'Specification'), L('El archivo .euml, la notación y cada regla del perfil', 'The .euml file, the notation and every rule of the profile'), 'component'], '/specification/symbols': [L('Símbolos', 'Symbols'), L(`Los ${SYMBOLS.length}, con ejemplo y cuándo usarlos`, `All ${SYMBOLS.length}, with an example and when to use them`), 'agent'], '/specification/connectors': [L('Conectores', 'Connectors'), L('Qué dice cada tipo de línea', 'What each type of line says'), 'router'], '/pricing': [L('Precios', 'Pricing'), L('Qué incluye cada plan', 'What each plan includes'), 'package'] }[ruta2];
   return { href: ruta2, name, text, ob: glifo(icono) };
 }
+/** La ficha del catálogo que va arriba en un símbolo o conector: quien llegó buscando el concepto la ve sin bajar. */
+function fichaArriba(clave, g, lang) {
+  const x = mainTopic(clave, g.g), { href, ob } = tarjeta(x.slug, lang);
+  const lema = x.same ? de(lang)('La explicación completa | The full explanation') : de(lang)('Para profundizar | Go deeper');
+  return `<a class="ficha-a" href="${href}"><span class="ob" aria-hidden="true">${ob}</span><span><small>${lema}</small><b>${x.title[lang]}</b></span></a>`;
+}
 const miniatura = (x) => escena(x.s.replace(/;+\s*$/, ''), 230, 170);
 // Solo el grupo de la página: con los 49 la nav no cabe en la pantalla.
 const navSimbolos = (lang, s) => riel(KIND_NAMES[s.kind], lang === 'es' ? 'Símbolos' : 'Symbols', '/specification/symbols', [SYMBOLS.filter((x) => x.kind === s.kind).map((x) => [symbolHref(x), x.name])], symbolHref(s));
@@ -127,6 +135,7 @@ const navTools = (lang, sel) => riel(lang === 'es' ? 'Herramientas' : 'Tools', '
 /* ---------- símbolo ---------- */
 const recorta = (s, n = 160) => (s.length <= n ? s : `${s.slice(0, n).replace(/[\s,.;:]+\S*$/, '')}.`);
 const orden = KINDS.flatMap((k) => SYMBOLS.filter((s) => s.kind === k));
+const symbolTitle = (s, lang) => { const g = GUIDES[s.stereotype], marca = `«${s.stereotype}»`; return g.t ? de(lang)(g.t) : lang === 'es' ? `Símbolo de ${s.name} (${marca}): uso y ejemplo` : `${s.name} symbol (${marca}): meaning and example`; };
 export function symbolPage(s, lang) {
   setCatalogLang(lang);
   const k = kit(lang), { t, L } = k, g = GUIDES[s.stereotype], path = symbolHref(s), i = orden.indexOf(s), doc = exampleDoc(g, s.name, lang), ej = symbolExample(s);
@@ -134,17 +143,17 @@ export function symbolPage(s, lang) {
   const datos = [[L('Estereotipo', 'Stereotype'), marca], [L('Extiende', 'Extends'), `${s.extends}, ${L('metaclase de UML 2.5', 'a UML 2.5 metaclass')}`], [L('Origen', 'Origin'), ORIGIN_NAMES[s.origin]], [L('Grupo', 'Group'), KIND_NAMES[s.kind]], [L('Diagramas', 'Diagrams'), s.diagrams.length > 9 ? L('Todos', 'All of them') : diagramNames(s).join(', ')], ...(s.compartments?.length ? [[L('Compartimentos', 'Compartments'), s.compartments.map((c) => COMPARTMENT_NAMES[c]).join(', ')]] : [])];
   if (datos.length % 2) datos.push([L('Ícono', 'Icon'), s.icon]);
   const caps = [
-    { t: L('Qué representa', 'What it stands for'), h: `<div class="abre"><div>${g.w.map((p, j) => `<p class="${j ? '' : 'ini-p'}">${t(p)}</p>`).join('')}</div><div class="glifo-g"><span aria-hidden="true">${glifo(s.icon)}</span><code>${marca}</code></div></div>` },
+    { t: L('Qué representa', 'What it stands for'), h: `<div class="abre"><div>${g.w.map((p, j) => `<p class="${j ? '' : 'ini-p'}">${k.temas(t(p))}</p>`).join('')}</div><div class="glifo-g"><span aria-hidden="true">${glifo(s.icon)}</span><code>${marca}</code></div></div>` },
     { t: L('Ejemplo en un diagrama', 'Example in a diagram'), h: `<figure class="lam-dg">${k.dibujo(doc, g.d.kind ? 520 : 0)}<figcaption>${t(g.d.cap)}</figcaption>${k.abrir(`?library=${ej}`)}</figure><div class="apt"><h3>${L('El mismo ejemplo en texto', 'The same example as text')}</h3>${k.codigo(`${ej}.euml`, toNotation(doc))}</div>` },
     { t: L('Cuándo usarlo', 'When to use it'), h: k.sino(g) },
     { t: L('El error más común', 'The most common mistake'), h: k.errores([g.e], i) },
     { t: L('Cómo se dibuja', 'How it is drawn'), h: `${formas ? `<p>${L('El mismo elemento se puede presentar de cuatro maneras. El modelo no cambia: eliges la que mejor le sirva a quien lee.', 'The same element can be shown in four ways. The model does not change: pick the one that serves your reader best.')}</p><div class="formas">${formas.map((p) => `<figure><div>${stringify(paint(symbolDoc(s, p), { embedStyles: false, title: `${s.name}, ${PRESENTATION_NAMES[p]}` }))}</div><figcaption>${PRESENTATION_NAMES[p]}</figcaption></figure>`).join('')}</div>` : `<p>${L('Es una forma del estándar UML 2.5, así que se dibuja siempre igual.', 'It is a standard UML 2.5 shape, so it is always drawn the same way.')}</p>`}${k.terminos(datos)}` },
   ];
   const nombre = t(s.name), ant = orden[i - 1], sig = orden[i + 1];
-  const title = g.t ? t(g.t) : L(`${nombre} (${marca}): símbolo, uso y ejemplo`, `${nombre} symbol (${marca}): meaning and example`);
+  const title = symbolTitle(s, lang);
   const description = recorta(`${s.description} ${L(`Qué representa ${marca}, un ejemplo, cuándo usarlo y el error más común.`, `What ${marca} means, an example diagram, when to use it and a common mistake.`)}`);
   const html = marco({ lang, migas: [[L('Especificación', 'Specification'), '/specification'], [L('Símbolos', 'Symbols'), '/specification/symbols'], [KIND_NAMES[s.kind], `/specification/symbols#cat-${s.kind}`]], titulo: nombre, def: s.description,
-    botones: `<a class="pri" href="#${idDe(caps[1].t)}">${L('Ver el ejemplo', 'See the example')}</a>`, md: path, escena: k.escenaDe(g, L(`Escena que explica ${nombre}`, `Scene explaining ${nombre}`)), num: g.p,
+    botones: `<a class="pri" href="#${idDe(caps[1].t)}">${L('Ver el ejemplo', 'See the example')}</a>`, ficha: fichaArriba(s.stereotype, g, lang), md: path, escena: k.escenaDe(g, L(`Escena que explica ${nombre}`, `Scene explaining ${nombre}`)), num: g.p,
     meta: datos.slice(0, 4), nav: navSimbolos(lang, s), caps, relTitulo: L('Sigue con', 'Read next'),
     rel: [...g.g.map((x) => tarjeta(x, lang)), ...relatedSymbols(s, 12).filter((r) => !g.g.includes(symbolHref(r)))].slice(0, g.g.length % 2 ? g.g.length + 1 : g.g.length + 2).map((r) => (r.href ? r : tarjeta(symbolHref(r), lang))),
     cierre: [L('Llévalo a tu sistema', 'Bring it to your system'), L('El editor abre con el diagrama de esta página. Cambia los nombres por los tuyos.', 'The editor opens with this page\'s diagram. Swap the names for yours.'), `${EDITOR}/?library=${ej}`, L('Abrir el editor', 'Open the editor')],
@@ -155,27 +164,35 @@ export function symbolPage(s, lang) {
 /* ---------- conector ---------- */
 const ordenC = GRUPOS.flatMap((g) => CONNECTORS.filter((c) => grupo(c) === g));
 const nombreGrupo = (g, L) => ({ flow: L('Flujo entre servicios', 'Flow between services'), ai: L('Agentes e IA', 'Agents and AI'), uml: L('Relaciones de UML', 'UML relationships') })[g];
+const connectorTitle = (c, lang) => { const g = LINKS[c.type]; return g.t ? de(lang)(g.t) : lang === 'es' ? `${c.name}: conector, notación y ejemplo` : `${c.name} connector: notation, meaning and example`; };
 export function connectorPage(c, lang) {
   setCatalogLang(lang);
   const k = kit(lang), { t, L } = k, g = LINKS[c.type], path = connectorHref(c), i = ordenC.indexOf(c), doc = exampleDoc(g, c.name, lang), ej = connectorExample(c), gr = nombreGrupo(grupo(c), L);
   const datos = [[L('Tipo', 'Type'), `<code>${c.type}</code>`], [L('Operador en texto', 'Text operator'), `<code>${esc(c.op)}</code>`], [L('Grupo', 'Group'), gr], [L('Multiplicidad en las puntas', 'Multiplicity at the ends'), c.ends ? L('Sí', 'Yes') : 'No']];
   const caps = [
-    { t: L('Qué dice esta línea', 'What this line says'), h: `<div class="abre"><p class="ini-p">${t(g.w[0])}</p><figure class="trazo">${muestra(c)}</figure></div>` },
+    { t: L('Qué dice esta línea', 'What this line says'), h: `<div class="abre"><p class="ini-p">${k.temas(t(g.w[0]))}</p><figure class="trazo">${muestra(c)}</figure></div>` },
     { t: L('Ejemplo en un diagrama', 'Example in a diagram'), h: `<figure class="lam-dg">${k.dibujo(doc, g.d.kind ? 520 : 0)}<figcaption>${t(g.d.cap)}</figcaption>${k.abrir(`?library=${ej}`)}</figure>` },
     { t: L('Cuándo usarlo', 'When to use it'), h: k.sino(g) },
     { t: L('El error más común', 'The most common mistake'), h: k.errores([g.e], i) },
     { t: L('Cómo se escribe', 'How it is written'), h: `<p>${L(`En la notación de texto se escribe con el operador <code>${esc(c.op)}</code>. En el archivo .euml es <code>"type": "${c.type}"</code>.`, `In the text notation it is written with the <code>${esc(c.op)}</code> operator. In the .euml file it is <code>"type": "${c.type}"</code>.`)}</p>${k.codigo(`${ej}.euml`, toNotation(doc))}${k.terminos(datos)}` },
   ];
   const ant = ordenC[i - 1], sig = ordenC[i + 1], nombre = c.name;
-  const title = g.t ? t(g.t) : L(`${nombre}: conector, notación y ejemplo`, `${nombre} connector: notation, meaning and example`);
+  const title = connectorTitle(c, lang);
   const description = recorta(`${c.description} ${L('Qué significa la línea, un diagrama de ejemplo, cuándo usarla y el error más común.', 'What the line means, an example diagram, when to use it and a common mistake.')}`);
   const html = marco({ lang, migas: [[L('Especificación', 'Specification'), '/specification'], [L('Conectores', 'Connectors'), '/specification/connectors'], [gr, `/specification/connectors#cat-${grupo(c)}`]], titulo: nombre, def: c.description,
-    botones: `<a class="pri" href="#${idDe(caps[1].t)}">${L('Ver el ejemplo', 'See the example')}</a>`, md: path, escena: k.escenaDe(g, L(`Escena que explica ${nombre}`, `Scene explaining ${nombre}`)), num: g.p, meta: datos.slice(0, 3),
+    botones: `<a class="pri" href="#${idDe(caps[1].t)}">${L('Ver el ejemplo', 'See the example')}</a>`, ficha: fichaArriba(c.type, g, lang), md: path, escena: k.escenaDe(g, L(`Escena que explica ${nombre}`, `Scene explaining ${nombre}`)), num: g.p, meta: datos.slice(0, 3),
     nav: navConectores(lang, c), caps, relTitulo: L('Sigue con', 'Read next'),
     rel: [...g.g.map((x) => tarjeta(x, lang)), ...relatedConnectors(c, 2).map((r) => ({ href: connectorHref(r), name: r.name, text: r.description, ob: muestra(r), linea: true }))].slice(0, g.g.length % 2 ? g.g.length + 1 : g.g.length + 2),
     cierre: [L('Llévalo a tu sistema', 'Bring it to your system'), L('El editor abre con el diagrama de esta página. Cambia los nombres por los tuyos.', 'The editor opens with this page\'s diagram. Swap the names for yours.'), `${EDITOR}/?library=${ej}`, L('Abrir el editor', 'Open the editor')],
     ant: ant && [ant.name, connectorHref(ant)], sig: sig && [sig.name, connectorHref(sig)] });
   return { html, title, description, name: nombre, path };
+}
+
+// Los nombres del catálogo cambian con el idioma, así que cada título se arma con el suyo puesto.
+{
+  const pages = [...SYMBOLS.map((s) => ({ kind: 'symbol', key: s.stereotype, title: {}, de: (l) => symbolTitle(s, l) })), ...CONNECTORS.map((c) => ({ kind: 'connector', key: c.type, title: {}, de: (l) => connectorTitle(c, l) }))];
+  for (const lang of ['es', 'en']) { setCatalogLang(lang); for (const p of pages) p.title[lang] = p.de(lang); }
+  checkTitles(pages);
 }
 
 /* ---------- herramienta ---------- */

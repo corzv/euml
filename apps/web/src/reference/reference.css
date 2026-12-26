@@ -2,6 +2,12 @@
 .ref .cuerpo a:not([class]) { color: inherit; text-underline-offset: 3px; }
 .ref .abre { align-items: stretch; }
 .ref .abre .una-t, .ref .abre p + p { margin-top: 14px; }
+/* La ficha del catálogo que explica el concepto, bajo los botones del hero */
+.ref .ficha-a { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; align-items: center; max-width: 440px; margin-top: 20px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--sheet); color: inherit; text-decoration: none; }
+.ref .ficha-a:hover { border-color: var(--ink); }
+.ref .ficha-a .ob svg { display: block; width: 100%; height: auto; }
+.ref .ficha-a small { display: block; margin-bottom: 2px; font-size: 13.5px; color: var(--ink-2); }
+.ref .ficha-a b { font-size: 16px; line-height: 1.3; }
 /* El símbolo de verdad, grande, junto a su explicación */
 .ref .glifo-g { display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; gap: 10px; min-height: 210px; margin: 0; padding: 22px; border-radius: 10px; background: var(--tono); }
 .ref .glifo-g svg { display: block; width: 116px; height: 116px; }

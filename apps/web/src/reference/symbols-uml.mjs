@@ -3,7 +3,7 @@
 const B = 'b 0 0 -12 380 210 12;';
 export default {
   class: {
-    t: 'Clase en UML: símbolo, notación y ejemplo | UML class symbol: notation and example',
+    t: 'Símbolo de clase en UML: notación y ejemplo | UML class symbol: notation and example',
     w: ['Una clase describe a todos los objetos que comparten los mismos datos y el mismo comportamiento. Se dibuja como una caja con tres partes: nombre, atributos y operaciones. | A class describes every object that shares the same data and behavior. It is drawn as a box with three parts: name, attributes and operations.', 'El signo al inicio de cada renglón dice quién puede usarlo: + todos, - solo la clase, # también sus hijas y ~ el mismo paquete. | The sign at the start of each line says who may use it: + everyone, - only the class, # also its subclasses and ~ the same package.'],
     s: B + 'b -40 0 0 150 110 26;b -40 0 26 150 110 34 k;b -40 0 60 150 110 26;g -40 0 86.300 90 2;b 110 -30 0 46 46 34;b 110 50 0 46 46 34;ld 40 -10 .3 84 -28 .3;ld 40 20 .3 84 46 .3', m: [[-40, 0, 104], [-40, 60, 46], [-40, 60, 10], [110, 50, 54]],
     p: [['Nombre | Name', 'Un sustantivo en singular. | A singular noun.'], ['Atributos | Attributes', 'Lo que recuerda. | What it remembers.'], ['Operaciones | Operations', 'Lo que sabe hacer. | What it can do.'], ['Objetos | Objects', 'Cada uno con sus valores. | Each with its own values.']],
@@ -14,7 +14,7 @@ export default {
     g: ['coupling-and-cohesion', 'layered-architecture'],
   },
   interface: {
-    t: 'Interfaz en UML: símbolo, notación y ejemplo | UML interface symbol: notation and example',
+    t: 'Símbolo de interfaz en UML: notación y ejemplo | UML interface symbol: notation and example',
     w: ['Una interfaz es una lista de operaciones que alguien se compromete a ofrecer, sin decir cómo. Quien la usa depende de esa promesa y no de quien la cumple. | An interface is a list of operations someone commits to provide, without saying how. Whoever uses it depends on that promise and not on who keeps it.'],
     s: B + 'b 0 0 0 40 150 60;r -14 14 20 44 75;b -120 0 0 56 70 34;b 120 -44 0 56 60 34 k;b 120 44 0 56 60 34;l -92 0 .3 -20 0 .3;ld 20 -30 .3 92 -44 .3;ld 20 30 .3 92 44 .3', m: [[-120, 0, 54], [0, 0, 80], [120, -44, 54]],
     p: [['Quien la usa | The user', 'Solo conoce la promesa. | Only knows the promise.'], ['Interfaz | Interface', 'Dice qué, no cómo. | Says what, not how.'], ['Quien la cumple | The implementer', 'Se puede cambiar por otro. | Can be swapped for another.']],
@@ -85,7 +85,7 @@ export default {
     g: ['acid-transactions', 'coupling-and-cohesion'],
   },
   usecase: {
-    t: 'Caso de uso en UML: símbolo y ejemplo | UML use case symbol: notation and example',
+    t: 'Símbolo de caso de uso en UML: notación y ejemplo | UML use case symbol: notation and example',
     w: ['Un caso de uso es algo que un actor quiere lograr con el sistema: comprar un boleto, cerrar el mes. Se nombra con un verbo y se dibuja como un óvalo dentro del límite del sistema. | A use case is something an actor wants to achieve with the system: buy a ticket, close the month. It is named with a verb and drawn as an oval inside the system boundary.'],
     s: 'b 40 0 -12 280 220 12;b 40 0 0 250 190 4 d;c 40 -40 0 40 14 k;c 90 50 0 40 14;c -30 50 0 40 14;doc -160 20 feliz 1.8;l -136 10 .3 -2 -30 .3;l -136 24 .3 -70 44 .3', m: [[-160, 20, 102], [40, -40, 34], [150, -70, 24]],
     p: [['Actor | Actor', 'Tiene el objetivo. | Has the goal.'], ['Caso de uso | Use case', 'Termina con algo de valor. | Ends with something of value.'], ['Límite | Boundary', 'Lo que el sistema promete hacer. | What the system promises to do.']],
@@ -96,7 +96,7 @@ export default {
     g: ['layered-architecture', 'rest-api'],
   },
   action: {
-    t: 'Acción en un diagrama de actividad UML: símbolo y ejemplo | UML activity diagram action: symbol and example',
+    t: 'Símbolo de acción en un diagrama de actividad UML: ejemplo | UML action symbol in activity diagrams: notation and example',
     w: ['Una acción es un paso que se completa: revisar inventario, cobrar, enviar aviso. Se escribe con un verbo y se dibuja con las esquinas redondas. | An action is a step that gets completed: check stock, charge, send notice. It is written with a verb and drawn with round corners.'],
     s: B + 'b -120 0 0 70 70 18;b 0 0 0 70 70 18 k;b 120 0 0 70 70 18;a -80 0 -40 0 .5 k;a 40 0 80 0 .5 k', m: [[-120, 0, 38], [0, 0, 38], [120, 0, 38]],
     p: [['Antes | Before', 'Termina y entrega el turno. | Finishes and hands over.'], ['Acción | Action', 'Un verbo y su objeto. | A verb and its object.'], ['Después | After', 'Empieza cuando la anterior acaba. | Starts when the previous one ends.']],
@@ -117,7 +117,7 @@ export default {
     g: ['saga-pattern', 'acid-transactions'],
   },
   state: {
-    t: 'Estado en un diagrama de estados UML: símbolo y ejemplo | UML state diagram symbol: states and example',
+    t: 'Símbolo de estado en un diagrama de estados UML: ejemplo | UML state symbol in state diagrams: notation and example',
     w: ['Un estado es una situación en la que algo se queda hasta que pasa un evento: un pedido pendiente, una sesión abierta. Puede hacer algo al entrar, mientras dura y al salir. | A state is a situation in which something stays until an event happens: a pending order, an open session. It can do something on entry, while it lasts and on exit.'],
     s: B + 'c -110 0 0 44 14;c 20 0 0 44 14 k;c 130 -50 0 36 14;c 130 60 0 36 14 ;a -60 0 -32 0 .5 k;a 66 -16 92 -34 .5;a 66 16 92 40 .5', m: [[-110, 0, 34], [20, 0, 34], [130, -50, 34]],
     p: [['Antes | Before', 'Esperaba un evento. | Was waiting for an event.'], ['Estado actual | Current state', 'Solo uno a la vez. | Only one at a time.'], ['Siguientes | Next ones', 'Solo se llega por una transición. | Only reached through a transition.']],
