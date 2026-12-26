@@ -62,7 +62,7 @@ export default {
     g: ['saga-pattern', 'acid-transactions'],
   },
   component: {
-    t: 'Servicio («component»): símbolo, diagrama y ejemplo | Service («component») in architecture diagrams: symbol, example',
+    t: 'Símbolo de servicio («component») en diagramas: ejemplo | Service symbol («component») in architecture diagrams: example',
     w: ['Un proceso que se despliega por su cuenta y tiene una responsabilidad clara: una API, un worker o un módulo de pagos. Es la pieza que más se usa en un diagrama de arquitectura. | A process that is deployed on its own and has one clear responsibility: an API, a worker or a payments module. It is the most used piece in an architecture diagram.'],
     s: B + 'b 0 0 0 100 80 70 k;b -56 14 16 16 24 14;b -56 14 42 16 24 14;console -140 0;db 140 -10 30;a -110 0 -70 0 .5 k;l 54 0 .3 108 -8 .3', m: [[-140, 0, 88], [0, 0, 96], [140, -10, 86]],
     p: [['Quien llama | Caller', 'Solo conoce su contrato. | Only knows its contract.'], ['Servicio | Service', 'Una responsabilidad, un dueño. | One responsibility, one owner.'], ['Sus datos | Its data', 'Nadie más escribe ahí. | Nobody else writes there.']],
@@ -73,7 +73,7 @@ export default {
     g: ['microservices', 'hexagonal-architecture', 'coupling-and-cohesion'],
   },
   datastore: {
-    t: 'Base de datos en un diagrama: símbolo, uso y ejemplo | Database symbol in architecture diagrams, with example',
+    t: 'Símbolo de base de datos en un diagrama: uso y ejemplo | Database symbol in architecture diagrams: meaning and example',
     w: ['Donde viven los datos que no se pueden perder: una base relacional, de documentos o de llave y valor. Se conecta con una línea sin flecha porque la lectura y la escritura van en los dos sentidos. | Where data you cannot lose lives: a relational, document or key-value database. It connects with a line without an arrowhead because reads and writes go both ways.'],
     s: B + 'db 20 -10 56;server -130 0 90;l -104 0 .3 -40 -4 .3;b 140 40 0 60 50 8;g 140 40 8.300 44 5;ld 80 10 .3 108 28 .3', m: [[-130, 0, 118], [20, -10, 116], [140, 40, 32]],
     p: [['Servicio dueño | Owner service', 'El único que escribe. | The only one that writes.'], ['Datos | Data', 'Sobreviven a un reinicio. | Survive a restart.'], ['Registro | Log', 'Permite recuperar lo confirmado. | Lets you recover what was committed.']],
@@ -84,7 +84,7 @@ export default {
     g: ['acid-transactions', 'database-indexes', 'cqrs'],
   },
   queue: {
-    t: 'Cola de mensajes en un diagrama: símbolo y ejemplo | Message queue diagram: symbol, meaning and example',
+    t: 'Símbolo de cola de mensajes en un diagrama: uso y ejemplo | Message queue symbol in diagrams: meaning and example',
     w: ['Guarda mensajes o trabajos hasta que alguien los atiende. Separa en el tiempo a quien avisa de quien procesa: si uno se cae, el otro sigue. | It holds messages or jobs until someone handles them. It separates in time the one who notifies from the one who processes: if one goes down, the other keeps going.'],
     s: B + 'server -150 -10 80;b 0 0 0 190 50 10;b -66 0 10 34 34 26;b -22 0 10 34 34 26;b 22 0 10 34 34 26;b 66 0 10 34 34 26 k;server 150 -10 80;a -124 0 -100 0 .5 k;a 98 0 124 0 .5 k', m: [[-150, -10, 108], [-22, 0, 56], [150, -10, 108]],
     p: [['Quien publica | Publisher', 'Deja el mensaje y sigue. | Leaves the message and moves on.'], ['Cola | Queue', 'Conserva el orden de llegada. | Keeps arrival order.'], ['Quien consume | Consumer', 'Toma el siguiente a su ritmo. | Takes the next one at its own pace.']],
@@ -115,7 +115,7 @@ export default {
     g: ['coupling-and-cohesion', 'layered-architecture'],
   },
   auth: {
-    t: 'Autenticación en un diagrama: símbolo, uso y ejemplo | Authentication in an architecture diagram: symbol and example',
+    t: 'Símbolo de autenticación en un diagrama: uso y ejemplo | Authentication symbol in architecture diagrams: example',
     w: ['La pieza que sabe quién eres y entrega una prueba de eso: inicio de sesión, tokens y su verificación. Separarla deja ver qué servicios confían en ella. | The piece that knows who you are and hands out proof of it: sign-in, tokens and their verification. Keeping it apart shows which services trust it.'],
     s: B + 'doc -140 20 feliz 1.6;booth -20 -10;b 60 60 0 60 40 6 k;g 60 60 6.300 42 3;b 140 -20 0 60 60 80;r 124 156 6 52 10;a -112 14 -56 0 .5 k;ld 88 44 .3 116 14 .3', m: [[-140, 20, 96], [-20, -10, 98], [60, 60, 30], [140, -20, 102]],
     p: [['Persona | Person', 'Demuestra quién es. | Proves who they are.'], ['Identidad | Identity', 'Revisa y emite. | Checks and issues.'], ['Token | Token', 'Dice quién, qué puede y hasta cuándo. | Says who, what they may do and until when.'], ['Servicio | Service', 'Verifica la firma. | Verifies the signature.']],

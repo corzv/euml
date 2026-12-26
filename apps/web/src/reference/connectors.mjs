@@ -66,7 +66,7 @@ export default {
     g: ['microservices', 'layered-architecture'],
   },
   tool: {
-    t: 'Llamada a tool (function calling) en un diagrama | Tool call (function calling) in a diagram: notation and example',
+    t: 'Llamada a tool (function calling): conector y ejemplo | Tool call (function calling) connector: notation and example',
     w: ['Un agente decide usar una herramienta. El punto negro va del lado de quien decide, porque eso es lo que la separa de una llamada común: la eligió un modelo. | An agent decides to use a tool. The black dot sits on the side of whoever decides, because that is what sets it apart from a common call: a model chose it.'],
     s: B + 'robot -120 0 .9;c -64 0 0 9 9 k;tools 110 -30;a -50 0 50 0 .5 k;ld 50 40 .3 -90 40 .3', m: [[-120, 0, 140], [-64, 0, 30], [110, -30, 126]],
     p: [['Agente | Agent', 'Escribe los argumentos. | Writes the arguments.'], ['El punto | The dot', 'Marca a quien decide. | Marks who decides.'], ['Tool | Tool', 'Tu código la ejecuta. | Your code runs it.']],
@@ -77,7 +77,7 @@ export default {
     g: ['agent-harness', 'model-context-protocol'],
   },
   retrieve: {
-    t: 'Recuperación (RAG) en un diagrama: notación y ejemplo | Retrieval (RAG) arrow in a diagram: notation and example',
+    t: 'Flecha de recuperación (RAG) en UML: notación y ejemplo | Retrieval (RAG) arrow in UML: notation and example',
     w: ['Trae contexto desde un índice o una memoria para dárselo a un modelo. La doble línea recuerda que lo que viaja es texto que el modelo va a leer. | It brings context from an index or a memory to hand it to a model. The double line is a reminder that what travels is text the model will read.'],
     s: B + 'cabinet 110 -10 30;robot -120 0 .85;doc 20 20 feliz 1.4;l -80 -10 4 60 -10 4;l -80 -2 4 60 -2 4', m: [[-120, 0, 134], [20, 20, 90], [110, -10, 146]],
     p: [['Quien pregunta | Who asks', 'Manda la consulta. | Sends the query.'], ['Fragmentos | Passages', 'Los k más parecidos. | The k most similar.'], ['Índice | Index', 'Filtra por permiso y busca. | Filters by permission and searches.']],
@@ -184,7 +184,7 @@ export default {
     g: ['hexagonal-architecture', 'microservices'],
   },
   include: {
-    t: 'Include en casos de uso UML: significado y ejemplo | UML include relationship: meaning and use case example',
+    t: 'Include en casos de uso UML: flecha, significado y ejemplo | UML include relationship: meaning and use case example',
     w: ['Un caso de uso siempre ejecuta a otro como parte de lo suyo. La flecha va del caso principal al incluido. | A use case always runs another one as part of its own. The arrow goes from the main case to the included one.'],
     s: B + 'c -110 0 0 50 16;c 110 0 0 40 16 k;ld -58 0 .3 60 0 .3;a 30 0 66 0 .5 k', m: [[-110, 0, 36], [110, 0, 36]],
     p: [['Caso principal | Main case', 'No se completa sin el otro. | Is not complete without the other.'], ['Caso incluido | Included case', 'Ocurre siempre. | Always happens.']],
@@ -195,7 +195,7 @@ export default {
     g: ['layered-architecture', 'rest-api'],
   },
   extend: {
-    t: 'Extend en casos de uso UML: significado y ejemplo | UML extend relationship: meaning and use case example',
+    t: 'Extend en casos de uso UML: flecha, significado y ejemplo | UML extend relationship: meaning and use case example',
     w: ['Un caso de uso agrega pasos a otro solo en ciertas condiciones. La flecha va del caso opcional al principal, justo al revés que en include. | A use case adds steps to another only under certain conditions. The arrow goes from the optional case to the main one, exactly the opposite of include.'],
     s: B + 'c 110 0 0 50 16 k;c -110 0 0 40 16 d;ld -66 0 .3 56 0 .3;a 20 0 56 0 .5', m: [[-110, 0, 36], [110, 0, 36]],
     p: [['Caso opcional | Optional case', 'Aparece si se cumple algo. | Appears if a condition holds.'], ['Caso principal | Main case', 'Se completa sin él. | Is complete without it.']],
@@ -257,7 +257,7 @@ export default {
     g: ['saga-pattern', 'circuit-breaker'],
   },
   transition: {
-    t: 'Transición en un diagrama de estados UML: notación y ejemplo | UML state transition: event, guard, action and example',
+    t: 'Transición en un diagrama de estados UML: notación y ejemplo | UML state transition arrow: event, guard, action and example',
     w: ['Es el paso de un estado a otro cuando ocurre un evento. La etiqueta sigue un orden: evento [condición] / acción. Solo el evento es indispensable. | It is the move from one state to another when an event happens. The label follows an order: event [guard] / action. Only the event is essential.'],
     s: B + 'c -110 0 0 46 16;c 110 0 0 46 16 k;arc -90 0 90 0 90 40;msg 0 50 feliz 1.2', m: [[-110, 0, 36], [0, 50, 72], [110, 0, 36]],
     p: [['Estado anterior | Previous state', 'Espera el evento. | Waits for the event.'], ['Evento | Event', 'Lo que dispara el cambio. | What triggers the change.'], ['Estado nuevo | New state', 'Cambia lo que se permite. | Changes what is allowed.']],
